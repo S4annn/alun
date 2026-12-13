@@ -108,10 +108,108 @@ class EmbeddedDeck extends EventTarget{
     else if(this.ended){updatePlay();this.emit('ended')}
   }
 }
+const android=window.Capacitor?.getPlatform?.()==='android';
+const nativeAudio=android?window.Capacitor.Plugins.AlunAudio:null;
+const apiHost=android?'https://alun-jdku.vercel.app':'';
+
+// Media3 owns the queue so it can continue while the WebView is suspended.
+class AndroidDeck extends EventTarget{
+  src='';paused=true;ended=false;duration=0;pos=0;level=1;silent=false;rate=1;
+  buffered={length:0};revision=0;queueKey='';
+  emit(type){this.dispatchEvent(new Event(type))}
+  get currentTime(){return this.pos}
+  set currentTime(v){this.pos=v;this.emit('seeking');this.send('seek',v*1000)}
+  get playbackRate(){return this.rate}
+  set playbackRate(v){this.rate=v;this.send('speed',v)}
+  get volume(){return this.level}
+  set volume(v){this.level=v;this.send('volume',this.silent?0:v)}
+  get muted(){return this.silent}
+  set muted(v){this.silent=v;this.volume=this.level}
+  async send(action,value,extra={}){
+    if(!this.src)return;
+    try{await nativeAudio.command({action,value,...extra})}
+    catch{this.fail()}
+  }
+  pause(){return this.send('pause')}
+  play(){return this.send('play')}
+  fail(){
+    if(this.error)return;
+    this.error=true;this.paused=true;clearInterval(this.clock);
+    setLoading(false);updatePlay();
+    toast('Audio tidak tersedia dari penyedia. Coba lagu lain.');
+  }
+  async load(id,at){
+    this.src=id;this.pos=at;this.paused=true;this.ended=false;this.duration=0;this.error=false;
+    this.queueKey='';
+    await this.syncQueue();
+    this.volume=this.level;this.playbackRate=S.speed;
+    clearInterval(this.clock);
+    if(!this.error)this.clock=setInterval(()=>this.poll(),400);
+  }
+  async reconnect(){
+    try{
+      const state=await nativeAudio.status();
+      if(!state.vid||state.ended||state.error||TR[S.queue[state.index]]?.vid!==state.vid)return;
+      this.src=state.vid;this.queueKey=JSON.stringify(S.queue);
+      await this.poll();
+      this.clock=setInterval(()=>this.poll(),400);
+    }catch{}
+  }
+  async syncQueue(){
+    if(!this.src||this.src!==cur()?.vid)return;
+    const queue=S.sleepAtEnd?S.queue.slice(0,S.qi+1):S.queue;
+    const key=JSON.stringify(queue);
+    if(key===this.queueKey)return;
+    const tracks=queue.map(id=>{
+      const t=TR[id];
+      return {vid:t.vid,title:t.title,artist:AR[t.artist].name,audioUrl:t.audioUrl};
+    });
+    const action=this.queueKey?'edit':'load';
+    this.queueKey=key;
+    this.revision++;
+    await this.send(action,this.pos*1000,{tracks,index:S.qi});
+    this.send('repeat',0,{mode:S.sleepAtEnd?'off':S.repeat});
+  }
+  async poll(){
+    if(this.pending||document.hidden)return;
+    const rev=this.revision;
+    this.pending=true;
+    try{
+      const s=await nativeAudio.status();
+      if(rev!==this.revision||!s.vid)return;
+      if(s.error){this.fail();return}
+      if(TR[S.queue[s.index]]?.vid!==s.vid)return;
+      if(s.index!==S.qi){
+        S.qi=s.index;this.src=s.vid;this.duration=0;this.paused=true;
+        resetListening();renderNow();if(onHash('#putar'))route();
+      }
+      if(!seeking)this.pos=s.position/1000;
+      if(s.duration&&this.duration!==s.duration/1000){
+        this.duration=s.duration/1000;this.emit('loadedmetadata');
+      }
+      this.buffered={length:1,start:()=>0,end:()=>s.buffered/1000};
+      setLoading(s.loading);
+      if(!s.loading&&this.paused===s.playing){
+        this.paused=!s.playing;
+        this.emit(s.playing?'play':'pause');
+        if(s.playing)this.emit('playing');
+      }
+      if(s.ended&&!this.ended&&S.sleepAtEnd){
+        S.sleepAtEnd=false;S.sleepOpt='off';updateSleep();
+        toast('Timer tidur selesai, musik dijeda');
+      }
+      this.ended=s.ended;
+      this.emit('progress');this.emit('timeupdate');
+    }catch{this.fail()}finally{this.pending=false}
+  }
+}
+const deviceDeck=android?new AndroidDeck():null;
+
 const embedded=!['127.0.0.1','localhost','[::1]'].includes(location.hostname);
 const videoDeck=new EmbeddedDeck();
-let audio=embedded?videoDeck:el;
+let audio=deviceDeck||(embedded?videoDeck:el);
 function chooseDeck(track){
+  if(android)return;
   const nextDeck=track.audioUrl?el:embedded?videoDeck:el;
   if(nextDeck===audio||(!embedded&&!track.audioUrl))return;
   const muted=audio.muted;
@@ -141,7 +239,7 @@ const deckB=new Audio();
 deckB.crossOrigin='anonymous';
 document.body.append(deckB);
 function playAudio(){
-  if(audio!==videoDeck)activateEqualizer();
+  if(!android&&audio!==videoDeck)activateEqualizer();
   return audio.play();
 }
 
@@ -194,7 +292,7 @@ const okVid=s=>/^[A-Za-z0-9_-]{11}$/.test(s||'');
 const ytAvailable=()=>YT.server;
 async function yt(path,params){
   if(!ytAvailable()){const e=new Error('nokey');e.reason='nokey';throw e}
-  const r=await fetch('/api/youtube?'+new URLSearchParams({...params,resource:path}));
+  const r=await fetch(apiHost+'/api/youtube?'+new URLSearchParams({...params,resource:path}));
   let j=null;try{j=await r.json()}catch(e){}
   if(r.status===503&&j?.error?.errors?.[0]?.reason==='notConfigured')YT.server=false;
   if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;const er=j&&j.error&&j.error.errors&&j.error.errors[0];e.reason=er&&er.reason||'';throw e}
@@ -515,7 +613,7 @@ const spLink=(kind,id)=>`https://open.spotify.com/${kind}/${id}`;
 const spRoute=(kind,id)=>`#spotify-${kind}-${id}`;
 async function spFetch(kind,q,signal){
   const params=new URLSearchParams({kind,q,lang:document.documentElement.lang});
-  const response=await fetch('/api/spotify?'+params,{signal});
+  const response=await fetch(apiHost+'/api/spotify?'+params,{signal});
   if(!response.ok)throw Error('Spotify');
   return response.json();
 }
@@ -911,11 +1009,12 @@ function renderNow(){
   drawProgress();renderQueue();markRows();
   $('#tDur').textContent=fmt(t.duration);
   document.title=t.title+' · '+AR[t.artist].name+' · Alun';
-  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:AR[t.artist].name,album:a.title,...(a.img?{artwork:[{src:a.img,sizes:'480x480'}]}:{})})}catch(e){}}
+  if(!android&&'mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:AR[t.artist].name,album:a.title,...(a.img?{artwork:[{src:a.img,sizes:'480x480'}]}:{})})}catch(e){}}
 }
 let dragFrom=null;
 const selected=new Set();
 function renderQueue(){
+  if(android)deviceDeck.syncQueue();
   selected.clear();
   const el=$('#paneQ'),t=cur();
   if(!t){el.innerHTML=`<p class="small">Antrean kosong.</p>`;return}
@@ -1002,7 +1101,7 @@ async function loadIndex(i,auto=true,at=0){
   $('#tCur').textContent=fmt(at);
   wave.style.setProperty('--loaded','0%');
   renderNow();updatePlay();
-  if(audio===videoDeck){
+  if(android||audio===videoDeck){
     audio.load(t.vid,at);
     updatePlay();
     if(onHash('#putar'))route();
@@ -1034,7 +1133,7 @@ function setShuffle(v,silent){
   const t=cur();
   if(t&&S.base.length){S.queue=v?[t.id,...shuffled(S.queue.filter((_,index)=>index!==S.qi))]:(S.base.includes(t.id)?S.base.slice():S.queue);S.qi=S.queue.indexOf(t.id);renderQueue();saveSession()}
   if(!silent)toast(v?'Acak menyala':'Acak dimatikan')}
-function setRepeat(v){S.repeat=v;store.set('repeat',v);const b=$('#bRep');
+function setRepeat(v){S.repeat=v;deviceDeck?.send('repeat',0,{mode:S.sleepAtEnd?'off':v});store.set('repeat',v);const b=$('#bRep');
   b.setAttribute('aria-pressed',v!=='off');b.setAttribute('aria-label',{off:'Ulangi: mati',all:'Ulangi: semua',one:'Ulangi: satu lagu'}[v]);$('#repUse').setAttribute('href',v==='one'?'#i-repeat1':'#i-repeat');renderQueue()}
 function next(auto){
   if(!S.queue.length)return;
@@ -1046,7 +1145,7 @@ function prev(){if(!S.queue.length)return;if(audio.currentTime>3||S.qi===0){audi
 function togglePlay(){
   matchRequest++;
   if(!cur()){if(C)playList(AL[C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id].tracks,null,'album-'+C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id);return}
-  if(!audio.src||audio.error){loadIndex(S.qi,true,S.resumeAt);return}
+  if(!audio.src||audio.error||(android&&audio.ended)){loadIndex(S.qi,true,S.resumeAt);return}
   if(audio.paused)playAudio().catch(e=>{if(e.name!=='AbortError')toast('Lagu belum bisa diputar. Coba lagi.')});else audio.pause()}
 function commitQueueEdit(){
   S.base=S.queue.slice();
@@ -1056,7 +1155,7 @@ function commitQueueEdit(){
 }
 function addQueue(id){if(!playable(id))return toast('Lagu ini tidak tersedia.');if(!S.queue.length){playList([id],id,'');return}S.queue.push(id);S.base.push(id);renderQueue();saveSession();saveRemoteSoon();toast(`${TR[id].title} masuk antrean`)}
 function updatePlay(){const p=!audio.paused;$('#playUse').setAttribute('href',p?'#i-pause':'#i-play');$('#bPlay').setAttribute('aria-label',p?'Jeda':'Putar');document.body.classList.toggle('playing',p);markRows();
-  if('mediaSession' in navigator)navigator.mediaSession.playbackState=p?'playing':'paused'}
+  if(!android&&'mediaSession' in navigator)navigator.mediaSession.playbackState=p?'playing':'paused'}
 function saveSession(){if(!cur())return;store.set('session',{queue:S.queue,base:S.base,qi:S.qi,key:S.ctxKey,t:audio.currentTime||S.resumeAt||0})}
 
 /* ---------- likes & playlists ---------- */
@@ -1143,7 +1242,7 @@ function renderSound(){
   $('#sleepSeg').innerHTML=SLEEPS.map(s=>`<button data-sleep="${s.id}" aria-pressed="${S.sleepOpt===s.id}">${s.l}</button>`).join('');
 }
 function setSpeed(s){S.speed=s;audio.playbackRate=s;audio.preservesPitch=true;store.set('speed',s);const b=$('#bSpeed');b.textContent=String(s).replace('.',',')+'×';b.setAttribute('aria-label',`Kecepatan putar ${String(s).replace('.',',')} kali`);b.setAttribute('aria-pressed',s!==1)}
-function setSleep(id){S.sleepOpt=id;S.sleepAtEnd=id==='end';S.sleepEnd=/^\d+$/.test(id)?Date.now()+(+id)*60000:0;updateSleep();
+function setSleep(id){S.sleepOpt=id;S.sleepAtEnd=id==='end';deviceDeck?.syncQueue();deviceDeck?.send('repeat',0,{mode:S.sleepAtEnd?'off':S.repeat});S.sleepEnd=/^\d+$/.test(id)?Date.now()+(+id)*60000:0;updateSleep();
   if(id!=='off')toast(id==='end'?'Musik berhenti setelah lagu ini selesai':`Musik berhenti dalam ${id} menit`);
   $$('#sleepSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sleep===id))}
 function updateSleep(){const ch=$('#sleepChip');
@@ -1428,6 +1527,7 @@ $('#dismissError').onclick=hideFailure;
 $('#skipAudio').onclick=()=>next(false);
 onDeck('playing',()=>{S.resumeAt=0;hideFailure()});
 onDeck('error',async()=>{
+  if(android)return;
   if(!audio.getAttribute('src')||!audio.error||!cur())return;
   const track=cur(),url=audio.src,version=++failureVersion;
   const resume=audio.currentTime||S.resumeAt||0;
@@ -1455,7 +1555,7 @@ onDeck('error',async()=>{
   $('#retryAudio').onclick=()=>loadIndex(S.qi,true,resume);
   $('#playError').hidden=false;
 });
-if('mediaSession' in navigator){const ms=navigator.mediaSession;
+if(!android&&'mediaSession' in navigator){const ms=navigator.mediaSession;
   [['play',()=>togglePlay()],['pause',()=>audio.pause()],['nexttrack',()=>next(false)],['previoustrack',prev],['seekto',d=>{audio.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select,[contenteditable]')||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -1507,6 +1607,7 @@ async function boot(){
     S.ctxKey='album-'+C.albums[0].id;
   }
   renderSide();renderNow();route();
+  if(android)deviceDeck.reconnect();
   if(cur()){const t=cur();$('#seek').value=t.duration?Math.round(S.resumeAt/t.duration*1000):0;drawProgress()}
 }
 /* Replay: count elapsed listening, never the distance of a seek. */
@@ -1633,7 +1734,7 @@ queuePane.addEventListener('touchend',e=>{
 
 /* Both decks feed the same EQ. Preload only near the end when enabled. */
 function onDeck(name,listener){
-  for(const deck of [videoDeck,el,deckB])deck.addEventListener(name,event=>{
+  for(const deck of [deviceDeck,videoDeck,el,deckB].filter(Boolean))deck.addEventListener(name,event=>{
     if(deck===audio)listener(event);
   });
 }
@@ -1652,7 +1753,7 @@ function cancelMix(){
   deck.pause();deck.removeAttribute('src');deck.load();audio.volume=S.vol;
 }
 function checkMix(){
-  if(embedded||audio.ended||cur()?.audioUrl||TR[S.queue[S.qi+1]]?.audioUrl)return;
+  if(android||embedded||audio.ended||cur()?.audioUrl||TR[S.queue[S.qi+1]]?.audioUrl)return;
   const id=S.queue[S.qi+1],remaining=audio.duration-audio.currentTime;
   if(!id||audio.paused||S.repeat==='one'||S.sleepAtEnd||(!autoMix&&!fadeSeconds)||!Number.isFinite(remaining))return cancelMix();
   const seconds=autoMix?Math.max(2,Math.min(8,Math.round(Math.min(audio.duration,TR[id].duration||180)/35))):fadeSeconds;

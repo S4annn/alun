@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    namespace 'id.alun.player'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'id.alun.player'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+        coreLibraryDesugaringEnabled true
+    }
+    kotlinOptions { jvmTarget = '21' }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/alunAssets'))
+    packaging { resources.excludes += ['META-INF/DEPENDENCIES','META-INF/INDEX.LIST'] }
+}
+tasks.register('syncAlun', Sync) {
+    from('../..') {
+        include 'index.html','*.js','style.css','catalog.json','icon*.png','art/*.jpg','manifest.webmanifest'
+    }
+    into layout.buildDirectory.dir('generated/alunAssets/public')
+    // Older Android WebViews lack light-dark(), dynamic vh units and unprefixed masks.
+    doLast {
+        def sheet = new File(destinationDir, 'style.css')
+        def light = [], dark = []
+        def text = sheet.getText('UTF-8').replace('dvh','vh').replace('mask-image:', '-webkit-mask-image:')
+        text = text.replaceAll(/light-dark\((#[a-fA-F0-9]+),(#[a-fA-F0-9]+|var\(--acc\))\)/) { all, a, b ->
+            def token = "--alun-color-${light.size()}"
+            light << "${token}:${a}"
+            dark << "${token}:${b}"
+            "var(${token})"
+        }
+        sheet.setText(text + "\n:root{${dark.join(';')}}\n:root[data-theme=light]{${light.join(';')}}\n", 'UTF-8')
+    }
+}
+preBuild.dependsOn syncAlun
+dependencies {
+    implementation project(':capacitor-android')
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-session:1.5.1'
+    implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.26.3'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+    testImplementation 'junit:junit:4.13.2'
+}

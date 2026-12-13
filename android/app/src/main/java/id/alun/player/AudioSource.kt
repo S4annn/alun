@@ -1,0 +1,43 @@
+package id.alun.player
+
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request
+import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.stream.AudioTrackType
+import org.schabi.newpipe.extractor.stream.DeliveryMethod
+
+// Anonymous public tracks only. Do not forward a browser session or store media URLs on disk.
+object AudioSource : Downloader() {
+    private val http = OkHttpClient.Builder().callTimeout(18,TimeUnit.SECONDS).build()
+    private val valid = Regex("[a-zA-Z0-9_-]{11}")
+    init { NewPipe.init(this) }
+
+    override fun execute(request: Request): Response {
+        val builder = okhttp3.Request.Builder().url(request.url())
+        request.headers().forEach { (key, values) ->
+            values.forEach { value -> builder.addHeader(key,value) }
+        }
+        val body = request.dataToSend()?.toRequestBody()
+        builder.method(request.httpMethod(),body)
+        http.newCall(builder.build()).execute().use {
+            return Response(it.code,it.message,it.headers.toMultimap(),it.body?.string().orEmpty(),it.request.url.toString())
+        }
+    }
+
+    @Synchronized
+    fun resolve(id: String): String {
+        require(valid.matches(id))
+        val extractor = ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$id")
+        extractor.fetchPage()
+        return extractor.audioStreams.filter {
+            it.isUrl && it.content.startsWith("https://") && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP
+        }.maxWithOrNull(compareBy({ it.audioTrackType == AudioTrackType.ORIGINAL }, { it.averageBitrate }))
+            ?.content ?: throw IOException("Audio unavailable")
+    }
+}
