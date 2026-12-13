@@ -7,6 +7,7 @@ import re
 import time
 
 from yt_dlp import YoutubeDL
+from yt_dlp.utils import DownloadError
 
 
 @lru_cache(maxsize=128)
@@ -47,10 +48,22 @@ class handler(BaseHTTPRequestHandler):
         try:
             url = resolve(video_id, int(time.time() // 600))
             upstream = urlopen(Request(url, headers={'Range': f'bytes={start}-{end}'}), timeout=10)
+        except DownloadError as error:
+            message = str(error).lower()
+            if 'sign in' in message or 'not a bot' in message:
+                return self.send_error(403, 'Provider requires sign-in')
+            if 'requested format' in message:
+                return self.send_error(422, 'Audio format unavailable')
+            if 'unavailable' in message or 'private video' in message:
+                return self.send_error(404, 'Track unavailable')
+            return self.send_error(502, 'Audio lookup failed')
         except HTTPError as error:
             return self.send_error(416 if error.code == 416 else 502)
-        except Exception:
-            return self.send_error(503)
+        except ValueError:
+            return self.send_error(422, 'Unsupported track')
+        except Exception as error:
+            print('Audio resolver failed:',type(error).__name__)
+            return self.send_error(503, 'Audio service unavailable')
         with upstream:
             if upstream.status != 206 or not upstream.headers.get('Content-Range'):
                 return self.send_error(502)
