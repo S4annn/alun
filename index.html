@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -84,14 +84,13 @@
   </main></div>
 
   <aside class="np" id="np" aria-label="Sedang diputar">
-    <div class="np-head"><h2>Sedang diputar</h2><button class="ibtn sm np-close" id="npClose" aria-label="Tutup panel"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="np-head"><h2>Sedang diputar</h2><button id="focusLyrics" class="ibtn" hidden aria-pressed="false" aria-label="Fokus lirik" title="Fokus lirik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg></button><button id="shareLine" class="ibtn" hidden aria-label="Bagikan lirik" title="Bagikan lirik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg></button><button class="ibtn sm np-close" id="npClose" aria-label="Tutup panel"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div id="npBody"></div>
     <div class="tabs" role="tablist" aria-label="Panel">
       <button role="tab" id="tabQ" aria-selected="true" aria-controls="paneQ">Antrean</button>
       <button role="tab" id="tabL" aria-selected="false" aria-controls="paneL">Lirik</button>
     </div>
     <div class="pane" id="paneQ" role="tabpanel" aria-labelledby="tabQ"></div>
-    <button id="shareLine" class="btn" hidden>Bagikan lirik</button>
     <div class="pane lyr-mini" id="paneL" role="tabpanel" aria-labelledby="tabL" hidden></div>
   </aside>
 
@@ -124,7 +123,7 @@
       <button class="ibtn" id="bTimer" aria-pressed="false" aria-haspopup="dialog" aria-controls="dlgTimer" aria-label="Timer tidur" title="Timer tidur"><svg aria-hidden="true"><use href="#i-timer"/></svg></button>
       <button class="ibtn" id="bQueue" aria-label="Antrean" aria-pressed="false"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
       <button class="ibtn" id="bEq" aria-label="Equalizer dan kecepatan"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
-      <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"></div>
+      <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"><output id="mediaLevel" for="vol" hidden></output></div>
     </div>
   </footer>
 
@@ -265,6 +264,6 @@
 </svg>
 <script src="config.js?v=12" defer></script>
 <script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=25" defer></script>
+<script src="profile.js?v=26" defer></script>
 </body>
 </html>

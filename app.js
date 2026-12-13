@@ -142,7 +142,7 @@ class AndroidDeck extends EventTarget{
     this.src=id;this.pos=at;this.paused=true;this.ended=false;this.duration=0;this.error=false;
     this.queueKey='';
     await this.syncQueue();
-    this.volume=this.level;this.playbackRate=S.speed;
+    this.playbackRate=S.speed;
     applyEqualizer();
     clearInterval(this.clock);
     if(!this.error){
@@ -240,7 +240,7 @@ function chooseDeck(track){
     $('#videoStage').hidden=true;
   }
   audio=nextDeck;
-  audio.volume=S.vol;audio.muted=muted;
+  if(!android){audio.volume=S.vol;audio.muted=muted;}
   $('#dlgSound .snd').hidden=audio===videoDeck;
 }
 if(android){
@@ -308,7 +308,7 @@ function hash(s){let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;r
 const initials=n=>esc(String(n).split(/\s+/).filter(Boolean).slice(0,2).map(w=>[...w][0]).join('').toUpperCase());
 const skelRows=n=>`<div aria-busy="true" aria-label="Memuat lagu">${Array.from({length:n},()=>`<div class="skel" style="height:50px;margin:8px 0"></div>`).join('')}</div>`;
 const onHash=h=>(location.hash||'#beranda')===h;
-const YT={server:location.protocol!=='file:',region:store.get('ytRegion','ID'),chart:{},search:Object.create(null),singles:Object.create(null)};
+const YT={server:location.protocol!=='file:',region:store.get('ytRegion','ID'),search:Object.create(null),singles:Object.create(null)};
 const YT_REGIONS=[{id:'ID',l:'Indonesia'},{id:'US',l:'Amerika'},{id:'KR',l:'Korea'},{id:'JP',l:'Jepang'},{id:'GB',l:'Inggris'}];
 if(!YT_REGIONS.some(r=>r.id===YT.region))YT.region='ID';
 const okVid=s=>/^[A-Za-z0-9_-]{11}$/.test(s||'');
@@ -348,7 +348,7 @@ function ingestYt(v){
   const d=isoDur(v.contentDetails&&v.contentDetails.duration);if(d&&(d<45||d>900))return null;
   const sn=v.snippet,th=sn.thumbnails||{},{artist,title}=ytMeta(sn);
   const rid='yta-'+hash(artist.toLowerCase()).toString(36),aid='yts-'+v.id,id='yt-'+v.id;
-  if(TR[id]?.curated)return id;
+  if(TR[id]?.curated||TR[id]?.spotifyId)return id;
   AR[rid]=Object.assign(AR[rid]||{},{id:rid,name:artist,bio:'',img:'',imgS:'',remote:true,yt:true});
   const big=https((th.maxres||th.standard||th.high||th.medium||th.default||{}).url),small=https((th.medium||th.high||th.default||{}).url);
   AL[aid]={id:aid,title,artist:rid,year:String(sn.publishedAt||'').slice(0,4),genre:'YouTube',tracks:[id],img:big||small,imgS:small||big,remote:true,single:true,yt:true};
@@ -357,60 +357,73 @@ function ingestYt(v){
     peaks:old&&old.peaks?old.peaks:new Array(120).fill(.28),lyrics:old?old.lyrics:undefined,plain:old?old.plain:false,lyrMiss:old?old.lyrMiss:false};
   return id}
 const YT_PARTS='snippet,contentDetails,status';
-function ytChart(){
-  const k=YT.region;let s=YT.chart[k];
-  if(!s){s=YT.chart[k]={st:'load',ids:[]};
-    yt('videos',{part:YT_PARTS,chart:'mostPopular',videoCategoryId:'10',regionCode:k,maxResults:'40'})
-      .then(d=>{const items=d.items||[];
-        s.ids=items.map(ingestYt).filter(Boolean).slice(0,25);
-        s.latest=items.filter(v=>s.ids.includes('yt-'+v.id)&&v.snippet.publishedAt)
-          .sort((a,b)=>b.snippet.publishedAt.localeCompare(a.snippet.publishedAt))
-          .slice(0,8).map(v=>'yt-'+v.id);
-        s.st='ok'})
-      .catch(e=>{s.st='err';s.err=ytWhy(e)}).finally(()=>{if(k!==YT.region)return;
-        if(onHash('#beranda')&&view.querySelector('.charts')){
-          const charts=view.querySelector('.charts');
-          charts.outerHTML=ytHome();
-          const latest=view.querySelector('#latest');
-          if(latest)latest.innerHTML=latestShelf();
-        }else if(onHash('#populer')||onHash('#radio'))rerender()})}
-  return s}
+const chartRegions=[...YT_REGIONS,{id:'WW',l:'Global'}];
+const chartLists={ID:'37i9dQZEVXbObFQZ3JLcXt',WW:'37i9dQZEVXbMDoHDwVN2tF',
+  US:'37i9dQZEVXbLRQDuF5jeBp',KR:'37i9dQZEVXbNxXF4SkHj9F',
+  JP:'37i9dQZEVXbKXQ4mDTEBXq',GB:'37i9dQZEVXbLnolsZ8PSNw'};
+let chartRegion=store.get('chartRegion',YT.region);
+if(!Object.prototype.hasOwnProperty.call(chartLists,chartRegion))chartRegion='ID';
+const charts=new Map();
+function spotifyChart(region){
+  const old=charts.get(region);
+  if(old&&(old.pending||Date.now()-old.at<900000))return old;
+  const key='spotify50-'+region;
+  const saved=store.get(key,null);
+  const state={items:saved?.items||[],at:saved?.at||0,pending:true};
+  charts.set(region,state);
+  if(Date.now()-state.at<900000){state.pending=false;return state}
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),11000);
+  spFetch('playlist',chartLists[region],abort.signal).then(data=>{
+    const items=data.items.filter(t=>t.kind==='track'&&t.name&&t.artist).slice(0,50);
+    if(!items.length)throw Error();
+    state.items=items;state.at=Date.now();
+    store.set(key,{items,at:state.at});
+  }).catch(()=>{state.failed=true;state.at=Date.now()}).finally(()=>{
+    clearTimeout(timer);state.pending=false;
+    if(charts.get(region)!==state)return;
+    const host=view.querySelector('.charts');
+    if(host&&region===chartRegion)host.outerHTML=spotifyHome();
+    const other=view.querySelector('#latest');
+    if(other&&region!==chartRegion)other.innerHTML=globalShelf();
+  });
+  return state;
+}
 const ytErr=(why,what,id='')=>`<div class="state">
   <h3>${why==='quota'?'Batas harian YouTube tercapai':'YouTube belum bisa dihubungi'}</h3>
   <button class="btn" data-act="ytretry" data-what="${what}" data-id="${esc(id)}">Coba lagi</button></div>`;
-function ytHome(){
-  if(!ytAvailable())return '';
-  const state=ytChart();
-  if(state.st==='err')return onHash('#populer')?ytErr(state.err,'chart'):'';
-  const ids=state.ids;
-  const key='chart-'+YT.region;
-  const expanded=location.hash==='#populer';
-  const regions=YT_REGIONS.map(r=>`<option value="${r.id}" ${r.id===YT.region?'selected':''}>${r.l}</option>`).join('');
-  const heading=`<div class="sec-h chart-head"><h2>Lagu populer</h2>
+function spotifyHome(){
+  const {items,failed,pending}=spotifyChart(chartRegion);
+  const expanded=onHash('#populer');
+  const regions=chartRegions.map(r=>`<option value="${r.id}" ${r.id===chartRegion?'selected':''}>${r.l}</option>`).join('');
+  const header=`<div class="sec-h chart-head"><h2>Lagu populer</h2>
     <select id="region" aria-label="Negara tangga lagu">${regions}</select>
-    ${expanded?bigPlay(ids,key,'Putar semua'):'<a href="#populer">Lihat semua</a>'}</div>`;
-  let body='';
-  if(state.st==='load')body='<div class="skel chart-loading"></div>';
-  else if(!ids.length)body='<p>Belum ada lagu untuk negara ini.</p>';
-  else if(expanded)body=rows(ids,{key,head:true});
-  else body=`<div class="hits" data-ctx="${ids.join(',')}">${ids.slice(0,20).map((id,i)=>{
-    const t=TR[id];
-    return `<div class="hit">
-      <button data-act="chartplay" data-id="${id}" data-key="${key}">
-        <span class="place">${i+1}</span>${img(t.album,'',56)}
-        <span><b>${esc(t.title)}</b><small>${esc(AR[t.artist].name)}</small></span>
-      </button>
-      <button data-act="songMenu" data-id="${id}" aria-label="Menu ${esc(t.title)}">•••</button>
-    </div>`;
-  }).join('')}</div>`;
-  return `<section class="sec charts">${heading}<div class="chart-source">${!expanded&&ids.length>4?'<button data-act="pageHits" data-dir="-1" aria-label="Peringkat sebelumnya">‹</button><button data-act="pageHits" data-dir="1" aria-label="Peringkat berikutnya">›</button>':""}Musik di YouTube · ${state.st==='load'?'Memuat peringkat…':'Top '+ids.length}</div>${body}</section>`;
-
+    ${expanded?'': '<a href="#populer">Lihat semua</a>'}</div>`;
+  const nav=!expanded&&items.length>4?`<button data-act="pageHits" data-dir="-1" aria-label="Peringkat sebelumnya">‹</button>
+    <button data-act="pageHits" data-dir="1" aria-label="Peringkat berikutnya">›</button>`:'';
+  const label=`<div class="chart-source">${nav}<a target="_blank" rel="noopener" href="${spLink('playlist',chartLists[chartRegion])}">Spotify · Top 50 ↗</a>
+    ${failed?' <button class="retryChart" data-act="chartRetry">Muat ulang</button>':''}${failed&&items.length?' · Tersimpan':''}</div>`;
+  const songs=(expanded?items:items.slice(0,20)).map((t,i)=>`<div class="hit">
+    <button data-act="spHit" data-region="${chartRegion}" data-rank="${i}" aria-label="Putar ${esc(t.name)}">
+      <span class="place">${i+1}</span><img loading="lazy" width="56" height="56" alt="" src="${esc(https(t.image)||'icon192.png')}">
+      <span><b>${esc(t.name)}</b><small>${esc(t.artist)}</small></span>
+    </button>
+    ${expanded?`<time>${fmt(t.seconds)}</time>`:''}
+    <button data-act="spMenu" data-region="${chartRegion}" data-rank="${i}" aria-label="Menu ${esc(t.name)}">•••</button>
+  </div>`).join('');
+  const filter=expanded&&items.length?`<input id="filterHits" class="field" type="search" placeholder="Cari judul atau artis di Top 50" aria-label="Cari di Top 50"><p id="noHits" hidden>Tidak ada lagu yang cocok.</p>`:'';
+  return `<section class="sec charts">${header}${label}${filter}${items.length?`<div class="${expanded?'allHits':'hits'}">${songs}</div>`:pending?skelRows(4):'<p>Spotify belum bisa dihubungi.</p>'}</section>`;
 }
+view.addEventListener('input',event=>{
+  if(event.target.id!=='filterHits')return;
+  const query=normalizeSong(event.target.value);
+  const rows=view.querySelectorAll('.allHits .hit');
+  for(const row of rows)row.hidden=!normalizeSong(row.querySelector('span:last-child').textContent).includes(query);
+  $('#noHits').hidden=!!view.querySelector('.allHits .hit:not([hidden])');
+});
 view.addEventListener('change',event=>{
   if(event.target.id!=='region')return;
-  YT.region=event.target.value;
-  store.set('ytRegion',YT.region);
-  YT.search=Object.create(null);
+  chartRegion=event.target.value;
+  store.set('chartRegion',chartRegion);
   rerender();
 });
 let ytPend=null,ytTm=null;
@@ -567,7 +580,7 @@ function albumShelf(albums){
 }
 function vHome(){
   const recent=S.history.filter(playable).slice(0,5);
-  return `<div class="greeting"><h1 class="hello">Hai, ${esc(profile.name)}</h1><a href="#replay">${icon('chart')} Replay ${new Date().getFullYear()}</a></div>`+featuredAlbum()+ytHome()+personalShelf()+albumShelf(C.albums)+`<div id="latest">${latestShelf()}</div>`+mixShelf()+artistRail()+videoShelf()+(recent.length?
+  return `<div class="greeting"><h1 class="hello">Hai, ${esc(profile.name)}</h1><a href="#replay">${icon('chart')} Replay ${new Date().getFullYear()}</a></div>`+featuredAlbum()+spotifyHome()+personalShelf()+albumShelf(C.albums)+`<div id="latest">${globalShelf()}</div>`+mixShelf()+artistRail()+videoShelf()+(recent.length?
     `<section class="sec"><div class="sec-h"><h2>Putar lagi</h2><a href="#riwayat">Riwayat</a></div>${rows(recent,{key:'recent'})}</section>`:'');
 }
 const card=a=>`<a class="card" href="#album-${esc(a.id)}"><div class="art">${img(a.id,'',184)}</div><b>${esc(a.title)}</b><span>${esc(AR[a.artist].name)}${a.year?' · '+a.year:''}</span></a>`;
@@ -698,46 +711,77 @@ function spShelf(kind,q){
     </div>`;
   }).join('')+'</section>';
 }
-let matchRequest=0;
-async function playCatalogSong(button){
-  const {title,artist,seconds}=button.dataset;
-  const token=++matchRequest;
-  const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-  const name=norm(title),by=norm(artist.split(', ')[0]);
-  const local=Object.values(TR).find(t=>t.curated&&norm(t.title)===name&&by&&norm(AR[t.artist].name)===by);
-  if(local){playList([local.id],local.id,'spotify-match');return}
-  // The search page already fetched YouTube metadata. Reuse exact matches.
-  const results=YT.search[S.query.trim().toLowerCase()]?.ids||[];
-  const hit=results.map(id=>TR[id]).find(t=>t&&by&&norm(t.title)===name&&
-    norm(AR[t.artist].name)===by&&Math.abs(t.duration-Number(seconds))<=10);
-  if(hit){
-    if(!hit.curated&&button.dataset.cover)AL[hit.album].img=AL[hit.album].imgS=button.dataset.cover;
-    playList([hit.id],hit.id,'spotify-match');return;
+let matchRequest=0,chartQueue=null;
+const matches=new Map();
+const normalizeSong=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+async function resolveTrack({name,artist,seconds,image,id:key}){
+  const title=normalizeSong(name.replace(/\s*[(\[]feat\..*$/i,'')),by=normalizeSong(artist.split(', ')[0]);
+  if(!title||!by)throw Error();
+  const known=Object.values(TR).find(t=>normalizeSong(t.title)===title&&normalizeSong(AR[t.artist].name)===by&&
+    (t.curated||!seconds||Math.abs(t.duration-seconds)<12));
+  if(known)return known.id;
+  const q=(name+' '+artist).slice(0,100);
+  const data=await yt('search',{part:'id',type:'video',videoCategoryId:'10',videoEmbeddable:'true',videoSyndicated:'true',maxResults:'6',regionCode:YT.region,q});
+  const ids=data.items.map(x=>x.id?.videoId).filter(okVid);
+  if(!ids.length)throw Error();
+  const videos=await yt('videos',{part:YT_PARTS,id:ids.join(',')});
+  const best=videos.items.filter(v=>{
+    const label=normalizeSong(v.snippet.title+' '+v.snippet.channelTitle);
+    return label.includes(title)&&label.includes(by)&&v.status?.embeddable!==false&&
+      (!+seconds||Math.abs(isoDur(v.contentDetails.duration)-seconds)<30);
+  }).sort((a,b)=>Math.abs(isoDur(a.contentDetails.duration)-seconds)-Math.abs(isoDur(b.contentDetails.duration)-seconds))[0];
+  const id=ingestYt(best);
+  if(!id)throw Error();
+  if(!TR[id].curated){
+    const album=AL[TR[id].album];
+    if(https(image))album.img=album.imgS=image;
+    TR[id].title=name;
+    album.title=name;
+    if(key)TR[id].spotifyId=key;
   }
-  button.disabled=true;setLoading(true);
+  return id;
+}
+function matchSong(t){
+  const key=t.id||JSON.stringify([t.name,t.artist,t.seconds]);
+  if(!matches.has(key))matches.set(key,resolveTrack(t).catch(e=>{matches.delete(key);throw e}));
+  return matches.get(key);
+}
+function handleChart(button,menu){
+  const {region,rank}=button.dataset,items=charts.get(region)?.items;
+  if(items?.[rank])playCatalogSong(button,items[rank],menu,items.slice(+rank+1));
+}
+async function playCatalogSong(button,track,menu=false,remaining=[]){
+  const {title,artist,seconds,cover}=button.dataset;
+  const token=++matchRequest;
+  button.disabled=true;button.setAttribute('aria-busy','true');
+  setLoading(!menu);
   try{
-    const q=(title+' '+artist).trim().slice(0,100);
-    const data=await yt('search',{part:'id',type:'video',videoCategoryId:'10',videoEmbeddable:'true',videoSyndicated:'true',maxResults:'6',regionCode:YT.region,q});
-    const ids=data.items.map(x=>x.id?.videoId).filter(okVid);
-    if(!ids.length)throw Error();
-    const videos=await yt('videos',{part:YT_PARTS,id:ids.join(',')});
+    const id=await matchSong(track||{name:title,artist,seconds,image:cover});
     if(token!==matchRequest)return;
-    const candidates=videos.items.filter(v=>{
-      const label=norm(v.snippet.title+' '+v.snippet.channelTitle);
-      return label.includes(name)&&label.includes(by)&&(!+seconds||Math.abs(isoDur(v.contentDetails.duration)-Number(seconds))<30);
-    });
-    const best=candidates.sort((a,b)=>Math.abs(isoDur(a.contentDetails.duration)-seconds)-Math.abs(isoDur(b.contentDetails.duration)-seconds))[0];
-    if(!best)throw Error();
-    const id=ingestYt(best);
-    if(!id)throw Error();
-    if(!TR[id].curated&&button.dataset.cover){
-      const album=AL[TR[id].album];
-      album.img=album.imgS=button.dataset.cover;
-    }
+    if(menu){songMenu(TR[id]);return}
     playList([id],id,'spotify-match');
+    chartQueue={remaining,queue:S.queue};
   }catch{
-    if(token===matchRequest){setLoading(false);toast('Versi yang cocok belum ditemukan di YouTube.')}
-  }finally{button.disabled=false}
+    if(token===matchRequest)toast('Versi audio yang cocok belum ditemukan.');
+  }finally{
+    if(token===matchRequest)setLoading(false);
+    button.disabled=false;button.removeAttribute('aria-busy');
+  }
+}
+// Keep one playable successor ready, without resolving an entire playlist on open.
+async function prepareChartNext(){
+  const context=chartQueue;
+  if(!context||context.queue!==S.queue||context.busy||S.qi!==S.queue.length-1)return;
+  context.busy=true;
+  try{
+    for(let i=0;i<3&&context.remaining.length;i++){
+      const id=await matchSong(context.remaining.shift()).catch(()=>null);
+      if(context.queue!==S.queue||S.qi!==S.queue.length-1)return;
+      if(!id||S.queue.includes(id))continue;
+      S.queue.push(id);S.base.push(id);
+      renderQueue();saveSession();saveRemoteSoon();break;
+    }
+  }finally{context.busy=false}
 }
 
 view.addEventListener('click',e=>{
@@ -821,17 +865,15 @@ function mixView(index){
     acts:bigPlay(ids,key,'Putar '+title)+`<button class="btn" data-act="station" data-key="radio-${key}" data-ctx="${ids.join(',')}">${icon('shuffle')} Acak</button>`})
     +rows(ids,{key,head:true});
 }
-function latestShelf(){
-  const ids=YT.chart[YT.region]?.latest;
-  if(!ids?.length)return '';
-  return `<section class="sec"><div class="sec-h"><h2>Terbaru di tangga lagu</h2>
-    ${bigPlay(ids,'latest-'+YT.region,'Putar lagu terbaru')}</div>
-    <div class="video-strip" data-ctx="${ids.join(',')}">${ids.map(id=>{
-      const t=TR[id];
-      return `<button data-act="chartplay" data-id="${id}" data-key="latest-${YT.region}">
-        <img loading="lazy" decoding="async" src="${esc(cover(t.album))}" alt="">
-        <b>${esc(t.title)}</b><small>${esc(AR[t.artist].name)} · ${fmt(t.duration)}</small></button>`;
-    }).join('')}</div></section>`;
+function globalShelf(){
+  const region=chartRegion==='WW'?'ID':'WW';
+  const {items}=spotifyChart(region);
+  if(!items.length)return '';
+  return `<section class="sec"><div class="sec-h"><h2>Spotify · ${region==='WW'?'Global':'Indonesia'}</h2>
+    <a href="${spRoute('playlist',chartLists[region])}">Lihat semua</a></div>
+    <div class="scroller">${items.slice(0,10).map((t,i)=>`<button class="card globalPick" data-act="spHit" data-region="${region}" data-rank="${i}">
+      <div class="art"><img loading="lazy" alt="" src="${esc(https(t.image)||'icon192.png')}"></div>
+      <b>${esc(t.name)}</b><span>${esc(t.artist)}</span></button>`).join('')}</div></section>`;
 }
 function artistRail(){
   return `<section class="sec"><div class="sec-h"><h2>Kenali artis</h2></div>
@@ -865,10 +907,10 @@ function radioView(){
   const related=C.tracks.filter(t=>artists.has(t.artist)).map(t=>t.id);
   const all=C.tracks.map(t=>t.id);
   const custom=[...new Set([...picks,...related,...all])].slice(0,Math.max(10,picks.length));
-  const chart=ytAvailable()?ytChart().ids:[];
+
   return `<div class="sec-h"><h2>Stasiun pilihan</h2></div><div class="stations">
     ${station(picks.length?'Radio kamu':'Radio Alun',picks.length?custom:all,'art/kota-tanpa-tidur.jpg','personal',picks.length?'Dari favorit dan riwayatmu':'Pilihan lintas artis')}
-    ${chart.length?station('Populer · '+YT.region,chart,'art/getar-lantai.jpg','chart','Dari tangga lagu YouTube'):''}
+    <a class="station" href="#populer"><img src="art/getar-lantai.jpg" alt=""><span>Spotify Top 50<small>Lagu populer</small></span>${icon('chart')}</a>
     ${station('Suara Indonesia',C.tracks.filter(t=>['tulus','hindia'].includes(t.artist)).map(t=>t.id),'art/senja.jpg','indo','Tulus dan Hindia')}
     </div><section class="sec"><div class="sec-h"><h2>Radio artis</h2></div><div class="stations">
     ${C.albums.map(a=>station(AR[a.artist].name,a.tracks,a.banner,a.id,a.tracks.length+' lagu · putar acak')).join('')}</div></section>`;
@@ -885,7 +927,7 @@ function settingsView(){
     <section><h2>Pengalaman mendengarkan</h2>
       <button data-act="playback">${icon('play')} ${embedded?'Kecepatan putar':'Equalizer dan kecepatan'} <small>${S.speed}×</small></button>
       <button data-act="timer">${icon('timer')} Timer tidur</button>
-      <label>${icon('chart')} Negara tangga lagu<select id="region" aria-label="Negara tangga lagu">${YT_REGIONS.map(r=>`<option value="${r.id}" ${r.id===YT.region?'selected':''}>${r.l}</option>`).join('')}</select></label>
+      <label>${icon('chart')} Negara tangga lagu<select id="region" aria-label="Negara tangga lagu">${chartRegions.map(r=>`<option value="${r.id}" ${r.id===chartRegion?'selected':''}>${r.l}</option>`).join('')}</select></label>
       <label>${icon('globe')} Bahasa<select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
       <button id="themeChoice" role="switch" aria-checked="${S.theme==='light'}" data-act="theme">${icon(S.theme==='light'?'sun':'moon')}Mode terang<i class="switch" aria-hidden="true"></i></button>
       <button data-act="install" id="installApp">${icon('plus')} Pasang Alun</button>
@@ -1016,7 +1058,7 @@ function route(){
   else if(h==='radio')html=radioView();
   else if(h==='pengaturan')html=settingsView();
   else if(h.startsWith('mix-')){html=mixView(h.slice(4));nav='jelajah'}
-  else if(h==='populer')html=ytHome()||'<p>Tangga lagu belum tersedia.</p>';
+  else if(h==='populer')html=spotifyHome()||'<p>Tangga lagu belum tersedia.</p>';
   else if(h==='cari')html=vSearch();
   else if(/^spotify-(album|playlist|show|artist)-[a-zA-Z0-9]{22}$/.test(h)){
     nav='cari';const [,kind,id]=h.split('-');html=spShelf(kind,id);
@@ -1064,7 +1106,10 @@ function renderNow(){
   $('#pLike').disabled=!t;
   if(!t){$('#npBody').innerHTML=`<div class="state" style="margin:0;padding:20px"><h3>Belum ada lagu</h3><p>Pilih lagu dari beranda untuk mulai.</p></div>`;renderQueue();return}
   const a=AL[t.album];
-  $('#app').style.setProperty('--art','url('+JSON.stringify(cover(a.id))+')');
+  const artwork='url('+JSON.stringify(cover(a.id))+')';
+  $('#app').style.setProperty('--art',artwork);
+  $('#np').style.setProperty('--lyricArt',artwork);
+  styleLyrics();
   $('#playingFrom').textContent=a.title||t.title;
   $('#lyricLine').removeAttribute('data-original-lyrics');
   $('#lyricLine').textContent='Lihat lirik';
@@ -1266,15 +1311,16 @@ function songMenu(t){
     if(option==='playlist')openAdd(t.id);
     if(option==='timer')openTimer();
     if(option==='radio'){
-      const pool=[...C.tracks.map(x=>x.id),...(YT.chart[YT.region]?.ids||[]),...S.history].filter(playable);
+      const pool=[...C.tracks.map(x=>x.id),...S.history].filter(playable);
       const ids=[...new Set([t.id,...pool.filter(id=>TR[id].artist===t.artist),...shuffled(pool)])].slice(0,15);
       playList(ids,t.id,'seed-'+t.id,false);
       toast('Radio lagu · '+ids.length+' lagu');
     }
     if(option==='share'){
+      const link=t.spotifyId?spLink('track',t.spotifyId):t.link;
       try{
-        if(navigator.share)await navigator.share({title:t.title,url:t.link});
-        else {await navigator.clipboard.writeText(t.link);toast('Tautan disalin')}
+        if(navigator.share)await navigator.share({title:t.title,url:link});
+        else {await navigator.clipboard.writeText(link);toast('Tautan disalin')}
       }catch(err){if(err.name!=='AbortError')toast('Tautan belum bisa dibagikan')}
     }
   };
@@ -1341,7 +1387,7 @@ function syncLyrics(force){
     if(force)$('#lyricLine').textContent=t?.lyrMiss?'Lirik belum tersedia':'Lihat lirik';
     return;
   }
-  if(!force&&!onHash('#putar')&&!$('#np').classList.contains('open'))return;
+  if(!force&&!onHash('#putar')&&!$('#np').classList.contains('open')&&!$('#paneL').offsetWidth)return;
   const ct=audio.currentTime-lyricShift(t);let i=0;
   for(let k=0;k<t.lyrics.length;k++)if(t.lyrics[k].t<=ct+.15)i=k;
   if(i===lastLyr&&!force)return;lastLyr=i;
@@ -1466,6 +1512,8 @@ document.addEventListener('click',e=>{
       }});
       break;
     }
+    case 'chartRetry':charts.delete(chartRegion);rerender();break;
+    case 'spHit':case 'spMenu':handleChart(b,act==='spMenu');break;
     case 'pageHits': {
       const rail=view.querySelector('.hits');
       rail.scrollBy({left:+b.dataset.dir*(rail.children[4].offsetLeft-rail.children[0].offsetLeft),behavior:reduce?'instant':'smooth'});
@@ -1514,7 +1562,7 @@ document.addEventListener('click',e=>{
     case'qclear':{const old=S.queue.slice(S.qi+1);S.queue=S.queue.slice(0,S.qi+1);commitQueueEdit();toast('Antrean dikosongkan',{label:'Batalkan',fn:()=>{S.queue.push(...old);commitQueueEdit()}});break}
     case'retry':boot();break;
     case'ytretry':{const w=b.dataset.what,i=b.dataset.id;
-      if(w==='chart')delete YT.chart[YT.region];else if(w==='search')delete YT.search[i];else if(w==='single')delete YT.singles[i];
+      if(w==='search')delete YT.search[i];else if(w==='single')delete YT.singles[i];
       rerender();break}
   }
 });
@@ -1561,7 +1609,20 @@ $('#npClose').onclick=()=>{
   closeDrawer();
   (mobilePlayer.matches&&location.hash!=='#putar'?$('#quickQueue'):$('#bQueue')).focus();
 };
-function setTab(t){$('#shareLine').hidden=t!=='l'||!cur()?.lyrics?.length;S.npTab=t;$('#tabQ').setAttribute('aria-selected',t==='q');$('#tabL').setAttribute('aria-selected',t==='l');$('#paneQ').hidden=t!=='q';$('#paneL').hidden=t!=='l';if(t==='l'){lastLyr=-1;syncLyrics(true)}}
+let focusLyrics=store.get('focusLyrics',false);
+function styleLyrics(){
+  const active=S.npTab==='l';
+  $('#focusLyrics').hidden=!active;
+  $('#focusLyrics').setAttribute('aria-pressed',String(focusLyrics));
+  $('#np').classList.toggle('immersive',active&&focusLyrics);
+  $('#np').classList.toggle('reading',active);
+}
+$('#focusLyrics').onclick=()=>{
+  focusLyrics=!focusLyrics;
+  store.set('focusLyrics',focusLyrics);
+  styleLyrics();syncLyrics(true);
+};
+function setTab(t){$('#shareLine').hidden=t!=='l'||!cur()?.lyrics?.length;S.npTab=t;styleLyrics();$('#tabQ').setAttribute('aria-selected',t==='q');$('#tabL').setAttribute('aria-selected',t==='l');$('#paneQ').hidden=t!=='q';$('#paneL').hidden=t!=='l';if(t==='l'){lastLyr=-1;syncLyrics(true)}}
 $('#tabQ').onclick=()=>setTab('q');$('#tabL').onclick=()=>setTab('l');
 $('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const t=S.npTab==='q'?'l':'q';setTab(t);$(t==='q'?'#tabQ':'#tabL').focus()}});
 $('#bTimer').onclick=openTimer;
@@ -1570,10 +1631,40 @@ $('#sleepSeg').onclick=event=>{
   if(target){setSleep(target.dataset.sleep);$('#dlgTimer').close()}
 };
 $('#quickSound').onclick=$('#bEq').onclick=()=>{renderSound();$('#dlgSound').showModal()};
-$('#bMute').onclick=()=>setMute(!audio.muted);
+// In the APK the slider changes Android media steps, never the player gain.
+let phoneLevel=0,phoneMax=0,phoneMin=0,restoreLevel=0,volumeRevision=0,readingLevel=false;
+async function syncVolume(level){
+  if(level===undefined&&(document.hidden||readingLevel))return;
+  const revision=++volumeRevision;
+  readingLevel=true;
+  try{
+    const v=await nativeAudio.mediaVolume(level===undefined?{}:{level});
+    if(revision!==volumeRevision)return;
+    if(level===undefined&&phoneMax>0&&phoneLevel===v.level&&phoneMax===v.max&&phoneMin===v.min&&$('#vol').disabled===v.fixed)return;
+    const slider=$('#vol'),mute=$('#bMute'),label=$('#mediaLevel');
+    phoneMax=v.max;phoneMin=v.min;phoneLevel=v.level;
+    if(v.level>v.min)restoreLevel=v.level;
+    const pct=Math.round(100*(v.level-v.min)/Math.max(1,v.max-v.min));
+    slider.min=v.min;slider.max=v.max;slider.value=v.level;
+    slider.disabled=mute.disabled=v.fixed;
+    slider.style.setProperty('--fill',pct+'%');
+    label.hidden=false;
+    if(label.textContent!==pct+'%')label.textContent=pct+'%';
+    slider.setAttribute('aria-valuetext',v.level+' dari '+v.max);
+    $('#volUse').setAttribute('href',pct?'#i-vol':'#i-mute');
+    mute.setAttribute('aria-label',pct?'Bisukan media HP':'Bunyikan media HP');
+  }catch{
+    if(level!==undefined)toast('Gunakan tombol volume HP');
+  }finally{if(revision===volumeRevision)readingLevel=false}
+}
+function toggleVolume(){
+  if(android)syncVolume(phoneLevel>phoneMin?phoneMin:Math.min(phoneMax,restoreLevel||phoneMin+1));
+  else setMute(!audio.muted);
+}
+$('#bMute').onclick=toggleVolume;
 function setMute(m){audio.muted=m;$('#volUse').setAttribute('href',m||audio.volume===0?'#i-mute':'#i-vol');$('#bMute').setAttribute('aria-label',m?'Bunyikan':'Bisukan')}
 function setVol(v){$('#vol').style.setProperty('--fill',v*100+'%');audio.volume=v;S.vol=v;if(mix)checkMix();store.set('vol',v);$('#vol').value=Math.round(v*100);if(audio.muted&&v>0)setMute(false);else setMute(audio.muted)}
-$('#vol').oninput=e=>setVol(e.target.value/100);
+$('#vol').oninput=e=>android?syncVolume(+e.target.value):setVol(e.target.value/100);
 const seek=$('#seek');
 seek.addEventListener('pointermove',previewTime);
 seek.addEventListener('pointerdown',previewTime);
@@ -1658,6 +1749,7 @@ $('#paneQ').addEventListener('dragend',()=>{dragFrom=null;$$('.qi').forEach(x=>x
 onDeck('play',updatePlay);
 onDeck('pause',()=>{if(audio.ended)return;cancelMix();updatePlay();saveSession();flushReplay()});
 onDeck('playing',()=>{
+  prepareChartNext();
   setLoading(false);
   if(audio!==videoDeck&&openLyricsAfterStart){
     openLyricsAfterStart=false;
@@ -1718,8 +1810,9 @@ document.addEventListener('keydown',e=>{
   else if(k==='ArrowRight'&&e.shiftKey)next(false);else if(k==='ArrowLeft'&&e.shiftKey)prev();
   else if(k==='ArrowRight'&&audio.src)audio.currentTime=Math.min(audio.duration||0,audio.currentTime+5);
   else if(k==='ArrowLeft'&&audio.src)audio.currentTime=Math.max(0,audio.currentTime-5);
+  else if(android&&['+','=','-'].includes(k))syncVolume(phoneLevel+(k==='-'?-1:1));
   else if(k==='+'||k==='=')setVol(Math.min(1,audio.volume+.05));else if(k==='-')setVol(Math.max(0,audio.volume-.05));
-  else if(k==='m'||k==='M')setMute(!audio.muted);
+  else if(k==='m'||k==='M')toggleVolume();
   else if(k==='l'||k==='L')$('#bLyr').click();
   else if(k==='s'||k==='S')setShuffle(!S.shuffle);
   else if(k==='/'){e.preventDefault();if(mobilePlayer.matches)location.hash='cari';else $('#qInput').focus()}
@@ -2098,5 +2191,12 @@ async function installApp(){
 }
 
 
-setVol(S.vol);setSpeed(S.speed);setRepeat(S.repeat);setShuffle(S.shuffle,true);applyTheme();boot();
+if(android){
+  S.vol=1;
+  $('#vol').disabled=$('#bMute').disabled=true;
+  syncVolume();
+  document.addEventListener('visibilitychange',()=>syncVolume());
+  setInterval(()=>{if($('#vol').offsetWidth)syncVolume()},350);
+}else setVol(S.vol);
+setSpeed(S.speed);setRepeat(S.repeat);setShuffle(S.shuffle,true);applyTheme();boot();
 }

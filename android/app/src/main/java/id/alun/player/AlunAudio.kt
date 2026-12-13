@@ -1,6 +1,7 @@
 package id.alun.player
 
 import android.content.ComponentName
+import android.media.AudioManager
 import androidx.core.content.ContextCompat
 import androidx.media3.common.*
 import androidx.media3.session.MediaController
@@ -22,6 +23,29 @@ class AlunAudio : Plugin() {
                 try { action(controller.get()) }
                 catch (e:Exception) { call.reject("Playback unavailable",e) }
             },ContextCompat.getMainExecutor(context))
+        }
+    }
+
+    // A read never changes the system volume, even on first launch or route changes.
+    @PluginMethod
+    fun mediaVolume(call: PluginCall) {
+        try {
+            val manager = context.getSystemService(AudioManager::class.java)
+            val stream = AudioManager.STREAM_MUSIC
+            val max = manager.getStreamMaxVolume(stream)
+            val min = if (android.os.Build.VERSION.SDK_INT >= 28) manager.getStreamMinVolume(stream) else 0
+            val fixed = manager.isVolumeFixed || max <= min
+            call.getInt("level")?.let {
+                if (!fixed) manager.setStreamVolume(stream, it.coerceIn(min, max), 0)
+            }
+            val result = JSObject()
+            result.put("min", min)
+            result.put("max", max)
+            result.put("fixed", fixed)
+            result.put("level", manager.getStreamVolume(stream))
+            call.resolve(result)
+        } catch (e: Exception) {
+            call.reject("Media volume unavailable", e)
         }
     }
 

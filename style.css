@@ -1119,3 +1119,37 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 .chart-source button:first-child{margin-left:auto}
 .video-strip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){.chart-source button{display:none}}
+
+/* Compact lyric tools and an optional cover-tinted reading mode */
+.np-head h2{margin-right:auto}
+.np-head .ibtn{flex:none;width:40px;height:40px;color:var(--ink);background:none}
+.np-head .ibtn[hidden],#mediaLevel[hidden]{display:none}
+.np-head .ibtn svg{width:20px;height:20px}
+.np-head .ibtn[aria-pressed=true]{background:var(--paper2);color:var(--acc)}
+#np.reading{isolation:isolate;overflow:hidden}
+#np.reading:before{content:"";position:absolute;inset:-28px;background:var(--lyricArt) center/cover;filter:blur(34px) saturate(1.35);opacity:.18;pointer-events:none;z-index:-1}
+#np.reading .pane{min-height:0}
+#paneL .lyrics button{font-size:20px;opacity:.72;line-height:1.35;padding:9px 0;color:var(--ink)}
+#paneL .lyrics .past{opacity:.49}
+#paneL .lyrics .cur{opacity:1;text-shadow:0 0 22px #ffffff30}
+#np.immersive #npBody{display:none}
+#np.immersive .lyrics button{font-size:clamp(24px,6vw,32px);letter-spacing:-.025em}
+#np.immersive .lyrics{padding-bottom:48vh}
+#np.immersive:before{opacity:.26}
+@media(max-width:760px) and (orientation:portrait){
+ .full-player #np.immersive{height:93dvh}
+}
+#mediaLevel{margin-left:8px;min-width:4ch;text-align:right;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.full-player .vol #vol{flex:1;min-width:0}
+.chart-source a{font-size:13px;color:var(--muted);text-decoration:none}
+.chart-source .retryChart{display:inline-flex;width:auto;height:auto;padding:7px 12px;font-size:13px}
+.allHits .hit{min-height:70px;gap:6px}
+.allHits time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.globalPick{background:none;color:inherit;border:0;padding:0;text-align:left}
+.globalPick img{width:100%;height:100%;object-fit:cover}
+button[aria-busy=true]{opacity:.58}
+@media(max-width:360px){.charts .chart-head h2{font-size:17px}.charts #region{max-width:92px}}
+
+#shareLine svg,#focusLyrics svg{fill:none}
+#filterHits{margin-bottom:14px}
+.allHits .hit[hidden]{display:none}

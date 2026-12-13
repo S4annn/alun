@@ -9,6 +9,7 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(state: Bundle?) {
         registerPlugin(AlunAudio::class.java)
         super.onCreate(state)
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         val content = findViewById<android.view.View>(android.R.id.content)
         ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
