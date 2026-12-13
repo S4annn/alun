@@ -992,8 +992,10 @@ $('#eqPresets').onclick=event=>{
 };
 
 function setLoading(v){S.loading=v;$('#bPlay').classList.toggle('loading',v)}
+let openLyricsAfterStart=false;
 async function loadIndex(i,auto=true,at=0){
   const id=S.queue[i];if(!playable(id))return;S.qi=i;const t=TR[id];
+  openLyricsAfterStart=audio.paused&&!audio.ended;
   matchRequest++;hideFailure();S.resumeAt=at;cancelMix();chooseDeck(t);resetListening();setLoading(true);
   seeking=false;
   seek.value=t.duration?Math.round(at/t.duration*1000):0;
@@ -1405,6 +1407,10 @@ onDeck('play',updatePlay);
 onDeck('pause',()=>{if(audio.ended)return;cancelMix();updatePlay();saveSession();flushReplay()});
 onDeck('playing',()=>{
   setLoading(false);
+  if(audio!==videoDeck&&openLyricsAfterStart){
+    openLyricsAfterStart=false;
+    if(!onHash('#putar'))location.hash='putar';
+  }
   if(cur()&&S.history[0]!==cur().id)pushHistory(cur().id);
 });
 onDeck('canplay',()=>setLoading(false));

@@ -47,3 +47,9 @@ Masuk dengan Google membuat profil terpisah. Akses openid dan profile digunakan 
 Pasang dependensi dengan `python -m pip install -r requirements.txt`, lalu jalankan `python local_player.py` dan buka http://127.0.0.1:8313/. Server hanya mendengarkan di loopback. Pencarian dan tangga lagu memakai endpoint publik Alun. Profil, playlist, dan file di browser terpisah untuk setiap alamat situs.
 
 Katalog hanya berisi lagu streaming. Permintaan dari hosting publik dapat ditolak penyedia. Alun tidak mengirim kredensial pengguna ke layanan streaming. Jika lagu memerlukan login, pengguna dapat memilih tautan YouTube Music secara manual.
+
+## Alun untuk Windows
+
+Untuk menjalankan aplikasi lokal, gunakan Python 3.12 dengan dependensi di requirements.txt lalu jalankan `python desktop.py`. Peluncur membuka Chrome atau Edge dalam jendela aplikasi, dengan browser bawaan sebagai cadangan. Data profil disimpan terpisah dari situs Vercel. Server hanya menerima koneksi lokal pada 127.0.0.1 port 8357 dan berhenti otomatis setelah 150 detik tanpa sinyal dari halaman. Opsi `--serve` menjalankan server saja untuk pengujian.
+
+Mode lokal memakai elemen audio dan menampilkan lirik saat tersedia, tanpa iframe. Keberhasilan streaming tetap bergantung pada jaringan dan izin penyedia. Tidak ada rekaman yang dibundel dengan aplikasi. Gunakan hanya untuk materi yang diizinkan.

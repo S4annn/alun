@@ -1,3 +1,9 @@
+// A local desktop process stays alive while its app window is open.
+if(location.origin==='http://127.0.0.1:8357'){
+  const heartbeat=()=>fetch('/desktop-active',{cache:'no-store'}).catch(()=>{});
+  heartbeat();
+  setInterval(heartbeat,25000);
+}
 // Indonesian is the source language. Keep the original labels for instant switching.
 const languageUI=(()=>{
   const en={
@@ -282,7 +288,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=19';
+    script.src = 'app.js?v=20';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }
