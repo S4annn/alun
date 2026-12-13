@@ -1,4 +1,4 @@
-# Alun 1.5.2 · Cakupan fitur
+# Alun 1.5.3 · Cakupan fitur
 
 Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. Setiap baris memisahkan kemampuan yang tersedia, keterbatasan, dan pekerjaan tersisa. Fitur Android yang tercantum sudah masuk kode APK. Pengujian perangkat fisik masih diperlukan. Fitur bertanda **Konfigurasi** tidak tampil pada instalasi publik tanpa layanan terkait.
 
@@ -33,9 +33,21 @@ Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. S
 | 27 | Aktivitas dan genre | Workout, Afrobeats, Arab, blues, Bollywood, klasik, country dan Americana, dance, elektronik, dangdut, dekade 80-an, 90-an dan 2000-an. | Afrobeats dan Bollywood hanya mewakili sebagian ragam musik Afrika dan India. |
 | 28 | Genre lanjutan | Hip-hop, indie, alternatif, pop dan rock Indonesia, J-pop, jazz, K-pop, Latin, Mandopop, Cantopop, metal, pop, R&B, soul, reggae, Karibia dan rock. | Pintasan membuka hasil pencarian katalog. Hasil bergantung layanan pencarian. |
 
+## Interaksi di layar sentuh
+
+| Bagian | Alur yang bisa diuji | Yang masih perlu dikerjakan |
+| --- | --- | --- |
+| Pemutar | Tarik sampul ke bawah. Halaman asal terlihat mengikuti jarak tarikan. Lepas sebelum 30% untuk kembali atau kibaskan untuk menutup. Menggeser ke atas saat melepas membatalkan penutupan. | Peralihan dari mini player ke sampul penuh masih memakai animasi masuk, belum mengikuti jari ke atas. |
+| Antrean | Tarik pegangan untuk mengubah urutan. Geser baris ke kiri untuk menghapus, atau ke kanan untuk memutar setelah lagu aktif. Gunakan Batalkan setelah menghapus. | Perlu uji daftar panjang pada ponsel fisik. Antrean lintas perangkat belum tersedia. |
+| Lirik | Gulir sendiri untuk membaca bagian lain. Sorotan tetap bergerak. Pemusatan otomatis berlanjut 4,5 detik setelah gerakan terakhir. Ketuk baris untuk langsung kembali mengikuti lagu. | Belum ada penyorotan per kata atau terjemahan otomatis. |
+| Panel | Tarik judul antrean, lirik, menu lagu, timer, pengaturan audio atau keluaran audio. Mengubah volume dan posisi lagu tidak memicu gestur tutup. | Dialog formulir tetap memakai tombol tutup agar masukan tidak terhapus karena tarikan. |
+| Aksesibilitas | Aktifkan Kurangi animasi. Gestur tetap bekerja tanpa pergeseran visual. Escape menutup lapisan aktif terlebih dahulu. | Perlu pengujian TalkBack, ukuran teks besar dan refresh rate tinggi di perangkat fisik. |
+
+Pembanding interaksi meliputi [antrean Spotify](https://support.spotify.com/us/article/play-queue/), [Now Playing](https://support.spotify.com/us/article/now-playing/), [Jam](https://support.spotify.com/us/article/jam/) serta tangkapan layar [BitChord](https://github.com/kushagrasinghx/BitChord). Kontrol perangkat jarak jauh seperti Connect, undangan QR, serta kontrol peserta grup masih memerlukan pekerjaan terpisah.
+
 ## Perubahan terbaru
 
-- 1.5.2 mempertahankan halaman aktif saat memilih lagu. Ketuk sampul untuk memperbesar pemutar. Uji geser kiri dan kanan, lalu aktifkan pembukaan otomatis di Pemutar dan lirik untuk menguji kedua mode.
+- 1.5.3 mempertahankan halaman aktif saat memilih lagu. Ketuk sampul untuk memperbesar pemutar. Uji geser kiri dan kanan, lalu aktifkan pembukaan otomatis di Pemutar dan lirik untuk menguji kedua mode.
 - Di Android, daftar putar yang sama bisa dipakai kembali saat melewati lagu. Batas awal buffer berubah dari 500 ke 300 ms. Waktu mencari rekaman dan membuka koneksi tetap bergantung pada penyedia.
 - Saat mengunduh, aplikasi memeriksa cache untuk URL yang sama. Jika server tidak mendukung kelanjutan transfer, aplikasi memakai respons lengkap. Rekaman dengan judul sama menampilkan durasi di dekat judul di daftar unduhan.
 

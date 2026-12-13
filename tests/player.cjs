@@ -58,7 +58,7 @@ await click('#pCover');await p.waitForSelector('#bPrev');
 
 for(const sel of ['#bPlay','#bPlay','#bNext','#bPrev','#bShuf','#bShuf','#bRep','#bRep','#bRep','#pLike','#pLike'])await click(sel);
 console.log('transport OK');
-await click('#bTimer');await click('[data-sleep="5"]');await close();await click('#bTimer');await click('[data-sleep=off]');await close();
+await click('#bTimer');await click('[data-sleep="5"]');assert(!await p.locator('#dlgTimer[open]').count());await click('#bTimer');await click('[data-sleep=off]');assert(!await p.locator('#dlgTimer[open]').count());
 await click('#bEq');await click('[data-speed="1.25"]');await close();
 await click('#bQueue');await click('[data-act=qselect]');await click('[data-act=qall]');await click('[data-act=qdelete]');assert.equal(await p.locator('#qList li').count(),0);await click('#npClose');
 console.log('queue OK');
