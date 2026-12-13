@@ -10,3 +10,11 @@ Versi ini dibuat dari file publik yang digunakan di situs Alun. Berkas `index.ht
 4. Di halaman **Cari**, ketik judul atau artis, lalu pilih lagu. Coba juga menempel tautan `youtube.com`, `youtu.be`, atau `music.youtube.com` ke kolom pencarian. Tautan video dapat diputar tanpa konfigurasi API, selama YouTube mengizinkan video itu diputar di situs lain.
 
 Beranda menampilkan lagu populer dari YouTube menurut negara. Katalog di `catalog.json` berisi pilihan video dari tiap album. Video diputar melalui YouTube IFrame Player di dalam tata letak Alun. Lirik bersumber dari LRCLIB.
+
+## Audio dan tampilan
+
+Mode Audio memutar instrumental di folder audio dan berkas yang ditambahkan dari perangkat. Pilih sumber di Beranda atau Cari. Mode YouTube memakai pemutar video resmi yang terlihat selama pemutaran. Alun menyimpan pilihan sumber di profil ini. Beralih sumber mengatur ulang antrean tanpa menghapus playlist.
+
+Untuk mencocokkan lagu lokal dengan katalog, gunakan nama berkas seperti `Artis - Judul.mp3`. Alun menyimpan audio di browser. Jika nama cocok, Alun mengambil sampul dari URL katalog dan mengirim judul serta artis ke LRCLIB untuk mencari lirik.
+
+Tema Kaca mengikuti warna sampul. Pilih Kaca, Gelap, atau Terang di Pengaturan.
