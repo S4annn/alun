@@ -6,6 +6,12 @@ function requestParams(query) {
   const region = query.regionCode || 'ID';
   if (!allowedRegions.has(region)) return null;
 
+  if (query.resource === 'playlistItems') {
+    const playlistId = query.playlistId;
+    if (typeof playlistId !== 'string' || !/^PL[\w-]{8,64}$/.test(playlistId)) return null;
+    return { part: 'snippet', playlistId, maxResults: '50' };
+  }
+
   if (query.resource === 'search') {
     const q = typeof query.q === 'string' ? query.q.trim() : '';
     if (q.length < 2 || q.length > 100) return null;
@@ -23,7 +29,7 @@ function requestParams(query) {
     };
   }
   const ids = typeof query.id === 'string' ? query.id.split(',') : [];
-  if (!ids.length || ids.length > 15 || !ids.every(id => videoId.test(id))) return null;
+  if (!ids.length || ids.length > 50 || !ids.every(id => videoId.test(id))) return null;
   return { part: musicVideoFields, id: ids.join(',') };
 }
 
