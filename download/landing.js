@@ -3,7 +3,6 @@ const translations={
   "ListenBrainz hanya menerima judul, artis, dan waktu putar jika kamu menghubungkannya. Riwayat tersebut bisa terlihat publik. Saat layanan diaktifkan, ruang online meneruskan metadata dan posisi lagu melalui server. Impor akun dan cadangan Drive memerlukan izin terpisah.": "ListenBrainz receives titles, artists and listening times only if you connect it. Those listens may be public. When configured, online rooms relay song metadata and playback position through a server. Account imports and Drive backups require separate permissions.",
   "Apa yang bisa diunduh?": "What can I download?",
   "Di Koleksi, buka Unduhan untuk menyimpan 10 lagu Alun Originals. Impor Spotify dan YouTube menyimpan daftar lagu saja. Pemutaran lagu dari layanan tersebut membutuhkan internet.": "Open Downloads in your Library to save 10 Alun Originals. Spotify and YouTube imports save track listings only. Playing those tracks requires an internet connection.",
-  "Alun — Unduh pemutar musik untuk Android": "Alun — Download the Android music player",
   "Lewati navigasi": "Skip navigation",
   "Fitur": "Features",
   "Cara pasang": "Install",
@@ -96,7 +95,6 @@ function tr(text){
 }
 function renderLanguage(){
   document.documentElement.lang=english?'en':'id';
-  document.title=tr(document.title);
   const toggle=$('#locale');
   toggle.textContent=english?'ID':'EN';
   toggle.lang=english?'id':'en';

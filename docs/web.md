@@ -31,7 +31,7 @@ Buka [127.0.0.1:8000](http://127.0.0.1:8000/download/). Pratinjau statis ini men
 1. Impor repositori dengan direktori utama sebagai root dan preset **Other**. Biarkan perintah build dan direktori output mengikuti pengaturan bawaan.
 2. Aktifkan YouTube Data API v3 di Google Cloud. Buat API key khusus dan batasi penggunaannya ke API tersebut.
 3. Simpan key sebagai `YOUTUBE_API_KEY` di environment Vercel yang dipakai, lalu deploy ulang. [api/youtube.js](../api/youtube.js) membacanya di server. Jangan menaruh key di JavaScript publik.
-4. Uji pencarian berdasarkan judul dan tautan video, lalu buka `/download/#pasang` untuk memeriksa panduan pemasangan.
+4. Uji pencarian berdasarkan judul dan tautan video, lalu buka `/#pasang` untuk memeriksa panduan pemasangan.
 
 Web publik menggunakan YouTube IFrame untuk video yang diizinkan pemiliknya. Instalasi PWA menyimpan antarmuka dan katalog melalui [service worker](../sw.js). Streaming tetap memerlukan koneksi internet.
 

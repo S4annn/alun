@@ -12,7 +12,7 @@
 <p align="center">
   <strong><a href="https://alun-music.vercel.app/download/Alun-1.3.0.apk">Unduh APK 1.3.0</a></strong> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/app#beranda">Buka pemutar web</a> &nbsp;·&nbsp;
-  <a href="https://alun-music.vercel.app/download/#pasang">Cara pasang</a>
+  <a href="https://alun-music.vercel.app/#pasang">Cara pasang</a>
 </p>
 
 <p align="center">
