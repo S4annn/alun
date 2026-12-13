@@ -11,6 +11,14 @@ const languageUI=(()=>{
     'Alun sudah terpasang.':'Alun is already installed.','Pemasangan dimulai.':'Installation started.','Pemasangan dibatalkan.':'Installation cancelled.',
     'Di Safari, pilih Bagikan lalu Tambah ke Layar Utama.':'In Safari, choose Share, then Add to Home Screen.',
     'Pada menu browser, pilih Instal aplikasi atau Tambahkan ke layar utama jika tersedia.':'From your browser menu, choose Install app or Add to Home Screen if available.',
+    'Pemutaran bermasalah':'Playback issue','Lewati':'Skip',
+    'YouTube meminta login untuk pemutaran dari server ini.':'YouTube requires sign-in for playback from this server.',
+    'Lagu ini tidak tersedia atau bersifat pribadi.':'This track is unavailable or private.',
+    'Format atau durasi lagu ini belum didukung.':'This format or track length is unsupported.',
+    'Koneksi terputus. Periksa internet lalu coba lagi.':'You are offline. Check your connection and try again.',
+    'Terlalu banyak permintaan. Coba lagi nanti.':'Too many requests. Try again later.',
+    'Layanan audio sedang bermasalah. Coba lagi nanti.':'Audio service unavailable. Try again later.',
+    'Audio gagal dimuat. Periksa koneksi lalu coba lagi.':'Could not load audio. Check your connection and try again.',
     'Bahasa':'Language','Beranda':'Home','Jelajah':'Explore','Koleksi':'Library','Cari':'Search','Populer':'Popular','Riwayat':'History',
     'Playlist kamu':'Your playlists','Lagu disukai':'Liked songs','Buat playlist':'Create playlist','Pintasan keyboard':'Keyboard shortcuts',
     'Navigasi utama':'Main navigation','Menu bawah':'Bottom navigation','Kembali':'Back','Pengaturan':'Settings',
@@ -267,7 +275,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=14';
+    script.src = 'app.js?v=15';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }

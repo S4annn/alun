@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -116,7 +116,7 @@
       </div>
       <div class="p-seek">
         <span class="t" id="tCur">0:00</span>
-        <div class="wave"><canvas id="waveC" width="10" height="10" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu"></div>
+        <div class="wave"><div class="timeline" aria-hidden="true"><i class="loaded"></i><i class="played"></i><i class="playhead"></i></div><span id="seekTip" aria-hidden="true"></span><input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu"></div>
         <span class="t expanded-only" id="remaining"></span><span class="t" id="tDur">0:00</span>
       </div>
     </div>
@@ -213,6 +213,11 @@
   </dl>
 </dialog>
 
+<aside id="playError" hidden aria-label="Pemutaran bermasalah">
+  <span id="failureMessage" role="status"></span>
+  <div><button id="retryAudio">Coba lagi</button><a id="openMusic">YouTube Music ↗</a><button id="skipAudio">Lewati</button></div>
+  <button id="dismissError" aria-label="Tutup">×</button>
+</aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <audio id="audio" preload="auto"></audio>
 
@@ -255,6 +260,6 @@
 </svg>
 <script src="config.js?v=12" defer></script>
 <script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=14" defer></script>
+<script src="profile.js?v=15" defer></script>
 </body>
 </html>
