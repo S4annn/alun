@@ -1,1 +1,132 @@
-{"albums": [{"id": "teras-sore", "title": "Teras Sore", "artist": "rumah-kaca", "year": 2026, "genre": "Lo-fi", "pattern": "sun", "pal": ["#e8774a", "#f3c26b", "#2b1d2e"], "tracks": ["senja-malioboro", "hujan-desember", "kopi-kedua"]}, {"id": "kota-tanpa-tidur", "title": "Kota Tanpa Tidur", "artist": "neon-parade", "year": 2026, "genre": "Synthwave", "pattern": "city", "pal": ["#1b2a4a", "#ff5d73", "#3fd0c9"], "tracks": ["lampu-kota", "tol-tengah-malam"]}, {"id": "gending-elektronik", "title": "Gending Elektronik", "artist": "sanggar-bunyi", "year": 2026, "genre": "Ambient", "pattern": "gong", "pal": ["#2f4a3a", "#d9a441", "#efe4cc"], "tracks": ["pelog-senja", "embun-pagi"]}, {"id": "getar-lantai", "title": "Getar Lantai", "artist": "kolektif-getar", "year": 2026, "genre": "House", "pattern": "wave", "pal": ["#0f3d3e", "#f2efe6", "#e94f37"], "tracks": ["lantai-dansa"]}, {"id": "level-satu", "title": "Level Satu", "artist": "pixel-pustaka", "year": 2026, "genre": "Chiptune", "pattern": "pixel", "pal": ["#1e5f8c", "#ffd23f", "#ee4266"], "tracks": ["detak-8bit", "pulang"]}], "artists": [{"id": "rumah-kaca", "name": "Rumah Kaca", "bio": "Lo-fi hangat untuk sore yang pelan."}, {"id": "neon-parade", "name": "Neon Parade", "bio": "Synthwave untuk jalanan kota malam hari."}, {"id": "sanggar-bunyi", "name": "Sanggar Bunyi", "bio": "Tangga nada pelog bertemu synthesizer."}, {"id": "kolektif-getar", "name": "Kolektif Getar", "bio": "House sederhana untuk menggerakkan kaki."}, {"id": "pixel-pustaka", "name": "Pixel Pustaka", "bio": "Bunyi 8-bit dari kaset game lama."}], "tracks": [{"id": "senja-malioboro", "title": "Senja di Malioboro", "album": "teras-sore", "artist": "rumah-kaca", "no": 1, "src": "audio/senja-malioboro.mp3", "duration": 100.46, "bpm": 78, "moods": ["santai", "sore"], "genre": "Lo-fi", "peaks": [0.62, 0.36, 0.56, 0.51, 0.6, 0.38, 0.53, 0.88, 0.75, 0.47, 0.64, 0.9, 0.89, 0.62, 1.0, 0.75, 0.87, 0.77, 0.95, 0.8, 0.91, 0.71, 0.96, 0.71, 0.71, 0.93, 0.82, 0.94, 0.81, 0.99, 0.8, 0.62, 0.73, 0.95, 0.89, 0.72, 0.97, 0.78, 0.63, 0.81, 0.93, 0.81, 0.94, 0.82, 0.95, 0.83, 0.77, 0.95, 0.77, 0.93, 0.74, 0.98, 0.78, 0.57, 0.8, 0.91, 0.95, 0.8, 0.96, 0.79, 0.59, 0.84, 0.95, 0.82, 0.9, 0.74, 0.98, 0.83, 0.76, 0.92, 0.83, 0.9, 0.77, 0.97, 0.71, 0.57, 0.75, 0.95, 0.88, 0.88, 0.96, 0.81, 0.59, 0.79, 0.93, 0.79, 0.87, 0.69, 0.99, 0.82, 0.77, 0.95, 0.82, 0.91, 0.71, 0.95, 0.82, 0.56, 0.71, 0.93, 0.83, 0.92, 0.95, 0.88, 0.43, 0.8, 0.93, 0.82, 0.87, 0.76, 0.98, 0.72, 0.51, 0.73, 0.71, 0.49, 0.52, 0.28, 0.14, 0.05], "lyrics": [{"t": 0, "text": "♪"}, {"t": 12.31, "text": "Lampu jalan mulai menyala pelan"}, {"t": 18.46, "text": "Andong lewat membawa sisa siang"}, {"t": 24.62, "text": "Aku duduk di trotoar yang hangat"}, {"t": 30.77, "text": "Menunggu kabar yang tak kunjung datang"}, {"t": 36.92, "text": "Senja, jangan buru-buru pulang"}, {"t": 43.08, "text": "Biar jingga tinggal sebentar saja"}, {"t": 49.23, "text": "Di antara riuh dan lagu pengamen"}, {"t": 55.38, "text": "Aku belajar sabar menunggu malam"}, {"t": 61.54, "text": "Angkringan menyalakan arang"}, {"t": 67.69, "text": "Teh jahe mengepul di gelas kaca"}, {"t": 73.85, "text": "Kota ini selalu tahu caranya"}, {"t": 80.0, "text": "Membuat yang pergi ingin kembali"}, {"t": 86.15, "text": "♪"}]}, {"id": "hujan-desember", "title": "Hujan Bulan Desember", "album": "teras-sore", "artist": "rumah-kaca", "no": 2, "src": "audio/hujan-desember.mp3", "duration": 108.67, "bpm": 72, "moods": ["santai", "malam", "fokus"], "genre": "Lo-fi", "peaks": [0.6, 0.34, 0.41, 0.6, 0.37, 0.41, 0.35, 0.87, 0.63, 0.95, 0.61, 0.92, 0.88, 0.73, 0.95, 0.79, 0.91, 0.81, 0.97, 0.79, 0.91, 0.86, 0.99, 0.98, 0.77, 0.97, 0.79, 0.97, 0.81, 0.93, 0.85, 0.9, 0.8, 0.96, 0.95, 0.84, 1.0, 0.76, 0.91, 0.79, 0.98, 0.74, 0.95, 0.75, 0.94, 0.86, 0.91, 0.94, 0.82, 0.92, 0.76, 0.99, 0.89, 0.94, 0.75, 0.92, 0.82, 0.9, 0.95, 0.92, 0.86, 0.8, 0.91, 0.79, 0.88, 0.73, 0.99, 0.86, 0.95, 0.93, 0.9, 0.95, 0.73, 0.96, 0.91, 0.92, 0.81, 0.95, 0.77, 0.96, 0.98, 0.98, 0.92, 0.86, 0.97, 0.8, 0.93, 0.7, 0.94, 0.84, 0.94, 0.79, 0.96, 0.94, 0.85, 1.0, 0.84, 0.96, 0.85, 0.98, 0.78, 0.9, 0.75, 0.93, 0.87, 0.85, 0.96, 0.75, 0.93, 0.84, 0.97, 0.77, 0.95, 0.86, 0.69, 0.6, 0.39, 0.4, 0.11, 0.08], "lyrics": [{"t": 0, "text": "♪"}, {"t": 13.33, "text": "Rintik pertama jatuh di genteng"}, {"t": 20.0, "text": "Jendela berembun, namamu kutulis"}, {"t": 26.67, "text": "Payung merah lupa kubawa pulang"}, {"t": 33.33, "text": "Tak apa, basah juga cerita"}, {"t": 40.0, "text": "Desember datang dengan hujannya"}, {"t": 46.67, "text": "Mengetuk pelan seperti tamu lama"}, {"t": 53.33, "text": "Kuseduh kopi, kubuka pintu"}, {"t": 60.0, "text": "Duduklah, kita habiskan tahun ini"}, {"t": 66.67, "text": "Selokan bernyanyi sepanjang gang"}, {"t": 73.33, "text": "Anak-anak berlari tanpa alas kaki"}, {"t": 80.0, "text": "Aku iri pada tawa mereka"}, {"t": 86.67, "text": "Yang tak pernah menunggu reda"}, {"t": 93.33, "text": "♪"}]}, {"id": "kopi-kedua", "title": "Kopi Kedua", "album": "teras-sore", "artist": "rumah-kaca", "no": 3, "src": "audio/kopi-kedua.mp3", "duration": 93.43, "bpm": 84, "moods": ["fokus", "santai"], "genre": "Lo-fi", "peaks": [0.64, 0.49, 0.34, 0.54, 0.45, 0.23, 0.27, 0.85, 0.71, 0.52, 0.68, 0.88, 0.85, 0.62, 0.97, 0.76, 0.59, 0.78, 0.94, 0.82, 0.87, 0.87, 0.97, 0.54, 0.72, 0.93, 0.77, 0.88, 0.87, 0.99, 0.77, 0.57, 0.86, 0.95, 0.9, 0.71, 0.97, 0.79, 0.66, 0.67, 0.93, 0.79, 0.87, 0.77, 0.95, 0.61, 0.76, 0.98, 0.81, 0.93, 0.83, 0.93, 0.72, 0.51, 0.76, 1.0, 0.9, 0.79, 0.94, 0.74, 0.52, 0.74, 0.97, 0.8, 0.93, 0.84, 0.93, 0.61, 0.73, 1.0, 0.74, 0.91, 0.82, 0.99, 0.83, 0.69, 0.74, 0.94, 0.91, 0.75, 0.97, 0.84, 0.58, 0.68, 0.93, 0.8, 0.87, 0.79, 0.98, 0.73, 0.76, 0.96, 0.83, 0.88, 0.76, 0.97, 0.75, 0.58, 0.9, 0.93, 0.92, 0.93, 0.94, 0.78, 0.49, 0.75, 0.97, 0.85, 0.91, 0.64, 0.93, 0.8, 0.78, 0.73, 0.6, 0.54, 0.45, 0.25, 0.12, 0.06], "lyrics": [{"t": 0, "text": "♪"}, {"t": 11.43, "text": "Gelas pertama untuk bangun pagi"}, {"t": 17.14, "text": "Gelas kedua untuk berani"}, {"t": 22.86, "text": "Tumpukan tugas di meja kayu"}, {"t": 28.57, "text": "Menatapku seperti hakim"}, {"t": 34.29, "text": "Satu teguk lagi, satu baris lagi"}, {"t": 40.0, "text": "Pelan-pelan semua selesai"}, {"t": 45.71, "text": "Tak perlu sempurna hari ini"}, {"t": 51.43, "text": "Cukup tak berhenti di sini"}, {"t": 57.14, "text": "Kipas angin berputar malas"}, {"t": 62.86, "text": "Lagu lama di pengeras suara"}, {"t": 68.57, "text": "Kalau nanti aku tertidur"}, {"t": 74.28, "text": "Bangunkan aku di gelas ketiga"}, {"t": 80.0, "text": "♪"}]}, {"id": "lampu-kota", "title": "Lampu Kota", "album": "kota-tanpa-tidur", "artist": "neon-parade", "no": 1, "src": "audio/lampu-kota.mp3", "duration": 78.8, "bpm": 100, "moods": ["malam", "gerak"], "genre": "Synthwave", "peaks": [0.59, 0.56, 0.6, 0.54, 0.7, 0.57, 0.52, 0.91, 0.8, 0.96, 0.96, 0.83, 0.97, 0.88, 0.89, 0.88, 1.0, 0.82, 0.96, 0.86, 0.96, 0.98, 0.89, 0.97, 0.93, 0.95, 0.87, 0.99, 0.79, 0.93, 0.94, 1.0, 0.95, 0.93, 0.96, 0.9, 0.99, 0.79, 0.99, 0.92, 0.93, 0.89, 0.98, 0.98, 0.88, 0.97, 0.87, 0.96, 0.87, 0.93, 0.85, 0.94, 0.95, 0.99, 0.98, 0.88, 0.95, 0.87, 0.87, 0.89, 0.96, 0.92, 0.94, 0.94, 0.83, 0.98, 0.93, 1.0, 0.91, 0.97, 0.83, 0.95, 0.83, 0.92, 0.97, 0.85, 0.95, 0.89, 0.96, 0.83, 0.98, 0.79, 0.96, 0.88, 0.94, 0.95, 0.84, 0.95, 0.86, 0.99, 0.8, 0.94, 0.82, 0.97, 0.88, 0.98, 0.98, 0.88, 0.94, 0.85, 0.99, 0.86, 0.92, 0.87, 0.94, 0.95, 0.91, 0.92, 0.87, 0.95, 0.89, 0.97, 0.91, 0.64, 0.5, 0.41, 0.39, 0.15, 0.02, 0.0], "lyrics": [{"t": 0, "text": "♪"}, {"t": 9.6, "text": "Dari lantai dua puluh tiga"}, {"t": 14.4, "text": "Jalanan seperti sungai cahaya"}, {"t": 19.2, "text": "Klakson jauh terdengar samar"}, {"t": 24.0, "text": "Seperti doa yang belum selesai"}, {"t": 28.8, "text": "Lampu kota, lampu kota"}, {"t": 33.6, "text": "Siapa yang kau tunggu malam ini"}, {"t": 38.4, "text": "Ribuan jendela masih terjaga"}, {"t": 43.2, "text": "Dan aku salah satunya"}, {"t": 48.0, "text": "Ojek terakhir menembus gerimis"}, {"t": 52.8, "text": "Baliho berganti warna"}, {"t": 57.6, "text": "Besok pagi kita lupa semua"}, {"t": 62.4, "text": "Malam ini biar menyala"}, {"t": 67.2, "text": "♪"}]}, {"id": "tol-tengah-malam", "title": "Tol Tengah Malam", "album": "kota-tanpa-tidur", "artist": "neon-parade", "no": 2, "src": "audio/tol-tengah-malam.mp3", "duration": 80.55, "bpm": 110, "moods": ["malam", "gerak"], "genre": "Synthwave", "peaks": [0.54, 0.5, 0.51, 0.65, 0.61, 0.57, 0.92, 0.89, 0.94, 0.91, 0.8, 0.96, 0.8, 0.9, 0.98, 0.81, 0.93, 0.9, 0.82, 0.92, 0.84, 0.93, 1.0, 0.89, 0.99, 0.87, 0.92, 0.94, 0.84, 0.94, 0.92, 0.82, 0.93, 0.85, 0.99, 0.98, 0.86, 0.98, 0.88, 0.94, 0.94, 0.83, 0.94, 0.93, 0.84, 0.93, 0.79, 0.98, 0.94, 0.89, 0.97, 0.82, 0.91, 0.93, 0.82, 0.93, 0.94, 0.84, 0.94, 0.9, 0.99, 0.94, 0.85, 0.97, 0.91, 0.95, 0.95, 0.86, 0.92, 0.96, 0.83, 0.95, 0.85, 0.93, 0.92, 0.88, 0.98, 0.82, 0.92, 0.94, 0.78, 0.97, 0.96, 0.83, 0.92, 0.84, 0.97, 0.94, 0.98, 0.98, 0.82, 0.99, 0.96, 0.82, 0.95, 0.93, 0.84, 0.93, 0.81, 0.95, 0.98, 0.85, 0.98, 0.82, 0.93, 0.95, 0.84, 0.94, 0.9, 0.84, 0.93, 0.76, 0.91, 0.65, 0.7, 0.47, 0.35, 0.17, 0.02, 0.0], "lyrics": [{"t": 0, "text": "♪"}, {"t": 8.73, "text": "Gerbang tol terbuka, saldo cukup"}, {"t": 13.09, "text": "Radio memutar lagu yang dulu"}, {"t": 17.45, "text": "Garis putih berlari ke belakang"}, {"t": 21.82, "text": "Seperti hari yang sudah lewat"}, {"t": 26.18, "text": "Tancap pelan, jangan terlalu cepat"}, {"t": 30.55, "text": "Rumah masih di ujung jalan"}, {"t": 34.91, "text": "Kalau lelah, berhenti sebentar"}, {"t": 39.27, "text": "Bintang juga butuh istirahat"}, {"t": 43.64, "text": "Truk besar menyalip di kiri"}, {"t": 48.0, "text": "Lampunya berkedip menyapa"}, {"t": 52.36, "text": "Kita sama-sama pejalan malam"}, {"t": 56.73, "text": "Pulang membawa cerita"}, {"t": 61.09, "text": "♪"}]}, {"id": "pelog-senja", "title": "Pelog Senja", "album": "gending-elektronik", "artist": "sanggar-bunyi", "no": 1, "src": "audio/pelog-senja.mp3", "duration": 93.43, "bpm": 84, "moods": ["fokus", "sore"], "genre": "Ambient", "peaks": [0.22, 0.23, 0.23, 0.26, 0.29, 0.29, 0.25, 0.38, 0.28, 0.29, 0.32, 0.38, 0.37, 0.36, 0.92, 0.81, 0.93, 0.87, 0.9, 0.9, 0.93, 0.81, 0.95, 0.93, 0.92, 0.87, 0.79, 0.99, 0.82, 0.94, 0.79, 0.91, 0.87, 0.96, 0.93, 0.79, 0.88, 0.79, 0.92, 1.0, 0.88, 0.85, 0.96, 0.76, 0.93, 0.87, 0.82, 0.92, 0.81, 0.86, 0.93, 0.9, 0.8, 0.91, 0.9, 0.91, 0.9, 0.85, 0.94, 0.89, 0.88, 0.85, 0.95, 0.86, 0.88, 0.86, 0.87, 0.9, 0.83, 0.88, 0.9, 0.95, 0.81, 0.93, 0.78, 0.89, 0.84, 0.94, 0.88, 0.82, 0.88, 0.83, 0.91, 0.85, 0.88, 0.86, 0.97, 0.8, 0.94, 0.93, 0.85, 0.88, 0.93, 0.91, 0.88, 0.94, 0.8, 0.92, 0.88, 0.9, 0.95, 0.88, 0.94, 0.77, 0.84, 0.79, 0.92, 0.76, 0.88, 0.85, 0.92, 0.83, 0.82, 0.6, 0.56, 0.44, 0.42, 0.27, 0.04, 0.0], "lyrics": null}, {"id": "embun-pagi", "title": "Embun Pagi", "album": "gending-elektronik", "artist": "sanggar-bunyi", "no": 2, "src": "audio/embun-pagi.mp3", "duration": 114.0, "bpm": 60, "moods": ["fokus", "santai"], "genre": "Ambient", "peaks": [0.72, 0.62, 0.68, 0.63, 0.71, 0.62, 0.72, 0.58, 0.91, 0.93, 0.73, 0.68, 0.67, 0.68, 0.64, 0.67, 0.79, 0.99, 0.78, 0.82, 0.88, 0.79, 0.76, 0.8, 0.83, 0.98, 0.91, 0.82, 0.9, 0.81, 0.84, 0.76, 0.79, 0.92, 1.0, 0.77, 0.87, 0.76, 0.79, 0.74, 0.81, 0.81, 0.97, 0.89, 0.82, 0.89, 0.84, 0.76, 0.76, 0.79, 0.88, 0.95, 0.79, 0.76, 0.78, 0.74, 0.9, 0.9, 0.81, 0.99, 0.88, 0.83, 0.77, 0.72, 0.76, 0.87, 0.78, 0.95, 0.86, 0.8, 0.73, 0.81, 0.73, 0.93, 0.81, 0.81, 0.99, 0.87, 0.82, 0.74, 0.75, 0.77, 0.87, 0.78, 0.99, 0.94, 0.8, 0.87, 0.79, 0.74, 0.8, 0.82, 0.96, 0.97, 0.82, 0.89, 0.85, 0.84, 0.75, 0.76, 0.85, 0.93, 0.78, 0.75, 0.68, 0.74, 0.73, 0.78, 0.68, 0.88, 0.99, 0.76, 0.76, 0.72, 0.78, 0.77, 0.72, 0.55, 0.33, 0.09], "lyrics": null}, {"id": "lantai-dansa", "title": "Lantai Dansa", "album": "getar-lantai", "artist": "kolektif-getar", "no": 1, "src": "audio/lantai-dansa.mp3", "duration": 80.69, "bpm": 122, "moods": ["gerak"], "genre": "House", "peaks": [0.27, 0.29, 0.27, 0.26, 0.29, 0.6, 0.82, 0.55, 0.81, 0.85, 0.74, 0.86, 0.86, 0.9, 0.6, 0.87, 0.85, 0.65, 0.84, 0.9, 0.56, 0.87, 1.0, 0.67, 0.87, 0.88, 0.6, 0.88, 0.77, 0.72, 0.92, 0.91, 0.93, 0.6, 0.88, 0.86, 0.57, 0.89, 0.9, 0.53, 0.85, 0.9, 0.6, 0.93, 0.85, 0.56, 0.87, 0.86, 0.57, 0.85, 0.82, 0.9, 0.64, 0.87, 0.88, 0.59, 0.84, 0.86, 0.61, 0.9, 0.82, 0.6, 0.89, 0.84, 0.65, 0.89, 0.86, 0.57, 0.9, 0.83, 0.87, 0.68, 0.85, 0.84, 0.59, 0.82, 0.89, 0.61, 0.95, 0.86, 0.6, 0.84, 0.86, 0.58, 0.87, 0.86, 0.6, 0.85, 0.96, 0.93, 0.8, 0.85, 0.85, 0.65, 0.86, 0.92, 0.6, 0.88, 0.86, 0.65, 0.93, 0.87, 0.57, 0.81, 0.78, 0.61, 0.93, 0.85, 0.83, 0.91, 0.86, 0.81, 0.55, 0.94, 0.31, 0.26, 0.18, 0.07, 0.01, 0.0], "lyrics": null}, {"id": "detak-8bit", "title": "Detak 8-Bit", "album": "level-satu", "artist": "pixel-pustaka", "no": 1, "src": "audio/detak-8bit.mp3", "duration": 70.57, "bpm": 140, "moods": ["gerak", "fokus"], "genre": "Chiptune", "peaks": [0.12, 0.12, 0.12, 0.12, 0.12, 0.88, 0.82, 0.88, 0.88, 0.85, 0.93, 0.96, 0.9, 0.96, 0.95, 0.87, 0.96, 0.98, 0.96, 0.94, 0.94, 0.92, 0.9, 1.0, 0.96, 0.92, 0.95, 0.96, 0.97, 0.98, 0.95, 0.95, 0.96, 0.92, 0.93, 0.97, 0.97, 0.95, 0.93, 0.98, 0.94, 0.92, 0.97, 0.94, 0.92, 0.94, 0.99, 1.0, 0.97, 0.95, 0.93, 0.98, 0.98, 0.97, 0.93, 0.94, 0.94, 0.87, 0.98, 0.96, 0.89, 0.95, 0.96, 0.91, 0.98, 0.95, 0.93, 0.96, 0.92, 1.0, 0.94, 0.96, 0.96, 0.95, 0.96, 0.98, 0.89, 0.95, 0.95, 0.89, 0.92, 1.0, 0.95, 0.96, 0.96, 0.93, 0.96, 0.98, 0.96, 0.92, 0.95, 0.95, 0.92, 0.99, 0.96, 0.91, 0.95, 0.96, 0.88, 0.98, 0.95, 0.82, 0.96, 0.92, 0.97, 0.9, 0.91, 0.9, 0.82, 0.92, 0.91, 0.88, 0.91, 0.74, 0.27, 0.23, 0.16, 0.0, 0.0, 0.0], "lyrics": null}, {"id": "pulang", "title": "Pulang ke Level Satu", "album": "level-satu", "artist": "pixel-pustaka", "no": 2, "src": "audio/pulang.mp3", "duration": 76.48, "bpm": 116, "moods": ["gerak", "sore"], "genre": "Chiptune", "peaks": [0.12, 0.11, 0.12, 0.13, 0.13, 0.11, 0.89, 0.84, 0.9, 0.89, 0.83, 0.89, 0.9, 0.94, 0.92, 0.9, 0.94, 0.97, 0.92, 1.0, 0.96, 0.98, 0.94, 0.9, 0.96, 0.94, 0.93, 0.92, 0.86, 0.94, 0.97, 0.95, 1.0, 0.91, 0.98, 0.94, 0.91, 0.96, 0.98, 0.93, 0.96, 0.95, 0.97, 0.97, 0.87, 0.96, 0.91, 0.99, 0.97, 0.92, 0.96, 0.95, 0.9, 0.96, 0.91, 0.97, 0.97, 0.91, 0.96, 0.88, 0.99, 0.97, 0.92, 0.96, 0.9, 0.95, 0.92, 0.87, 0.94, 0.97, 0.92, 1.0, 0.94, 0.98, 0.94, 0.87, 0.96, 0.95, 0.93, 0.92, 0.85, 0.94, 0.97, 0.93, 1.0, 0.89, 0.98, 0.94, 0.89, 0.96, 0.94, 0.96, 0.92, 0.93, 0.94, 0.97, 0.89, 1.0, 0.95, 0.98, 0.94, 0.88, 0.96, 0.94, 0.84, 0.91, 0.89, 0.94, 0.94, 0.86, 0.93, 0.91, 0.94, 0.72, 0.29, 0.25, 0.2, 0.01, 0.0, 0.0], "lyrics": [{"t": 0, "text": "♪"}, {"t": 8.28, "text": "Tombol start kutekan lagi"}, {"t": 12.41, "text": "Nyawa tiga, skor masih nol"}, {"t": 16.55, "text": "Dunia kotak-kotak warna-warni"}, {"t": 20.69, "text": "Tempat aku dulu berani"}, {"t": 24.83, "text": "Pulang ke level satu"}, {"t": 28.97, "text": "Tempat semua belum rumit"}, {"t": 33.1, "text": "Lompat, ambil koin, terus maju"}, {"t": 37.24, "text": "Kalah pun boleh coba lagi"}, {"t": 41.38, "text": "Kaset lama di laci meja"}, {"t": 45.52, "text": "Debu di stik yang retak"}, {"t": 49.66, "text": "Ternyata yang paling kurindu"}, {"t": 53.79, "text": "Bukan gamenya, tapi kita"}, {"t": 57.93, "text": "♪"}]}]}
+[
+  {
+    "id": "niki",
+    "name": "NIKI",
+    "title": "Nicole",
+    "year": 2022,
+    "cover": "ro3tNNE9wiw",
+    "songs": [
+      {
+        "vid": "BBpIV9A1PXc",
+        "title": "Backburner",
+        "duration": "PT4M44S"
+      },
+      {
+        "vid": "XAJyKHFe0ME",
+        "title": "Anaheim",
+        "duration": "PT4M15S"
+      },
+      {
+        "vid": "toHJ3yp4TY8",
+        "title": "Autumn",
+        "duration": "PT3M53S"
+      },
+      {
+        "vid": "x4T67HqKWsw",
+        "title": "On The Drive Home",
+        "duration": "PT4M17S"
+      },
+      {
+        "vid": "ro3tNNE9wiw",
+        "title": "Take A Chance With Me",
+        "duration": "PT5M4S"
+      }
+    ]
+  },
+  {
+    "id": "tulus",
+    "name": "Tulus",
+    "title": "Manusia",
+    "year": 2022,
+    "cover": "GIy9ZbH0sHo",
+    "songs": [
+      {
+        "vid": "9II3OGZETo4",
+        "title": "Hati-Hati di Jalan",
+        "duration": "PT4M22S"
+      },
+      {
+        "vid": "GIy9ZbH0sHo",
+        "title": "Interaksi",
+        "duration": "PT2M54S"
+      },
+      {
+        "vid": "fsGcUWiylW8",
+        "title": "Diri",
+        "duration": "PT4M4S"
+      },
+      {
+        "vid": "zswUe4xU-c8",
+        "title": "Tujuh Belas",
+        "duration": "PT4M16S"
+      }
+    ]
+  },
+  {
+    "id": "billie",
+    "name": "Billie Eilish",
+    "title": "HIT ME HARD AND SOFT",
+    "year": 2024,
+    "cover": "zYEKeEOKNi0",
+    "songs": [
+      {
+        "vid": "zYEKeEOKNi0",
+        "title": "CHIHIRO",
+        "duration": "PT5M4S"
+      },
+      {
+        "vid": "O1PkZaFy61Y",
+        "title": "WILDFLOWER",
+        "duration": "PT4M22S"
+      },
+      {
+        "vid": "-O1Q82Wwqik",
+        "title": "L’AMOUR DE MA VIE",
+        "duration": "PT5M34S"
+      },
+      {
+        "vid": "ClyVKnfBIO8",
+        "title": "BITTERSUITE",
+        "duration": "PT4M59S"
+      }
+    ]
+  },
+  {
+    "id": "hindia",
+    "name": "Hindia",
+    "title": "Menari dengan Bayangan",
+    "year": 2019,
+    "cover": "-9qV_tSpS9c",
+    "songs": [
+      {
+        "vid": "-9qV_tSpS9c",
+        "title": "Evakuasi",
+        "duration": "PT3M38S"
+      },
+      {
+        "vid": "wCwBwLmPqdY",
+        "title": "Untuk Apa / Untuk Apa?",
+        "duration": "PT6M19S"
+      }
+    ]
+  },
+  {
+    "id": "the-weeknd",
+    "name": "The Weeknd",
+    "title": "After Hours",
+    "year": 2020,
+    "cover": "r-xaK0LWTZ4",
+    "songs": [
+      {
+        "vid": "ygTZZpVkmKg",
+        "title": "After Hours",
+        "duration": "PT6M2S"
+      },
+      {
+        "vid": "r-xaK0LWTZ4",
+        "title": "Too Late",
+        "duration": "PT4M"
+      }
+    ]
+  }
+]

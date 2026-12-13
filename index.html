@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alun</title>
-<meta name="claude:search" content="Alun is a music streaming web app that plays full songs from the Audius music API, with lyrics from LRCLIB, beside a library of original instrumental sample songs. Listeners browse trending tracks by genre, playlists, albums and moods, search, build playlists, and play tracks with a queue, synced lyrics, a six-band equalizer, playback speed and a sleep timer. Floating panels sit over a blurred glow taken from the current album cover, with a waveform scrubber in a bar at the bottom. It resembles a Spotify-style music player.">
+<meta name="description" content="Dengarkan musik YouTube di Alun. Jelajahi lagu populer, simpan playlist, dan ikuti lirik.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -19,6 +19,7 @@
     <nav class="nav" aria-label="Menu">
       <a href="#beranda" data-nav="beranda"><svg aria-hidden="true"><use href="#i-home"/></svg>Beranda</a>
       <a href="#cari" data-nav="cari"><svg aria-hidden="true"><use href="#i-search"/></svg>Cari</a>
+      <a href="#populer" data-nav="populer"><svg aria-hidden="true"><use href="#i-chart"/></svg>Populer</a>
       <a href="#koleksi" data-nav="koleksi"><svg aria-hidden="true"><use href="#i-lib"/></svg>Koleksi</a>
       <a href="#riwayat" data-nav="riwayat"><svg aria-hidden="true"><use href="#i-history"/></svg>Riwayat</a>
     </nav>
@@ -32,6 +33,7 @@
     </div>
   </aside>
 
+  <section class="ytwin" id="ytWin" aria-label="Video YouTube" hidden><div id="ytFrame"></div></section>
   <main class="main" id="main" tabindex="-1">
     <header class="top">
       <button class="ibtn" id="backBtn" aria-label="Kembali"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
@@ -84,7 +86,7 @@
       <button class="ibtn txt" id="bSpeed" aria-label="Kecepatan putar 1 kali">1×</button>
       <button class="ibtn" id="bLyr" aria-label="Tampilan lirik"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
       <button class="ibtn" id="bQueue" aria-label="Antrean" aria-pressed="false"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
-      <button class="ibtn" id="bEq" aria-label="Equalizer dan timer"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
+      <button class="ibtn" id="bEq" aria-label="Kecepatan dan timer"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
       <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"></div>
     </div>
   </footer>
@@ -98,12 +100,8 @@
 </div>
 
 <dialog id="dlgSound" class="dlg wide" aria-labelledby="dsT">
-  <div class="dlg-h"><h2 id="dsT">Atur suara</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
-  <section class="snd">
-    <h3>Equalizer</h3>
-    <div class="presets" id="eqPresets" role="group" aria-label="Preset equalizer"></div>
-    <div class="eq-wrap"><canvas id="eqCurve" width="10" height="10" aria-hidden="true"></canvas><div class="eq" id="eqBands"></div></div>
-  </section>
+  <div class="dlg-h"><h2 id="dsT">Pengaturan pemutaran</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+
   <section class="snd two">
     <div><h3>Kecepatan putar</h3><div class="seg" id="speedSeg" role="group" aria-label="Kecepatan"></div><p class="hint">Nada tetap sama saat dipercepat.</p></div>
     <div><h3>Timer tidur</h3><div class="seg" id="sleepSeg" role="group" aria-label="Timer tidur"></div><p class="hint" id="sleepHint">Musik berhenti sendiri sesuai pilihanmu.</p></div>
@@ -150,7 +148,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <audio id="audio" preload="auto"></audio>
-<div class="ytwin" id="ytWin" hidden><div class="ytwin-h">Diputar lewat YouTube</div><div class="ytwin-v"><div id="ytFrame"></div></div></div>
+
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/></symbol>
@@ -173,6 +171,7 @@
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.7 4 13a5.1 5.1 0 0 1 7.2-7.3l.8.8.8-.8A5.1 5.1 0 0 1 20 13z"/></symbol>
   <symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 5h13v2.4H3zm0 5.3h13v2.4H3zm0 5.3h8v2.4H3zm11 0v-4l6 3.2-6 3.2z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><path d="M15 2.5a5 5 0 0 1 3.5 8.6L9.8 19.9a2 2 0 0 1-2.8 0L4.1 17a2 2 0 0 1 0-2.8l8.8-8.7A5 5 0 0 1 15 2.5zm-3.4 6.1-5.8 5.8 3.8 3.8 5.8-5.8a5 5 0 0 1-3.8-3.8z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 12h4v9H3zm7-9h4v18h-4zm7 5h4v13h-4z"/></symbol>
   <symbol id="i-eq" viewBox="0 0 24 24"><path d="M5 3h2.4v8H9v2.4H3V11h2zm0 12.6h2.4V21H5zM10.8 3h2.4v3H15v2.4H9V6h1.8zm0 7.6h2.4V21h-2.4zM16.6 3H19v10h1.8v2.4h-6V13h1.8zm0 14.6H19V21h-2.4z"/></symbol>
   <symbol id="i-vol" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zm12.3-1.6a6 6 0 0 1 0 9.2l-1.6-1.7a3.6 3.6 0 0 0 0-5.8zm2.6-3a10 10 0 0 1 0 15.2l-1.6-1.8a7.6 7.6 0 0 0 0-11.6z"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zm12.6.1 2.4 2.4 2.4-2.4 1.6 1.6-2.4 2.4 2.4 2.4-1.6 1.6-2.4-2.4-2.4 2.4-1.6-1.6 2.4-2.4-2.4-2.4z"/></symbol>
@@ -184,6 +183,6 @@
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15.6 3.4 5 5L9 20H4v-5zM4 21.5h16V24H4z"/></symbol>
 </svg>
 <script src="config.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js?v=3" defer></script>
 </body>
 </html>

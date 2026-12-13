@@ -9,6 +9,4 @@ Versi ini dibuat dari file publik yang digunakan di situs Alun. Berkas `index.ht
 3. Tambahkan `YOUTUBE_API_KEY` di **Settings → Environment Variables** pada proyek Vercel. Pilih environment tempat situs akan digunakan, lalu deploy ulang. Simpan key server di pengaturan Vercel.
 4. Di halaman **Cari**, ketik judul atau artis, lalu pilih lagu. Coba juga menempel tautan `youtube.com`, `youtu.be`, atau `music.youtube.com` ke kolom pencarian. Tautan video dapat diputar tanpa konfigurasi API, selama YouTube mengizinkan video itu diputar di situs lain.
 
-Jika situs meminta memasukkan API key di Beranda, periksa apakah fungsi `/api/youtube` sudah ikut ter-deploy dan environment variable telah tersedia. Untuk menjalankan situs secara lokal, gunakan server HTTP. Gunakan Vercel CLI jika ingin menguji fungsi API bersama situs.
-
-Lagu dari Audius dan katalog Alun menggunakan pemutar audio Alun. Lagu dari YouTube menggunakan pemutar resmi dengan video yang terlihat. Ketersediaan lagu bergantung pada wilayah dan izin embed. Pencarian dan daftar populer memakai kuota YouTube Data API dari proyek Google Cloud.
+Beranda menampilkan lagu populer dari YouTube menurut negara. Katalog di `catalog.json` berisi pilihan video dari tiap album. Video diputar melalui YouTube IFrame Player di dalam tata letak Alun. Lirik bersumber dari LRCLIB.
