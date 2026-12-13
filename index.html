@@ -8,12 +8,31 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
 
-<div class="app" id="app">
+<main id="welcome">
+  <div class="arrival">
+    <div class="arrival-photo"><div class="brand"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>alun</div></div>
+    <form id="welcomeForm">
+      <h1 id="welcomeTitle">Mau dipanggil siapa?</h1>
+      <p id="welcomeNote"></p>
+      <label>Nama panggilan<input name="nickname" class="field" autocomplete="username" placeholder="Nama kamu" maxlength="32" required></label>
+      <label hidden>Kata sandi<input name="password" type="password" minlength="8" maxlength="128" class="field" placeholder="Minimal 8 karakter" required></label>
+      <p id="loginError" role="alert"></p>
+      <button id="enter" class="btn acc" type="submit">Mulai mendengarkan</button>
+      <div class="account-options">
+        <button type="button" data-mode="login">Masuk</button>
+        <button type="button" data-mode="register">Buat akun lokal</button>
+        <button type="button" data-mode="guest" hidden>Gunakan mode tamu</button>
+      </div>
+    </form>
+  </div>
+</main>
+<div role="alert" id="storageError" hidden>Penyimpanan penuh. Ekspor koleksi di Pengaturan.</div>
+<div class="app" id="app" hidden>
   <aside class="side glass" aria-label="Navigasi utama">
     <a class="brand" href="#beranda" aria-label="Alun, ke beranda"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>alun</a>
     <nav class="nav" aria-label="Menu">
@@ -35,7 +54,6 @@
     </div>
   </aside>
 
-  <section class="ytwin" id="ytWin" aria-label="Video YouTube" hidden><div id="ytFrame"></div></section>
   <main class="main" id="main" tabindex="-1">
     <header class="top">
       <button class="ibtn" id="backBtn" aria-label="Kembali"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
@@ -48,8 +66,10 @@
       <kbd>/</kbd></form>
       <button class="ibtn" id="quickQueue" aria-label="Buka antrean"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
       <button class="ibtn" id="themeBtnM" aria-label="Ganti tema"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button class="ibtn" id="quickSound" aria-label="Atur suara"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
       <a class="ibtn settings-link" href="#pengaturan" aria-label="Pengaturan"><svg aria-hidden="true"><use href="#i-settings"/></svg></a>
     </header>
+  <section class="ytwin" id="ytWin" aria-label="Video YouTube" hidden><div id="ytFrame"></div></section>
     <div id="view" class="view" aria-live="polite"></div>
   </main>
 
@@ -89,7 +109,7 @@
       <button class="ibtn txt" id="bSpeed" aria-label="Kecepatan putar 1 kali">1×</button>
       <button class="ibtn" id="bLyr" aria-label="Tampilan lirik"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
       <button class="ibtn" id="bQueue" aria-label="Antrean" aria-pressed="false"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
-      <button class="ibtn" id="bEq" aria-label="Kecepatan dan timer"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
+      <button class="ibtn" id="bEq" aria-label="Equalizer, kecepatan dan timer"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
       <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"></div>
     </div>
   </footer>
@@ -108,6 +128,12 @@
 <dialog id="dlgSound" class="dlg wide" aria-labelledby="dsT">
   <div class="dlg-h"><h2 id="dsT">Pengaturan pemutaran</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
+  <section class="snd">
+    <h3>Equalizer</h3>
+    <p class="hint" id="eqNote">Untuk file musik lokal.</p>
+    <div id="eqPresets" class="presets"></div>
+    <div class="eq-wrap"><div class="eq" id="eqBands"></div></div>
+  </section>
   <section class="snd two">
     <div><h3>Kecepatan putar</h3><div class="seg" id="speedSeg" role="group" aria-label="Kecepatan"></div><p class="hint">Nada tetap sama saat dipercepat.</p></div>
     <div><h3>Timer tidur</h3><div class="seg" id="sleepSeg" role="group" aria-label="Timer tidur"></div><p class="hint" id="sleepHint">Musik berhenti sendiri sesuai pilihanmu.</p></div>
@@ -202,6 +228,6 @@
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15.6 3.4 5 5L9 20H4v-5zM4 21.5h16V24H4z"/></symbol>
 </svg>
 <script src="config.js" defer></script>
-<script src="app.js?v=4" defer></script>
+<script src="profile.js?v=5" defer></script>
 </body>
 </html>

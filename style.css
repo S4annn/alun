@@ -492,26 +492,6 @@ kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 
  .p-now .heart{display:none}
 }
 
-.ytwin{background:black;grid-column:1;grid-row:2;height:200px}
-#ytFrame{display:block;width:100%;height:100%;border:none}
-@media(min-width:761px){
- .yt-on .app{grid-template-columns:clamp(260px,22vw,360px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 200px auto}
- .yt-on .main{grid-column:2;grid-row:1 / 3}
- .yt-on .side{grid-row:1;gap:16px;padding-block:18px}
- .yt-on .side-sec{min-height:145px}
- .yt-on .player{grid-row:3}
-}
-@media(max-width:760px){
- .yt-on .app{grid-template-rows:200px minmax(0,1fr) auto auto}
- .ytwin{grid-row:1}
- .yt-on .np{top:202px;overflow:auto}
- .yt-on .np-cov{display:none}
- .yt-on .pane{min-height:115px}
- .yt-on .main{grid-row:2}
- .yt-on .player{grid-row:3}
- .yt-on .tabbar{grid-row:4}
- .qsearch input::placeholder{font-size:12px}
-}
 .chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:36px}
 .chart-loading{height:210px}
 .chart-head{justify-content:start;margin-bottom:10px}
@@ -546,12 +526,6 @@ kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 
  .chart-head{margin-bottom:6px}
  .spotlight{min-height:268px}
  .feature-copy p{font-size:12px}
-}
-@media(max-height:520px) and (max-width:760px){
- .yt-on .app{grid-template-columns:42% 58%;grid-template-rows:minmax(0,1fr) auto auto}
- .yt-on .main{grid-column:2;grid-row:1}
- .yt-on .player{grid-column:1/-1;grid-row:2}
- .yt-on .tabbar{grid-column:1/-1;grid-row:3}
 }
 .tr .acts{opacity:1;color:var(--muted)}
 .tr .tp b{color:var(--ink);font-size:14px}
@@ -666,3 +640,100 @@ kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 
 .view details .sbtn{color:var(--ink);overflow-wrap:anywhere}
 .view details{margin-top:24px}
 @media(max-width:760px){.library-links button{font-size:14px;gap:10px}}
+[hidden],.app[hidden]{display:none!important}
+#welcome{height:100dvh;display:grid;place-items:center;overflow:auto;padding:5vw;background:#101012;color:#faf9fa;color-scheme:dark}
+.arrival{width:min(950px,100%);display:grid;grid-template-columns:1fr 1fr;min-height:560px;border-radius:26px;background:#1a1a1e;overflow:hidden}
+.arrival-photo{padding:36px 26px;background:linear-gradient(155deg,#10090eca,transparent 52%),url(art/getar-lantai.jpg) center/cover}
+.arrival-photo .signal{color:#ff7b85}
+#welcomeForm{padding:clamp(28px,4vw,58px);display:flex;flex-direction:column;justify-content:center}
+#welcomeTitle{font-size:clamp(34px,3.5vw,52px);line-height:1.09;letter-spacing:-.05em;text-wrap:balance;color:white}
+#welcomeNote{color:#bebec8;font-size:15px;margin:16px 0 25px;line-height:1.6}
+#welcomeForm label{display:grid;gap:8px;font-size:14px;font-weight:600}
+#welcomeForm label+label{margin-top:16px}
+#welcomeForm .field{font-size:16px;border-radius:12px;padding:14px;background:#28282e;border:1px solid #45454c;color:white;width:100%}
+#loginError{font-size:14px;color:#ff9fa7;margin:10px 0}
+#enter{height:52px;border-radius:14px;font-size:16px;justify-content:center}
+.account-options{display:flex;justify-content:center;gap:16px;margin-top:14px}
+.account-options button{background:none;border:0;min-height:44px;font-size:14px;font-weight:600}
+.account-options button:hover{color:var(--acc)}
+.account-options button+button:not([hidden]){text-decoration:underline;text-underline-offset:4px}
+#storageError{position:fixed;inset:0 0 auto;z-index:100;padding:12px;background:#852540;color:white}
+.hello{font-size:clamp(26px,3vw,42px);letter-spacing:-.05em;overflow-wrap:anywhere;margin:0 0 20px}
+.account-name{overflow-wrap:anywhere}
+#quickSound{display:none}
+.ytwin{width:min(calc(100% - 64px),800px);aspect-ratio:16/9;min-height:200px;margin:0 auto;background:#000}
+#ytFrame{display:block;width:100%;height:100%;border:0}
+.yt-on .npv-art .cov{display:none}
+.yt-on .npv{width:min(100%,800px);margin:12px auto}
+.yt-on .npv-art{display:flex;flex-direction:column;align-items:flex-start}
+.track-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.track-tools .btn{gap:8px}
+.npv-art h1,.phead h1,.station b,.mood-tile span{overflow-wrap:anywhere}
+.npv-art .cov,.np-cov,.phead .art,.card .art{height:auto;flex-shrink:0;aspect-ratio:1}
+.npv-art .cov img,.np-cov img,.phead .art img,.card .art img,.qi img,.p-cover img,.tp img{object-fit:cover}
+.np-cov{width:min(100%,32dvh)}
+.spotlight{min-height:clamp(310px,27vw,460px)}
+.mood-tile{aspect-ratio:1.32}
+.station{aspect-ratio:1.42}
+.eq input{height:132px;width:40px;accent-color:var(--acc)}
+.eq label{font-size:13px}
+.dlg{max-height:90dvh;overflow-y:auto}
+@media(max-width:900px){
+ #quickSound{display:inline-grid}
+ .yt-on .npv-art{flex-direction:row;justify-content:space-between;flex-wrap:wrap}
+}
+@media(max-width:760px){
+ #welcome{display:block;padding:0}
+ .arrival{display:block;border-radius:0;min-height:100dvh;background:#121214}
+ .arrival-photo{height:clamp(155px,32dvh,320px);padding:26px 16px;background-image:linear-gradient(0deg,#121214,transparent 55%,#12091477),url(art/getar-lantai.jpg)}
+ #welcomeForm{max-width:480px;margin:auto;padding:14px 25px 26px}
+ #welcomeTitle{font-size:36px}
+ .hello{margin-bottom:16px;font-size:27px}
+ .spotlight{min-height:clamp(270px,76vw,380px)}
+ .feature-copy{width:100%;padding:23px 18px}
+ .slide-controls{bottom:24px}
+ .mood-strip .mood-tile{flex-basis:154px;aspect-ratio:1.1}
+ .mood-grid .mood-tile{aspect-ratio:1.2}
+ .station{aspect-ratio:1.65;min-height:180px}
+ .player{padding:6px 10px 10px;gap:5px}
+ .p-cover{width:46px;height:46px}
+ .p-title{font-size:14px}
+ .p-artist{font-size:12px}
+ .ytwin{width:100%}
+ .npv-art{grid-template-columns:1fr;gap:16px}
+ .npv-art .cov{width:min(100%,340px);margin:auto}
+ .npv-art h1{font-size:26px}
+ .npv{gap:20px}
+ .yt-on .npv-art{flex-direction:column}
+ .top #pageName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .top{gap:2px}
+ body[data-page=cari] #quickSound{display:none}
+ .np{bottom:calc(180px + env(safe-area-inset-bottom));overflow:auto}
+ .np .pane{min-height:120px}
+ .account-options{gap:8px}
+ .account-options button{padding-inline:5px}
+}
+@media(max-width:400px){
+ .feature-actions{gap:6px}
+ .slide-controls{top:12px;bottom:auto}
+ .player .p-ctrl .ibtn{width:36px}
+ .eq input{width:30px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .arrival{min-height:0}
+ .arrival-photo{height:110px}
+ .np-cov{display:none}
+ .yt-on .top{display:none}
+ .yt-on .ytwin{width:min(100%,410px)}
+ .yt-on .tabbar{display:none}
+ .yt-on .player{padding:2px 12px}
+}
+#bigLyr{max-height:clamp(230px,45dvh,540px);overflow:auto;scrollbar-width:thin}
+#bigLyr .lyrics{padding-bottom:12vh}
+.pacts{flex-wrap:wrap}
+.yt-on .npv-art{position:static}
+@media(max-width:760px){
+ .yt-on .npv{margin-top:0}
+ .yt-on .npv-art{gap:10px}
+ .yt-on .npv-art h1{font-size:24px}
+}
