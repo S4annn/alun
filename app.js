@@ -637,6 +637,8 @@ function route(){
   $$('[data-nav]').forEach(a=>a.dataset.nav===nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $$('#sidePl a').forEach(a=>a.getAttribute('href')==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('#backBtn').hidden=h==='beranda';
+  if(h==='riwayat')$('.nav-history').setAttribute('aria-current','page');
+  else $('.nav-history').removeAttribute('aria-current');
   $('#bLyr').setAttribute('aria-pressed',h==='putar'&&!mobilePlayer.matches);
   if(h==='putar'){lastLyr=-1;syncLyrics(true);drawWave()}
 
@@ -892,7 +894,7 @@ function applyTheme(){
     button.setAttribute('aria-checked',String(light));
     button.querySelector('use').setAttribute('href',light?'#i-sun':'#i-moon');
   }
-  $('#themeBtnM').setAttribute('aria-label',light?'Pakai tema gelap':'Pakai tema terang');
+  $('#themeBtnM').title=light?'Pakai tema gelap':'Pakai tema terang';
 }
 function toggleTheme(){
   S.theme=S.theme==='light'?'dark':'light';
@@ -1054,6 +1056,44 @@ const seek=$('#seek');
 seek.addEventListener('input',()=>{seeking=true;const t=cur();if(!t)return;const d=audio.duration||t.duration;$('#tCur').textContent=fmt(seek.value/1000*d);drawWave()});
 seek.addEventListener('change',()=>{const t=cur();seeking=false;if(!t)return;const d=audio.duration||t.duration,v=seek.value/1000*d;if(!audio.src){S.resumeAt=v;togglePlay();return}audio.currentTime=v;lastLyr=-1;syncLyrics(true);drawWave()});
 $('#backBtn').onclick=()=>history.length>1?history.back():(location.hash='beranda');
+/* Floating header */
+const headerBar=$('.top'),profilePanel=$('#profilePanel'),profileBtn=$('#profileBtn');
+$('#profileLabel').textContent=profile.name;
+profileBtn.textContent=profile.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toLocaleUpperCase('id');
+profileBtn.title=profile.name+' · Profil dan pengaturan';
+function setProfileOpen(open){
+  profilePanel.hidden=!open;
+  profileBtn.setAttribute('aria-expanded',String(open));
+  if(open)headerBar.classList.remove('retracted');
+}
+profileBtn.onclick=()=>setProfileOpen(profilePanel.hidden);
+document.addEventListener('click',event=>{
+  if(!profilePanel.hidden&&!profileBtn.contains(event.target))setProfileOpen(false);
+});
+document.addEventListener('focusin',event=>{
+  if(!profilePanel.hidden&&event.target!==profileBtn&&!profilePanel.contains(event.target))setProfileOpen(false);
+});
+headerBar.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!profilePanel.hidden){setProfileOpen(false);profileBtn.focus()}
+});
+let anchorY=0;
+function revealHeader(){
+  headerBar.classList.remove('retracted');
+  anchorY=Math.max(0,main.scrollTop);
+}
+headerBar.addEventListener('focusin',revealHeader);
+mobilePlayer.addEventListener('change',revealHeader);
+main.addEventListener('scroll',()=>{
+  if(!mobilePlayer.matches||onHash('#putar'))return;
+  const y=Math.max(0,Math.min(main.scrollTop,main.scrollHeight-main.clientHeight));
+  if(y<=60||document.activeElement===$('#qInput')||!profilePanel.hidden||headerBar.matches(':has(:focus-visible)')){
+    revealHeader();return;
+  }
+  const delta=y-anchorY;
+  if(Math.abs(delta)<12)return;
+  headerBar.classList.toggle('retracted',delta>0);
+  anchorY=y;
+},{passive:true});
 $('#themeBtn').onclick=$('#themeBtnM').onclick=toggleTheme;
 $('#keysBtn').onclick=()=>$('#dlgKeys').showModal();
 
@@ -1113,10 +1153,11 @@ document.addEventListener('keydown',e=>{
   else if(k==='m'||k==='M')setMute(!audio.muted);
   else if(k==='l'||k==='L')$('#bLyr').click();
   else if(k==='s'||k==='S')setShuffle(!S.shuffle);
-  else if(k==='/'){e.preventDefault();$('#qInput').focus()}
+  else if(k==='/'){e.preventDefault();if(mobilePlayer.matches)location.hash='cari';else $('#qInput').focus()}
   else if(k==='?')$('#dlgKeys').showModal();
 });
 window.addEventListener('hashchange',()=>{
+  setProfileOpen(false);revealHeader();
   const page=location.hash.slice(1)||'beranda';
   const returning=document.body.dataset.page==='putar'&&page===returnPage;
   if(page==='putar')returnScroll=main.scrollTop;

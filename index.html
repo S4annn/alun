@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -70,9 +70,15 @@
         <input id="qInput" type="search" placeholder="Cari lagu atau artis" autocomplete="off">
       <kbd>/</kbd></form>
       <button class="ibtn" id="quickQueue" aria-label="Buka antrean"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
+      <a class="ibtn nav-history" href="#riwayat" aria-label="Riwayat" title="Riwayat"><svg aria-hidden="true"><use href="#i-history"/></svg></a>
       <button class="ibtn" id="themeBtnM" role="switch" aria-checked="false" aria-label="Mode terang"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
-      <button class="ibtn" id="quickSound" aria-label="Atur suara"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
-      <a class="ibtn settings-link" href="#pengaturan" aria-label="Pengaturan"><svg aria-hidden="true"><use href="#i-settings"/></svg></a>
+      <button class="ibtn nav-avatar" id="profileBtn" aria-label="Profil dan pengaturan" aria-expanded="false" aria-controls="profilePanel"></button>
+      <div id="profilePanel" hidden>
+        <strong id="profileLabel"></strong>
+        <a class="settings-link" href="#pengaturan"><svg aria-hidden="true"><use href="#i-settings"/></svg>Pengaturan</a>
+        <button id="quickSound"><svg aria-hidden="true"><use href="#i-eq"/></svg>Equalizer dan timer</button>
+        <a href="#replay"><svg aria-hidden="true"><use href="#i-chart"/></svg>Alun Replay</a>
+      </div>
     </header>
   <button id="collapsePlayer" class="expanded-only" aria-label="Kecilkan pemutar"><span id="playingFrom"></span></button>
     <div id="view" class="view" aria-live="polite"></div>
@@ -246,6 +252,6 @@
 </svg>
 <script src="config.js?v=12" defer></script>
 <script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=12" defer></script>
+<script src="profile.js?v=13" defer></script>
 </body>
 </html>
