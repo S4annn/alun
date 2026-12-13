@@ -11,12 +11,117 @@ el.crossOrigin='anonymous';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const playable=id=>!!TR[id]?.yt;
-let audio=el;
+// Keep one visible IFrame player mounted while Alun changes views.
+class EmbeddedDeck extends EventTarget{
+  paused=true;ended=false;src='';duration=0;position=0;level=1;silent=false;rate=1;
+  buffered={length:0};
+  emit(type){this.dispatchEvent(new Event(type))}
+  get currentTime(){return this.ready?this.player.getCurrentTime()||0:this.position}
+  set currentTime(v){
+    this.position=v;
+    this.emit('seeking');
+    if(this.ready){
+      this.player.seekTo(v,true);
+      if(this.paused)setTimeout(()=>{if(this.ready&&this.paused)this.tick()},300);
+    }
+  }
+  get playbackRate(){return this.rate}
+  set playbackRate(v){this.rate=v;if(this.ready)this.player.setPlaybackRate(v)}
+  get volume(){return this.level}
+  set volume(v){this.level=v;if(this.ready)this.player.setVolume(v*100)}
+  get muted(){return this.silent}
+  set muted(v){this.silent=v;if(this.ready)this.player[v?'mute':'unMute']()}
+  pause(){this.requested=false;if(this.ready)this.player.pauseVideo()}
+  async play(){
+    this.requested=true;
+    if(this.ready)this.player.playVideo();
+    else if(!this.player)this.mount();
+  }
+  load(id,at){
+    this.src=id;this.position=at;this.duration=0;this.error=null;
+    this.ended=false;this.paused=true;this.requested=true;
+    clearInterval(this.clock);
+    $('#videoStage').hidden=false;
+    if(this.ready)this.start();
+    else if(!this.player)this.mount();
+  }
+  start(){
+    this.player.loadVideoById({videoId:this.src,startSeconds:this.position});
+    this.volume=this.level;this.muted=this.silent;
+  }
+  mount(){
+    if(window.YT?.Player){
+      clearTimeout(this.timeout);
+      this.player=new window.YT.Player('videoHost',{
+        width:'100%',height:'100%',
+        playerVars:{playsinline:1,origin:location.origin,controls:1},
+        events:{
+          onReady:()=>{clearTimeout(this.timeout);this.ready=true;if(this.requested)this.start()},
+          onStateChange:e=>this.change(e.data),
+          onError:e=>this.fail(e.data),
+          onAutoplayBlocked:()=>{this.paused=true;setLoading(false);updatePlay()}
+        }
+      });
+      this.timeout=setTimeout(()=>this.fail(0),15000);
+    }else if(!this.script){
+      window.onYouTubeIframeAPIReady=()=>{if(!this.player)this.mount()};
+      this.script=document.createElement('script');
+      this.script.src='https://www.youtube.com/iframe_api';
+      this.script.onerror=()=>this.fail(0);
+      document.head.append(this.script);
+      this.timeout=setTimeout(()=>this.fail(0),15000);
+    }
+  }
+  fail(code){
+    clearTimeout(this.timeout);clearInterval(this.clock);
+    if(!this.ready){
+      this.script?.remove();this.script=null;
+      this.player?.destroy();this.player=null;
+      $('#videoFrame').innerHTML='<div id="videoHost"></div>';
+      $('#videoStage').hidden=true;
+    }
+    this.error={code};this.paused=true;this.requested=false;
+    setLoading(false);updatePlay();
+    toast([101,150,100].includes(code)?'Lagu ini tidak bisa diputar di Alun.':'Pemutar YouTube gagal dimuat. Tekan putar untuk mencoba lagi.');
+  }
+  tick(){
+    const duration=this.player.getDuration();
+    if(duration&&duration!==this.duration){this.duration=duration;this.emit('loadedmetadata')}
+    const end=this.player.getVideoLoadedFraction()*duration;
+    this.buffered={length:1,start:()=>0,end:()=>end};
+    this.emit('progress');this.emit('timeupdate');
+  }
+  change(state){
+    if(!this.ready)return;
+    const videoId=this.player.getVideoData()?.video_id;
+    if(videoId&&videoId!==this.src)return;
+    if(state===3){this.emit('waiting');return}
+    if(state===-1||state===5){setLoading(false);return}
+    clearInterval(this.clock);
+    this.ended=state===0;this.paused=state!==1;
+    this.tick();setLoading(false);
+    if(state===1){
+      this.error=null;this.requested=true;this.playbackRate=S.speed;
+      this.emit('play');this.emit('playing');
+      this.clock=setInterval(()=>this.tick(),350);
+    }else if(state===2)this.emit('pause');
+    else if(this.ended){updatePlay();this.emit('ended')}
+  }
+}
+const embedded=!['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+let audio=embedded?new EmbeddedDeck():el;
+if(embedded){
+  $('#dlgSound .snd').hidden=true;
+  $('#quickSound').lastChild.textContent='Kecepatan dan timer';
+  $('#bEq').setAttribute('aria-label','Kecepatan dan timer');
+}
+
+
 const deckB=new Audio();
 deckB.crossOrigin='anonymous';
 document.body.append(deckB);
 function playAudio(){
-  activateEqualizer();
+  if(!embedded)activateEqualizer();
   return audio.play();
 }
 
@@ -374,8 +479,8 @@ function ingestYtLink(vid){
 // Public Spotify discovery, kept separate from full-track queues.
 const spKinds={track:'Lagu',album:'Album',artist:'Artis',playlist:'Playlist',show:'Podcast',episode:'Episode'};
 const spCache=new Map();
-let spTimer,spController,spTab='track',spQuery='',sampleVersion=0;
-const sample=$('#sampleAudio'),sampleBox=$('#sampleBox');
+let spTimer,spController,spTab='track',spQuery='';
+
 const spLink=(kind,id)=>`https://open.spotify.com/${kind}/${id}`;
 const spRoute=(kind,id)=>`#spotify-${kind}-${id}`;
 async function spFetch(kind,q,signal){
@@ -419,99 +524,46 @@ function spShelf(kind,q){
     const url=spLink(i.kind,i.id);
     return `<div class="sp-row">
       <img loading="lazy" width="46" height="46" alt="" src="${esc(https(i.image)||'/icon192.png')}">
-      <a href="${esc(media?url:spRoute(i.kind,i.id))}" ${media?'target="_blank" rel="noopener"':''}><b>${esc(i.name)}</b>
-      <small>${esc(i.artist||spKinds[i.kind])}${i.seconds?' · '+fmt(i.seconds):''}</small></a>
-      ${media?`<div class="sp-actions"><button class="chip" data-sample="${esc(i.id)}" data-kind="${i.kind}" data-name="${esc([i.name,i.artist].filter(Boolean).join(' '))}">Cuplikan</button>${isAndroid&&i.kind==='track'?'<button class="chip" data-square>Square</button>':''}</div>`:`<a class="chip" href="${esc(spRoute(i.kind,i.id))}">Buka</a>`}
+      ${i.kind==='track'?`<button class="sp-song" data-song data-title="${esc(i.name)}" data-artist="${esc(i.artist)}" data-seconds="${i.seconds}"><span><b>${esc(i.name)}</b><small>${esc(i.artist)} · ${fmt(i.seconds)}</small></span><span class="chip">Putar</span></button>`:
+        `<a href="${esc(media?url:spRoute(i.kind,i.id))}" ${media?'target="_blank" rel="noopener"':''}><b>${esc(i.name)}</b><small>${esc(i.artist||spKinds[i.kind])}</small></a><a class="chip" href="${esc(media?url:spRoute(i.kind,i.id))}">Buka</a>`}
     </div>`;
   }).join('')+'</section>';
 }
-function closeSample(){
-  sampleVersion++;sample.pause();sample.removeAttribute('src');sample.load();sampleBox.hidden=true;
-}
-$('#sampleClose').onclick=closeSample;
-onDeck('play',()=>{if(!sampleBox.hidden)closeSample()});
-sample.onplay=()=>audio.pause();
-function sampleFailed(){
-  sample.hidden=true;
-  $('#sampleLabel').textContent='Cuplikan tidak tersedia.';
-}
-sample.onerror=()=>{if(sample.getAttribute('src'))sampleFailed()};
-// Square accepts Spotify links on Android. Its YouTube mode only supports manual search.
-const squareDialog=$('#squareDialog');
-const isAndroid=navigator.userAgentData?.platform==='Android'||/Android/i.test(navigator.userAgent);
-function squareOptions(query,id){
-  $('#squareQuery').value=query;
-  $('#squareStatus').textContent='';
-  const direct=isAndroid&&/^[a-zA-Z0-9]{22}$/.test(id||'');
-  $('#squarePremium').hidden=!direct;
-  const link=$('#squareOpen');
-  link.removeAttribute('href');
-  if(direct){
-    const fallback=encodeURIComponent(spLink('track',id));
-    link.href=`intent://open.spotify.com/track/${id}#Intent;scheme=https;package=dev.lelonio.square;S.browser_fallback_url=${fallback};end`;
-  }
-  squareDialog.showModal();
-}
-$('#squareCopy').onclick=async()=>{
-  const input=$('#squareQuery');
+let matchRequest=0;
+async function playCatalogSong(button){
+  const {title,artist,seconds}=button.dataset;
+  const token=++matchRequest;
+  const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const name=norm(title),by=norm(artist.split(', ')[0]);
+  const local=Object.values(TR).find(t=>t.curated&&norm(t.title)===name&&by&&norm(AR[t.artist].name)===by);
+  if(local){playList([local.id],local.id,'spotify-match');return}
+  button.disabled=true;setLoading(true);
   try{
-    await navigator.clipboard.writeText(input.value);
-    $('#squareStatus').textContent='Tersalin';
+    const q=(title+' '+artist).trim().slice(0,100);
+    const data=await yt('search',{part:'id',type:'video',videoCategoryId:'10',videoEmbeddable:'true',videoSyndicated:'true',maxResults:'6',regionCode:YT.region,q});
+    const ids=data.items.map(x=>x.id?.videoId).filter(okVid);
+    if(!ids.length)throw Error();
+    const videos=await yt('videos',{part:YT_PARTS,id:ids.join(',')});
+    if(token!==matchRequest)return;
+    const candidates=videos.items.filter(v=>{
+      const label=norm(v.snippet.title+' '+v.snippet.channelTitle);
+      return label.includes(name)&&label.includes(by)&&(!+seconds||Math.abs(isoDur(v.contentDetails.duration)-Number(seconds))<30);
+    });
+    const best=candidates.sort((a,b)=>Math.abs(isoDur(a.contentDetails.duration)-seconds)-Math.abs(isoDur(b.contentDetails.duration)-seconds))[0];
+    if(!best)throw Error();
+    const id=ingestYt(best);
+    if(!id)throw Error();
+    playList([id],id,'spotify-match');
   }catch{
-    input.focus();input.select();$('#squareStatus').textContent='Salin teks yang dipilih.';
-  }
-};
-$('#squareOpen').onclick=()=>{sample.pause();audio.pause();squareDialog.close()};
-$('#squareError').onclick=()=>{
-  const t=cur();
-  if(t)squareOptions(t.title+' '+AR[t.artist].name);
-};
-function offerSquare(query,id){
-  $('#squareSample').hidden=false;
-  $('#squareSample').onclick=()=>squareOptions(query,id);
+    if(token===matchRequest){setLoading(false);toast('Versi yang cocok belum ditemukan di YouTube.')}
+  }finally{button.disabled=false}
 }
-async function previewSpotify(kind,id,name,match){
-  closeSample();hideFailure();
-  const version=sampleVersion;
-  sampleBox.hidden=false;sample.hidden=true;
-  $('#squareSample').hidden=true;
-  if(kind==='track')offerSquare(name,id);
-  $('#sampleLabel').textContent='Memuat Spotify…';
-  const link=$('#sampleLink');
-  link.href=match?'https://open.spotify.com/search/'+encodeURIComponent(name):spLink(kind,id);
-  try{
-    if(match){
-      const result=await spFetch('search',name.slice(0,100));
-      if(version!==sampleVersion)return;
-      const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-      const hit=result.items.find(i=>i.kind==='track'&&norm(i.name)===norm(match.title)&&
-        i.artist.split(', ').some(a=>norm(a)===norm(AR[match.artist].name)));
-      if(!hit)throw Error();
-      id=hit.id;link.href=spLink(kind,id);
-    }
-    const {items:[item]}=await spFetch(kind,id);
-    if(version!==sampleVersion)return;
-    if(kind==='track')offerSquare([item.name,item.artist].filter(Boolean).join(' '),item.id);
-    const url=new URL(item.preview);
-    if(url.protocol!=='https:'||!url.hostname.endsWith('.scdn.co'))throw Error();
-    $('#sampleLabel').textContent=item.name;
-    sample.hidden=false;sample.src=url.href;sample.volume=audio.volume;sample.muted=audio.muted;
-    try{await sample.play()}catch(e){if(e.name!=='NotAllowedError')throw e}
-  }catch{if(version===sampleVersion)sampleFailed()}
-}
-$('#spFallback').onclick=()=>{
-  const track=cur();
-  if(track)previewSpotify('track','',track.title+' '+AR[track.artist].name,track);
-};
+
 view.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-sp-retry')){spCache.delete(spQuery);rerender()}
   if(b.dataset.spTab){spTab=b.dataset.spTab;rerender()}
-  if(b.hasAttribute('data-square')){
-    const row=b.previousElementSibling.dataset;
-    squareOptions(row.name,row.sample);
-  }
-  if(b.dataset.sample)previewSpotify(b.dataset.kind,b.dataset.sample,b.dataset.name);
+  if(b.hasAttribute("data-song"))playCatalogSong(b);
 });
 
 
@@ -555,7 +607,7 @@ function vNow(){
     <button class="btn" data-act="story" title="Bagikan lirik">${icon('mic')} Lirik</button>
     <button class="btn" data-act="currentPlaylist">${icon('list')} Playlist</button>
     <button class="ibtn heart" data-act="like" data-like="${esc(t.id)}" aria-pressed="${S.liked.has(t.id)}" aria-label="Sukai lagu ini">${icon('heart')}</button>
-    <button class="ibtn" data-act="playback" aria-label="Equalizer dan timer">${icon('eq')}</button>
+    <button class="ibtn" data-act="playback" aria-label="${embedded?'Kecepatan dan timer':'Equalizer dan timer'}">${icon('eq')}</button>
   </div></div><div id="bigLyr">${lyricsHTML(t,true)}</div></div>`}
 const notFound=k=>`<div class="state"><h3>${k} tidak ditemukan</h3><p>Mungkin sudah dihapus atau tautannya keliru.</p><a class="btn" href="#beranda">Ke beranda</a></div>`;
 
@@ -635,7 +687,7 @@ function settingsView(){
       <button data-act="logout">${icon('back')} ${profile.id==='guest'?'Ganti nama atau masuk':'Keluar'}</button>
     </section>
     <section><h2>Pengalaman mendengarkan</h2>
-      <button data-act="playback">${icon('play')} Equalizer, kecepatan dan timer <small>${S.speed}×</small></button>
+      <button data-act="playback">${icon('play')} ${embedded?'Kecepatan dan timer':'Equalizer, kecepatan dan timer'} <small>${S.speed}×</small></button>
       <label>${icon('chart')} Negara tangga lagu<select id="region" aria-label="Negara tangga lagu">${YT_REGIONS.map(r=>`<option value="${r.id}" ${r.id===YT.region?'selected':''}>${r.l}</option>`).join('')}</select></label>
       <label>${icon('globe')} Bahasa<select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
       <button id="themeChoice" role="switch" aria-checked="${S.theme==='light'}" data-act="theme">${icon(S.theme==='light'?'sun':'moon')}Mode terang<i class="switch" aria-hidden="true"></i></button>
@@ -912,12 +964,20 @@ $('#eqPresets').onclick=event=>{
 function setLoading(v){S.loading=v;$('#bPlay').classList.toggle('loading',v)}
 async function loadIndex(i,auto=true,at=0){
   const id=S.queue[i];if(!playable(id))return;S.qi=i;const t=TR[id];
-  hideFailure();S.resumeAt=at;cancelMix();resetListening();setLoading(true);
+  matchRequest++;hideFailure();S.resumeAt=at;cancelMix();resetListening();setLoading(true);
   seeking=false;
   seek.value=t.duration?Math.round(at/t.duration*1000):0;
   $('#tCur').textContent=fmt(at);
   wave.style.setProperty('--loaded','0%');
   renderNow();updatePlay();
+  if(embedded){
+    $('#stageTitle').textContent=t.title;
+    $('#stageArtist').textContent=AR[t.artist].name;
+    audio.load(t.vid,at);
+    updatePlay();
+    if(onHash('#putar'))route();
+    saveRemoteSoon();saveSession();return;
+  }
   audio.src='/api/stream?id='+encodeURIComponent(t.vid);
   if(onHash('#putar'))route();
   audio.playbackRate=S.speed;audio.preservesPitch=true;
@@ -954,6 +1014,7 @@ function next(auto){
   else{audio.currentTime=0;audio.pause()}}
 function prev(){if(!S.queue.length)return;if(audio.currentTime>3||S.qi===0){audio.currentTime=0;if(audio.paused)togglePlay();return}loadIndex(S.qi-1)}
 function togglePlay(){
+  matchRequest++;
   if(!cur()){if(C)playList(AL[C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id].tracks,null,'album-'+C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id);return}
   if(!audio.src||audio.error){loadIndex(S.qi,true,S.resumeAt);return}
   if(audio.paused)playAudio().catch(e=>{if(e.name!=='AbortError')toast('Lagu belum bisa diputar. Coba lagi.')});else audio.pause()}
@@ -1357,11 +1418,6 @@ onDeck('error',async()=>{
   $('#failureMessage').textContent=reason;
   $('#retryAudio').hidden=permanent;
   $('#retryAudio').onclick=()=>loadIndex(S.qi,true,resume);
-  $('#openMusic').href='https://music.youtube.com/watch?v='+encodeURIComponent(track.vid);
-  $('#openMusic').hidden=!navigator.onLine;
-  $('#skipAudio').hidden=S.queue.length<2;
-  closeSample();
-  $('#spFallback').hidden=!navigator.onLine;
   $('#playError').hidden=false;
 });
 if('mediaSession' in navigator){const ms=navigator.mediaSession;
@@ -1542,7 +1598,7 @@ queuePane.addEventListener('touchend',e=>{
 
 /* Both decks feed the same EQ. Preload only near the end when enabled. */
 function onDeck(name,listener){
-  for(const deck of [el,deckB])deck.addEventListener(name,event=>{
+  for(const deck of (embedded?[audio]:[el,deckB]))deck.addEventListener(name,event=>{
     if(deck===audio)listener(event);
   });
 }
@@ -1561,7 +1617,7 @@ function cancelMix(){
   deck.pause();deck.removeAttribute('src');deck.load();audio.volume=S.vol;
 }
 function checkMix(){
-  if(audio.ended)return;
+  if(embedded||audio.ended)return;
   const id=S.queue[S.qi+1],remaining=audio.duration-audio.currentTime;
   if(!id||audio.paused||S.repeat==='one'||S.sleepAtEnd||(!autoMix&&!fadeSeconds)||!Number.isFinite(remaining))return cancelMix();
   const seconds=autoMix?Math.max(2,Math.min(8,Math.round(Math.min(audio.duration,TR[id].duration||180)/35))):fadeSeconds;

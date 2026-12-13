@@ -1,11 +1,10 @@
 // Indonesian is the source language. Keep the original labels for instant switching.
 const languageUI=(()=>{
   const en={
-    'Judul dan artis':'Title and artist','Salin judul dan artis':'Copy title and artist',
-    'Tersalin':'Copied','Salin teks yang dipilih.':'Copy the selected text.',
-    'Untuk mode gratis, salin judul dan artis lalu tempel di pencarian YouTube Music dalam Square.':'For free playback, copy the title and artist and paste them into YouTube Music search in Square.',
-    'Tautan ini mengalihkan Square ke mode Spotify. Perlu akun Premium.':'This link switches Square to Spotify mode. Premium is required.',
-    'Buka di Square ↗':'Open in Square ↗','Square untuk Android ↗':'Square for Android ↗',
+    'Kecepatan dan timer':'Speed and timer',
+    'Versi yang cocok belum ditemukan di YouTube.':'No matching version found on YouTube.',
+    'Lagu ini tidak bisa diputar di Alun.':'This song cannot be played in Alun.',
+    'Pemutar YouTube gagal dimuat. Tekan putar untuk mencoba lagi.':'YouTube could not load. Press play to retry.',
     'Cuplikan':'Preview','Cuplikan Spotify':'Spotify preview','Buka':'Open','Memuat Spotify…':'Loading Spotify…',
     'Cuplikan tidak tersedia.':'Preview unavailable.','Hasil Spotify kosong.':'No results on Spotify.',
     'Spotify belum bisa dihubungi.':'Unable to reach Spotify.',
@@ -283,7 +282,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=17';
+    script.src = 'app.js?v=18';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }
