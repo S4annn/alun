@@ -25,7 +25,8 @@ internal object OfflineMusic {
         "AlunMix0009" to Song("senja-malioboro.mp3", 1608350L, "382241114324a81a39c60a5e811695a36c482e9d097b881a0612631dbab35c80"),
         "AlunMix0010" to Song("tol-tengah-malam.mp3", 1289865L, "f8c331bf1ee01a402b27d5e73d4aed802ea2afde7f048c7a271ab659ad0fad06")
     )
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker = Executors.newFixedThreadPool(2)
+    private val active=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val http = OkHttpClient()
 
     private fun file(context:Context,song:Song) = File(context.noBackupFilesDir,song.file)
@@ -33,6 +34,33 @@ internal object OfflineMusic {
     private val valid = Regex("[A-Za-z0-9_-]{11}")
     private fun catalogFile(c:Context,id:String)=File(c.noBackupFilesDir,"track-$id.audio")
     private fun library(c:Context)=c.getSharedPreferences("offline-v1",Context.MODE_PRIVATE)
+    // Read only a continuous prefix of this exact URL. Eviction or cache shutdown
+    // falls back to the normal transfer. No network writes go into the stream cache.
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun cachedPrefix(id:String,url:String,temp:File):Long {
+        val disk=PlaybackService.cache ?: return -1
+        val key=PlaybackService.streamKey(id,url)
+        val size=androidx.media3.datasource.cache.ContentMetadata.getContentLength(disk.getContentMetadata(key))
+        if(size !in 1024L..150_000_000L || android.os.StatFs(temp.parent).availableBytes<=size+5_000_000)return -1
+        val count=disk.getCachedLength(key,0,size)
+        if(count<=0)return -1
+        val reader=androidx.media3.datasource.cache.CacheDataSource.Factory().setCache(disk).createDataSource()
+        try {
+            reader.open(androidx.media3.datasource.DataSpec.Builder().setUri(url).setKey(key).setLength(count).build())
+            temp.outputStream().buffered().use { output ->
+                val buffer=ByteArray(65536)
+                var remaining=count
+                while(remaining>0){
+                    val n=reader.read(buffer,0,minOf(remaining,buffer.size.toLong()).toInt())
+                    check(n>0)
+                    output.write(buffer,0,n)
+                    remaining-=n
+                }
+            }
+        } finally { reader.close() }
+        return size
+    }
+
     private fun saveTrack(c:Context,id:String,call:PluginCall,progress:(String,Int)->Unit){
         val target=catalogFile(c,id)
         val temp=File(target.path+".part")
@@ -43,21 +71,34 @@ internal object OfflineMusic {
         try {
             for(attempt in 0..1){
                 val url=AudioSource.resolve(id)
-                val request=Request.Builder().url(url).build()
+                val sizeHint=try { if(attempt==0)cachedPrefix(id,url,temp) else -1L } catch(_:Exception){ -1L }
+                val offset=if(sizeHint>0)temp.length() else 0L
+                if(offset==sizeHint){
+                    metadata.put("size",sizeHint)
+                    progress(id,99)
+                    break
+                }
+                val request=Request.Builder().url(url).apply {
+                    if(offset>0)header("Range","bytes=$offset-")
+                }.build()
                 val done=http.newCall(request).execute().use { response ->
-                    if(response.code==403 && attempt==0){
+                    if((response.code==403 || (offset>0 && response.code==416)) && attempt==0){
                         AudioSource.invalidate(id)
                         return@use false
                     }
-                    check(response.code==200 && response.request.url.isHttps)
+                    val append=offset>0 && response.code==206 &&
+                        response.header("Content-Range")=="bytes $offset-${sizeHint-1}/$sizeHint"
+                    check((response.code==200 || append) && response.request.url.isHttps)
                     val body=requireNotNull(response.body)
                     check(body.contentType()?.type=="audio" || body.contentType()?.subtype=="octet-stream")
-                    val size=body.contentLength()
-                    check(size in 1024L..150_000_000L && android.os.StatFs(c.noBackupFilesDir.path).availableBytes > size+5_000_000)
-                    temp.outputStream().use { out ->
+                    val start=if(append)offset else 0L
+                    val size=start+body.contentLength()
+                    check(!append || size==sizeHint)
+                    check(size in 1024L..150_000_000L && android.os.StatFs(c.noBackupFilesDir.path).availableBytes > size-start+5_000_000)
+                    java.io.FileOutputStream(temp,append).buffered(65536).use { out ->
                         body.byteStream().use { input ->
                             val buffer=ByteArray(32768)
-                            var received=0L
+                            var received=start
                             var last=-1
                             while(true){
                                 val count=input.read(buffer)
@@ -104,6 +145,11 @@ internal object OfflineMusic {
     }
 
     fun update(context:Context,call:PluginCall,progress:(String,Int)->Unit) {
+        val operation=call.getString("id")
+        if(operation!=null && !active.add(operation)){
+            call.reject("Download already running")
+            return
+        }
         worker.execute {
             try {
                 val action = call.getString("action")
@@ -149,7 +195,7 @@ internal object OfflineMusic {
                 call.resolve(JSObject().put("ids",ids).put("tracks",tracks))
             } catch (error:Exception) {
                 call.reject("Offline storage unavailable",error)
-            }
+            } finally { if(operation!=null)active.remove(operation) }
         }
     }
 }

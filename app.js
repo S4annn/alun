@@ -156,6 +156,7 @@ class AndroidDeck extends EventTarget{
     this.src=id;this.pos=at;this.paused=true;this.ended=false;this.duration=0;this.error=false;
     this.queueKey='';
     await this.syncQueue();
+    if(this.src!==id)return;
     this.playbackRate=S.speed;
     applyEqualizer();
     clearInterval(this.clock);
@@ -519,7 +520,7 @@ async function loadLyrics(t){
   if(cur()===t)refreshLyrics()}
 function refreshLyrics(){const t=cur();$('#shareLine').hidden=S.npTab!=='l'||!t.lyrics?.length;$('#paneL').innerHTML=lyricsHTML(t,false);const bl=$('#bigLyr');if(bl)bl.innerHTML=lyricsHTML(t,true);lastLyr=-1;syncLyrics(true)}
 let srT;
-function saveRemote(){const ids=new Set([...S.liked,...S.playlists.flatMap(p=>p.tracks),...S.history,...S.queue].filter(id=>id.startsWith('yt-')&&TR[id]&&!TR[id].curated));
+function saveRemote(){const ids=new Set([...[...downloaded].map(v=>'yt-'+v),...S.liked,...S.playlists.flatMap(p=>p.tracks),...S.history,...S.queue].filter(id=>id.startsWith('yt-')&&TR[id]&&!TR[id].curated));
   store.set('remote',[...ids].slice(0,400).map(id=>{const t=TR[id];return {t:{...t,customLrc:undefined,lyrics:undefined,lyrLoading:undefined,lyrErr:undefined,peaks:t.peaks.map(v=>Math.round(v*100)/100)},a:AL[t.album],r:AR[t.artist]}}))}
 const saveRemoteSoon=()=>{if(!srT)srT=setTimeout(()=>{srT=null;saveRemote()},1500)};
 function hydrateRemote(){for(const e of store.get('remote',[])){
@@ -674,7 +675,7 @@ function favoriteCard(){
   if(!best)return '';
   const [id,v]=best;
   return `<a class="topListen" href="#replay">${TR[id]?img(TR[id].album,'',112):''}
-    <span><small>PALING LAMA DIDENGAR · ${yearKey()}</small><b>${esc(v.title)}</b>${esc(v.artist)} · ${fmt(v.seconds)}</span>${icon('chart')}</a>`;
+    <span><small>${label('PALING LAMA DIDENGAR','MOST LISTENED TO')} · ${yearKey()}</small><b>${esc(v.title)}</b>${esc(v.artist)} · ${fmt(v.seconds)}</span>${icon('chart')}</a>`;
 }
 // Stable IDs keep the bundled catalog playable after a restart or library restore.
 const originals=[
@@ -722,8 +723,12 @@ async function nativeDownloads(action,id){
     const t=TR[key];
     if(t){t.size=meta.size;t.duration=t.duration||meta.duration;if(!t.curated)t.title=meta.title}
   }
-  downloaded.clear();
-  for(const vid of result.ids)downloaded.add(vid);
+  // Two transfers may finish out of order. Apply only the requested change.
+  if(action==='list'){
+    downloaded.clear();
+    for(const vid of result.ids)downloaded.add(vid);
+  }else if(result.ids.includes(id))downloaded.add(id);
+  else downloaded.delete(id);
 }
 async function restoreDownloads(){
   try{
@@ -748,6 +753,7 @@ async function changeDownload(vid){
       if(!remove)toast(label('Mengunduh ','Downloading ')+song.title+'…');
       await nativeDownloads(remove?'remove':'save',vid);
       if(!remove&&!downloaded.has(vid))throw Error();
+      saveRemoteSoon();
     }
     else{
       const cache=await caches.open(musicCache),url='/audio/'+song.file;
@@ -770,7 +776,12 @@ async function changeDownload(vid){
 }
 function offlineView(){
   const saved=[...downloaded].map(v=>TR['yt-'+v]).filter(Boolean);
-  const available=(android?[...new Set([...[...pendingDownloads].map(v=>'yt-'+v),...S.liked,...S.history,...S.queue])].filter(playable).map(id=>TR[id]):originals).filter(t=>!downloaded.has(t.vid));
+  const available=(android?[...new Set([...S.liked,...S.history,...S.queue,...[...pendingDownloads].map(v=>'yt-'+v)])].filter(playable).map(id=>TR[id]):originals).filter(t=>!downloaded.has(t.vid));
+  const titleCounts=new Map();
+  for(const song of [...saved,...available]){
+    const name=normalizeSong(song.title);
+    titleCounts.set(name,(titleCounts.get(name)||0)+1);
+  }
   const size=(saved.reduce((sum,t)=>sum+t.size,0)/1e6).toFixed(1);
   function list(items){
     const ids=items.map(t=>'yt-'+t.vid);
@@ -779,7 +790,7 @@ function offlineView(){
       const action=remove?'Hapus unduhan':'Unduh';
       return `<div class="offline-row">
         <button data-act="original" data-ctx="${ids.join(',')}" data-track="${ids[i]}">${img(TR[ids[i]].album,'',52)}
-        <span><b>${esc(t.title)}</b><small>${esc(AR[TR[ids[i]].artist].name)} · ${t.size?(t.size/1e6).toFixed(1)+' MB':fmt(t.duration)}</small></span></button>
+        <span><b>${esc(t.title)}${titleCounts.get(normalizeSong(t.title))>1&&t.duration?' · '+fmt(t.duration):''}</b><small>${esc(AR[TR[ids[i]].artist].name)}${t.size?' · '+(t.size/1e6).toFixed(1)+' MB':titleCounts.get(normalizeSong(t.title))>1?'':' · '+fmt(t.duration)}</small></span></button>
         <button class="ibtn" data-act="download" data-vid="${t.vid}" aria-label="${action}" title="${action}" ${busy?'disabled':''}>${busy?`<small data-progress="${t.vid}">${downloadProgress.get(t.vid)||0}%</small>`:icon(remove?'trash':'download')}</button>
       </div>`;
     }).join('');
@@ -920,9 +931,10 @@ async function resolveTrack({name,artist,seconds,image,id:key}){
   const title=normalizeSong(name.replace(/\s*[(\[]feat\..*$/i,'')),by=normalizeSong(artist.split(', ')[0]);
   if(!title||!by)throw Error();
   const tolerance=Number(prefs.tolerance||30);
-  const known=Object.values(TR).find(t=>(t.curated||(key&&t.spotifyId===key&&t.matchVersion===2))&&
-    normalizeSong(t.title)===title&&normalizeSong(AR[t.artist].name)===by&&
+  const candidates=Object.values(TR).filter(t=>(t.curated||(key&&t.spotifyId===key&&t.matchVersion===2))&&
+    normalizeSong(t.title.replace(/\s*[(\[]feat\..*$/i,''))===title&&normalizeSong((t.catalogArtist||AR[t.artist].name).split(', ')[0])===by&&
     (!seconds||!t.duration||Math.abs(t.duration-seconds)<=tolerance));
+  const known=candidates.find(t=>downloaded.has(t.vid))||candidates[0];
   if(known)return known.id;
   const choices=await versions(name,artist);
   const ranked=choices.map(v=>({v,score:sourceScore(v,name,artist,seconds,tolerance)}))
@@ -946,6 +958,14 @@ function matchSong(t){
   if(!matches.has(key))matches.set(key,resolveTrack(t).catch(e=>{matches.delete(key);throw e}));
   return matches.get(key);
 }
+// Start matching on touch. The click reuses the same promise, and only it can start playback.
+view.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  const b=e.target.closest('[data-act=spHit],[data-act=spMenu]');
+  if(!b)return;
+  const track=charts.get(b.dataset.region)?.items?.[b.dataset.rank];
+  if(track)matchSong(track).catch(()=>{});
+},{passive:true});
 function handleChart(button,menu){
   const {region,rank}=button.dataset,items=charts.get(region)?.items;
   if(items?.[rank])playCatalogSong(button,items[rank],menu,items.slice(+rank+1));
@@ -954,7 +974,7 @@ async function playCatalogSong(button,track,menu=false,remaining=[]){
   const {title,artist,seconds,cover}=button.dataset;
   const token=++matchRequest;
   button.disabled=true;button.setAttribute('aria-busy','true');
-  setLoading(!menu);
+  if(!menu)setLoading(true);
   try{
     const id=await matchSong(track||{name:title,artist,seconds,image:cover});
     if(token!==matchRequest)return;
@@ -967,7 +987,7 @@ async function playCatalogSong(button,track,menu=false,remaining=[]){
       fn:()=>chooseRecording({title:track?.name||title,catalogArtist:track?.artist||artist,duration:track?.seconds||seconds})
     });
   }finally{
-    if(token===matchRequest)setLoading(false);
+    if(token===matchRequest&&!menu)setLoading(false);
     button.disabled=false;button.removeAttribute('aria-busy');
   }
 }
@@ -1451,6 +1471,7 @@ function advancedSettings(){
     <div id="cacheList"></div>
   </section>`:''}
   <section><h2>${label('Pemutar & lirik','Player & lyrics')}</h2>
+    ${flag('autoExpand','Buka pemutar otomatis saat memilih lagu','Open player when selecting a song')}
     ${flag('hidePreview','Sembunyikan pratinjau lirik','Hide lyric preview')}
     ${flag('blurLyrics','Buramkan baris lirik lain','Blur inactive lyrics')}
     ${flag('hideVolume','Sembunyikan volume','Hide volume bar')}
@@ -1479,12 +1500,15 @@ async function batchDownloads(remove=false){
   if(remove&&!confirm(label('Hapus seluruh unduhan Alun?','Remove all Alun downloads?')))return;
   downloadingAll=true;stopBatch=false;
   try{
-    for(const song of (remove?[...downloaded].map(vid=>({vid})):originals)){
-      if(stopBatch)break;
-      if(downloaded.has(song.vid)!==remove)continue;
-      await changeDownload(song.vid);
-      if(downloaded.has(song.vid)===remove)break;
+    const jobs=(remove?[...downloaded].map(vid=>({vid})):originals).filter(t=>downloaded.has(t.vid)===remove);
+    async function run(){
+      while(!stopBatch&&jobs.length){
+        const {vid}=jobs.shift();
+        await changeDownload(vid);
+        if(downloaded.has(vid)===remove)stopBatch=true;
+      }
     }
+    await Promise.all(Array.from({length:remove?1:2},run));
   }finally{
     downloadingAll=false;
     if(onHash('#unduhan')||onHash('#pengaturan'))rerender();
@@ -1860,6 +1884,7 @@ function route(){
   else if(h!=='replay')$('#yearStory')?.close();
   let html,nav=h;
   if(h!=='putar')returnPage=h;
+  const changed=document.body.dataset.page!==h;
   document.body.dataset.page=h;
   document.body.classList.toggle('full-player',h==='putar'&&!!cur());if(android)sendOptions(false);
   if(h==='beranda')html=vHome();
@@ -1888,6 +1913,9 @@ function route(){
     clearTimeout(spTimer);spController?.abort();spController=null;spQuery='';
   }
   view.innerHTML=html;
+  if(changed&&view.animate&&!reduce){
+    view.animate([{opacity:.6,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:230,easing:'cubic-bezier(.2,.75,.24,1)'});
+  }
   if(h==='pengaturan')groupSettings();else settingsFilter=settingsOpen='';
   if(h.startsWith('album-'))$('#pageName').textContent='Album';
   if(h.startsWith('artis-'))$('#pageName').textContent='Artis';
@@ -2021,24 +2049,26 @@ $('#eqPresets').onclick=event=>{
 };
 
 function setLoading(v){S.loading=v;$('#bPlay').classList.toggle('loading',v)}
-let openLyricsAfterStart=false;
+
 async function loadIndex(i,auto=true,at=0){
   const id=S.queue[i];if(!playable(id))return;S.qi=i;const t=TR[id];
   if(sectionLoop)clearSection();
-  openLyricsAfterStart=audio.paused&&!audio.ended;
+
   matchRequest++;hideFailure();S.resumeAt=at;cancelMix();chooseDeck(t);resetListening();setLoading(true);
   seeking=false;
   seek.value=t.duration?Math.round(at/t.duration*1000):0;
   $('#tCur').textContent=fmt(at);
   wave.style.setProperty('--loaded','0%');
-  renderNow();updatePlay();
+  // Start the media request before the artwork, queue and lyric rendering work.
   if(android||audio===videoDeck){
     audio.load(t.vid,at);
+    renderNow();
     updatePlay();
     if(onHash('#putar'))route();
     saveRemoteSoon();saveSession();return;
   }
   audio.src=t.audioUrl||'/api/stream?id='+encodeURIComponent(t.vid);
+  renderNow();updatePlay();
   if(onHash('#putar'))route();
   audio.playbackRate=S.speed;audio.preservesPitch=true;
   if(at)audio.addEventListener('loadedmetadata',()=>{if(cur()?.id===id)audio.currentTime=at},{once:true});
@@ -2059,6 +2089,7 @@ function playList(ids,startId,key,forceShuffle){
   const start=startId||(S.shuffle?ids[Math.floor(Math.random()*ids.length)]:ids[0]);
   S.queue=S.shuffle?[start,...shuffled(ids.filter((_,index)=>index!==ids.indexOf(start)))]:ids.slice();
   loadIndex(S.queue.indexOf(start));
+  if(prefs.autoExpand&&key!=='together'&&!onHash('#putar'))expandPlayer();
 }
 function setShuffle(v,silent){
   S.shuffle=v;store.set('shuffle',v);const b=$('#bShuf');b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Acak: nyala':'Acak: mati');
@@ -2580,10 +2611,15 @@ function swipePlayer(element,direction,action){
   element.addEventListener('touchend',event=>{
     if(!start)return;
     const end=event.changedTouches[0];
-    const travel=direction*(end.clientY-start.clientY);
-    if(travel>55&&travel>Math.abs(end.clientX-start.clientX)*1.5)action();
+    const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
     start=null;
-  });
+    if(direction<0&&!onHash('#putar')&&S.queue.length>1&&Math.abs(dx)>Math.max(54,Math.abs(dy)*1.6)){
+      if(event.cancelable)event.preventDefault();
+      dx<0?next(false):prev();
+      if(!reduce&&element.animate)element.animate([{translate:(dx<0?14:-14)+'px 0',opacity:.78},{translate:'0 0',opacity:1}],{duration:225,easing:'ease-out'});
+    }else if(direction*dy>55&&direction*dy>Math.abs(dx)*1.5)action();
+  },{passive:false});
+  element.addEventListener('touchcancel',()=>{start=null},{passive:true});
 }
 swipePlayer($('.player'),-1,expandPlayer);
 swipePlayer(main,1,()=>{if(!$('#app').scrollTop)minimizePlayer()});
@@ -2769,10 +2805,6 @@ onDeck('pause',()=>{if(audio.ended)return;cancelMix();updatePlay();saveSession()
 onDeck('playing',()=>{
   prepareChartNext();
   setLoading(false);
-  if(audio!==videoDeck&&openLyricsAfterStart){
-    openLyricsAfterStart=false;
-    if(!onHash('#putar'))location.hash='putar';
-  }
   if(cur()&&S.history[0]!==cur().id)pushHistory(cur().id);
 });
 onDeck('canplay',()=>setLoading(false));

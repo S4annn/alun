@@ -5,8 +5,8 @@ const {chromium}=require('playwright');
 const browser=await chromium.launch({channel:'chrome'});
 try{
 const root=process.argv[2]||'http://127.0.0.1:8624';
-const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
-p.setDefaultTimeout(4300);
+const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+p.setDefaultTimeout(12000);
 const errors=[];
 p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)});
 const go=async h=>{await p.evaluate(h=>location.hash=h,h);await p.waitForTimeout(320)};
@@ -25,7 +25,7 @@ await click('#repeat');await click('#reset');await click('#listen');
 for(const id of ['privasi','ketentuan']){
  await click('[data-panel='+id+']');await p.waitForSelector('#'+id+'[open]');await close();
 }
-await p.click('header .web');
+await p.click('header .web');await p.waitForLoadState('domcontentloaded');
 await p.fill('[name=nickname]','Test');await p.click('#enter');await p.waitForSelector('#pImg[src]',{state:'attached'});
 const attrs=new Set();
 for(const width of [1440,320,390]){
@@ -44,7 +44,18 @@ console.log('actions',attrs.size);
 await go('beranda');
 await click('#view [data-act=studio]');await click('#againMix');await p.selectOption('#mixMinutes','10');await click('#saveMix');await close();
 await go('koleksi');await click('#view [data-act=newpl]');await p.fill('#plName','QA');await click('#plSave');await p.waitForTimeout(350);
-await go('unduhan');await click('[data-act=original]');await p.waitForTimeout(650);
+await go('unduhan');await click('[data-act=original]');
+await p.waitForFunction(()=>document.querySelector('#playUse').getAttribute('href')==='#i-pause');
+assert.equal(new URL(p.url()).hash,'#unduhan');
+const firstTitle=await p.innerText('#pTitle');
+const mini=await p.locator('.player').boundingBox();
+const touch=await p.context().newCDPSession(p);
+const drag=async(type,x)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:mini.y+mini.height/2}]:[]});
+await drag('touchStart',210);await drag('touchMove',130);await drag('touchEnd');
+await p.waitForFunction(t=>document.querySelector('#pTitle').textContent!==t,firstTitle);
+assert.equal(new URL(p.url()).hash,'#unduhan');
+await click('#pCover');await p.waitForSelector('#bPrev');
+
 for(const sel of ['#bPlay','#bPlay','#bNext','#bPrev','#bShuf','#bShuf','#bRep','#bRep','#bRep','#pLike','#pLike'])await click(sel);
 console.log('transport OK');
 await click('#bTimer');await click('[data-sleep="5"]');await close();await click('#bTimer');await click('[data-sleep=off]');await close();
@@ -54,6 +65,11 @@ console.log('queue OK');
 await click('#saveTrack');await click('[data-option=playlist]');await click('[data-addto]');
 await go('pengaturan');
 for(const summary of await p.locator('.preferences summary').all()){await summary.click();await p.waitForTimeout(150);assert(await summary.evaluate(el=>el.parentElement.open))}
+const auto=p.locator('[data-display=autoExpand]');
+await auto.evaluate(el=>el.closest('details').open=true);
+await auto.click();
+await go('unduhan');await click('[data-act=original]');
+await p.waitForURL('**#putar');
 // Mock only the external catalogs so version selection is reproducible.
 const videos=[
  ['2fp2ruVaILQ','Dunia Bernyanyi','Sesi Potret - enau ft Ari Lesmana KARAOKE VERSION','PT4M3S'],

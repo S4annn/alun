@@ -203,3 +203,9 @@ html[lang=en] h1{font-size:clamp(50px,8.55vw,128px)}
 @media(max-width:800px){html[lang=en] h1{font-size:clamp(46px,16.5vw,92px)}}
 
 #downloads:not([hidden]){display:block;font-size:14px;margin-top:12px;color:#fbb0bd;font-variant-numeric:tabular-nums}
+
+*{-webkit-tap-highlight-color:transparent}
+@media(prefers-reduced-motion:no-preference){
+  :where(a,button){transition:scale .2s ease-out}
+  :is(a,button):active{scale:.97}
+}

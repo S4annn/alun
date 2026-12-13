@@ -15,6 +15,11 @@ import java.io.IOException
 class PlaybackService : MediaSessionService() {
     // Service and Capacitor plugin run in the same process, on the main thread.
     companion object {
+        // Never combine byte ranges from different encodings.
+        fun streamKey(id:String,url:String):String {
+            val hash=java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
+            return id+"."+android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP)
+        }
         private val clock=android.os.Handler(android.os.Looper.getMainLooper())
         private var active:Player?=null
         @Volatile var cache:androidx.media3.datasource.cache.SimpleCache?=null
@@ -101,9 +106,7 @@ class PlaybackService : MediaSessionService() {
                 val source = try {
                     Uri.parse(AudioSource.resolve(id))
                 } catch (e: Exception) { throw IOException("No public audio available", e) }
-                // Never combine byte ranges from two different encodings.
-                val hash=java.security.MessageDigest.getInstance("SHA-256").digest(source.toString().toByteArray())
-                spec.withUri(source).buildUpon().setKey(id+"."+android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP)).build()
+                spec.withUri(source).buildUpon().setKey(streamKey(id,source.toString())).build()
             }
         }
         val renderers = object:androidx.media3.exoplayer.DefaultRenderersFactory(this){
@@ -115,7 +118,7 @@ class PlaybackService : MediaSessionService() {
         val player = ExoPlayer.Builder(this,renderers)
             // Reduce initial startup latency, retain the normal buffer after a stall.
             .setLoadControl(DefaultLoadControl.Builder()
-                .setBufferDurationsMs(50_000,50_000,500,5_000).build())
+                .setBufferDurationsMs(50_000,50_000,300,2_500).build())
             .setMediaSourceFactory(DefaultMediaSourceFactory(streams))
             .setAudioAttributes(AudioAttributes.DEFAULT,true)
             .setHandleAudioBecomingNoisy(true)

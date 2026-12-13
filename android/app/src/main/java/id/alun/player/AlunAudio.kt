@@ -225,7 +225,14 @@ class AlunAudio : Plugin() {
                     call.resolve()
                     return@run
                 }
-                p.setMediaItems(items,index,value.toLong())
+                // Preserve the prepared timeline and any buffered successor on skip.
+                val sameQueue = p.playbackState != Player.STATE_IDLE && p.mediaItemCount == items.size &&
+                    items.indices.all { i ->
+                        val previous=p.getMediaItemAt(i)
+                        previous.mediaId==items[i].mediaId && previous.localConfiguration?.uri==items[i].localConfiguration?.uri
+                    }
+                if(sameQueue) p.seekTo(index,value.toLong())
+                else p.setMediaItems(items,index,value.toLong())
                 p.prepare()
                 p.play()
             }

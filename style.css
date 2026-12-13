@@ -647,7 +647,10 @@ kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 
 .offline-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .offline-row button:first-child{display:flex;align-items:center;flex:1;min-width:0;text-align:left;gap:14px;padding:0;border:none;background:none;color:inherit}
 .offline-row img{border-radius:10px;object-fit:cover}
-.offline-row span{display:grid;gap:4px}
+.offline-row span{display:grid;gap:4px;min-width:0}
+.offline-row :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.offline-row img{flex-shrink:0}
+.offline-row [data-progress]{font-size:12px;color:var(--acc)}
 .offline-row small{color:var(--muted);font-variant-numeric:tabular-nums}
 .offline-row .ibtn{min-width:44px;min-height:44px}
 .offline-row button:hover{color:var(--acc)}
@@ -1379,7 +1382,7 @@ body:not(.full-player) .app :is(.top,.player,.tabbar){background:var(--mist);bor
 @media(prefers-reduced-motion:no-preference){
 .fast .view> :is(.sec,.mood-grid,.preferences,.phead,.scroller){animation:unfold .32s ease-out}
 .fast .preferences summary svg:last-child{transition:transform .23s ease}
-.fast .app button:active{scale:.975}
+
 }
 
 /* Shared controls in Android WebView and browser */
@@ -1484,3 +1487,32 @@ body:not(.full-player) .app :is(.top,.player,.tabbar){background:var(--mist);bor
 .recordings section small{display:block;color:var(--muted);margin-top:5px}
 .recordings section button:hover{color:var(--acc)}
 .recordings .dlg-h{position:sticky;top:0;background:var(--raised)}
+
+/* Touch feedback shares one timing curve across navigation, sheets and controls. */
+*{-webkit-tap-highlight-color:transparent}
+::selection{background:#ff789666;color:inherit}
+button,.tabbar a,summary,[role=button]{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button[aria-busy=true]{opacity:.7;cursor:progress}
+button[aria-busy=true]::after{
+  content:"";position:absolute;inset-inline:10%;bottom:0;height:2px;
+  background:var(--acc);border-radius:3px;pointer-events:none;
+}
+button[aria-busy=true]{position:relative}
+@media(prefers-reduced-motion:no-preference){
+  :where(button,a,summary,[role=button]),.tabbar a,.preferences summary,.ibtn,.btn,.play{
+    transition:scale .21s cubic-bezier(.2,.85,.25,1),transform .2s ease,background-color .19s,color .16s,opacity .18s,box-shadow .2s;
+  }
+  :is(button:not(:disabled),.tabbar a,summary,[role=button]):active:not(.ibtn,.btn,.play){
+    scale:.97;transition-duration:75ms;
+  }
+  .tabbar a svg{transition:transform .26s cubic-bezier(.18,.89,.24,1.35)}
+  .tabbar a[aria-current=page] svg{transform:translateY(-1px) scale(1.08)}
+  dialog[open]:not(#yearStory),.np.open{animation:sheetIn .24s cubic-bezier(.18,.84,.26,1)}
+  dialog[open]::backdrop{animation:shadeIn .22s ease-out}
+  .heart[aria-pressed=true]:focus svg{animation:heartTap .32s ease-out}
+  button[aria-busy=true]::after{animation:findTrack 1s ease-in-out infinite alternate}
+}
+@keyframes sheetIn{from{opacity:0;translate:0 16px}}
+@keyframes shadeIn{from{opacity:0}}
+@keyframes heartTap{45%{scale:1.24}}
+@keyframes findTrack{from{scale:.25 1;translate:-35% 0}to{scale:.25 1;translate:35% 0}}
