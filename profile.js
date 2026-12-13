@@ -120,7 +120,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=10';
+    script.src = 'app.js?v=12';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }
@@ -151,6 +151,31 @@ const profiles = (() => {
     }finally{form.querySelectorAll('button').forEach(b=>b.disabled=false)}
   };
   function init(){
+    let appearance;
+    try{appearance=localStorage.getItem('alun-appearance')}catch{}
+    document.documentElement.dataset.theme=appearance==='light'||(!appearance&&matchMedia('(prefers-color-scheme:light)').matches)?'light':'dark';
+    if(window.ALUN_GOOGLE_CLIENT_ID){
+      const googleButton=document.querySelector('#googleLogin');
+      const script=document.createElement('script');
+      script.src='https://accounts.google.com/gsi/client';
+      script.onload=()=>googleButton.hidden=false;
+      document.head.append(script);
+      googleButton.onclick=async()=>{
+        googleButton.disabled=true;
+        try{
+          const identity=await alunCloud.login();
+          const prefix='alun-google:'+identity.id+':';
+          localStorage.removeItem('alun-guest');
+          start({...identity,google:true,store:{
+            get(field,fallback){
+              try{return JSON.parse(localStorage.getItem(prefix+field))??fallback}catch{return fallback}
+            },
+            set(field,value){try{localStorage.setItem(prefix+field,JSON.stringify(value))}catch{storageError()}}
+          }});
+        }catch(error){notice.textContent=error.message}
+        finally{googleButton.disabled=false}
+      };
+    }
     const guest=localStorage.getItem('alun-guest');
     if(guest){start(guestProfile(guest));return}
     const previous=localStorage.getItem('alun-last');

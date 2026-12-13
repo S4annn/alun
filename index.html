@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alun</title>
+<meta name="theme-color" content="#191824">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon192.png">
 <meta name="description" content="Dengarkan musik YouTube di Alun. Jelajahi lagu populer, simpan playlist, dan ikuti lirik.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -23,6 +26,7 @@
       <label hidden>Kata sandi<input name="password" type="password" minlength="8" maxlength="128" class="field" placeholder="Minimal 8 karakter" required></label>
       <p id="loginError" role="alert"></p>
       <button id="enter" class="btn acc" type="submit">Mulai mendengarkan</button>
+      <button type="button" id="googleLogin" class="btn" hidden>Masuk dengan Google</button>
       <div class="account-options">
         <button type="button" data-mode="login">Masuk</button>
         <button type="button" data-mode="register">Buat akun lokal</button>
@@ -49,7 +53,7 @@
       <ul class="pl-list" id="sidePl"></ul>
     </div>
     <div class="side-foot">
-      <button class="sbtn" id="themeBtn"><svg aria-hidden="true"><use href="#i-moon"/></svg><span>Tema gelap</span></button>
+      <button class="sbtn" id="themeBtn" role="switch" aria-checked="false"><svg aria-hidden="true"><use href="#i-moon"/></svg><span>Mode terang</span><i class="switch" aria-hidden="true"></i></button>
       <button class="sbtn" id="keysBtn"><svg aria-hidden="true"><use href="#i-key"/></svg><span>Pintasan keyboard</span></button>
     </div>
   </aside>
@@ -65,7 +69,7 @@
         <input id="qInput" type="search" placeholder="Cari lagu atau artis" autocomplete="off">
       <kbd>/</kbd></form>
       <button class="ibtn" id="quickQueue" aria-label="Buka antrean"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
-      <button class="ibtn" id="themeBtnM" aria-label="Ganti tema"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button class="ibtn" id="themeBtnM" role="switch" aria-checked="false" aria-label="Mode terang"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
       <button class="ibtn" id="quickSound" aria-label="Atur suara"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
       <a class="ibtn settings-link" href="#pengaturan" aria-label="Pengaturan"><svg aria-hidden="true"><use href="#i-settings"/></svg></a>
     </header>
@@ -81,6 +85,7 @@
       <button role="tab" id="tabL" aria-selected="false" aria-controls="paneL">Lirik</button>
     </div>
     <div class="pane" id="paneQ" role="tabpanel" aria-labelledby="tabQ"></div>
+    <button id="shareLine" class="btn" hidden>Bagikan lirik</button>
     <div class="pane lyr-mini" id="paneL" role="tabpanel" aria-labelledby="tabL" hidden></div>
   </aside>
 
@@ -126,10 +131,20 @@
 </div>
 
 <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+<dialog id="story" class="dlg" aria-labelledby="storyTitle">
+  <div class="dlg-h"><h2 id="storyTitle">Bagikan lirik</h2><button class="ibtn" data-close aria-label="Tutup">×</button></div>
+  <canvas width="540" height="960" id="storyCanvas"></canvas>
+  <select class="field" aria-label="Pilih baris" id="lineChoice"></select>
+  <div class="story-actions"><button class="btn" id="poster">Gambar</button><button class="btn acc" id="recordStory">Video 6 detik</button></div>
+  <p class="small" id="storyStatus" role="status"></p>
+</dialog>
 <dialog id="dlgSound" class="dlg wide" aria-labelledby="dsT">
   <div class="dlg-h"><h2 id="dsT">Pengaturan pemutaran</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
   <section class="snd">
+    <h3>Transisi lagu</h3>
+    <label class="fade-control">Crossfade <output id="fadeValue"></output><input id="crossfade" type="range" min="0" max="12" step="1" value="0"></label>
+    <label class="mix-toggle"><input type="checkbox" id="autoMix"> AutoMix sesuai durasi lagu</label>
     <h3>Equalizer</h3>
     <p class="hint" id="eqNote">Atur karakter suara.</p>
     <div id="eqPresets" class="presets"></div>
@@ -228,7 +243,8 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 2h6l1 2h4v2.4H4V4h4zM5.5 8h13l-1 13a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15.6 3.4 5 5L9 20H4v-5zM4 21.5h16V24H4z"/></symbol>
 </svg>
-<script src="config.js" defer></script>
-<script src="profile.js?v=10" defer></script>
+<script src="config.js?v=12" defer></script>
+<script src="cloud.js?v=12" defer></script>
+<script src="profile.js?v=12" defer></script>
 </body>
 </html>

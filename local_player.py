@@ -13,7 +13,7 @@ class Alun(handler, SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(Path(__file__).parent), **kwargs)
 
     def do_GET(self):
-        if self.headers.get('Host') != '127.0.0.1:8313':
+        if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}':
             return self.send_error(400)
         url = urlsplit(self.path)
         if url.path == '/api/stream':
@@ -32,7 +32,8 @@ class Alun(handler, SimpleHTTPRequestHandler):
                 self.wfile.write(data)
             return
         if url.path not in ('/', '/index.html', '/style.css', '/app.js', '/config.js',
-                             '/profile.js', '/catalog.json') and not re.fullmatch(
+                             '/profile.js', '/catalog.json', '/cloud.js', '/manifest.webmanifest',
+                             '/icon192.png', '/icon512.png', '/sw.js') and not re.fullmatch(
                                  r'/art/[\w-]+\.jpg', url.path):
             return self.send_error(404)
         if self.command == 'HEAD':
@@ -43,6 +44,8 @@ class Alun(handler, SimpleHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    with ThreadingHTTPServer(('127.0.0.1', 8313), Alun) as server:
-        print('Alun: http://127.0.0.1:8313/  (Ctrl+C to stop)', flush=True)
+    import sys
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8313
+    with ThreadingHTTPServer(('127.0.0.1', port), Alun) as server:
+        print(f'Alun: http://127.0.0.1:{port}/  (Ctrl+C to stop)', flush=True)
         server.serve_forever()
