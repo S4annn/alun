@@ -120,7 +120,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=7';
+    script.src = 'app.js?v=8';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }
