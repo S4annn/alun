@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -125,14 +125,13 @@
     </nav>
 </div>
 
-<input type="file" id="musicFiles" accept="audio/*" multiple hidden>
 <input type="file" id="restoreFile" accept=".json,application/json" hidden>
 <dialog id="dlgSound" class="dlg wide" aria-labelledby="dsT">
   <div class="dlg-h"><h2 id="dsT">Pengaturan pemutaran</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
   <section class="snd">
     <h3>Equalizer</h3>
-    <p class="hint" id="eqNote">Untuk file musik lokal.</p>
+    <p class="hint" id="eqNote">Atur karakter suara.</p>
     <div id="eqPresets" class="presets"></div>
     <div class="eq-wrap"><div class="eq" id="eqBands"></div></div>
   </section>
@@ -230,6 +229,6 @@
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15.6 3.4 5 5L9 20H4v-5zM4 21.5h16V24H4z"/></symbol>
 </svg>
 <script src="config.js" defer></script>
-<script src="profile.js?v=9" defer></script>
+<script src="profile.js?v=10" defer></script>
 </body>
 </html>

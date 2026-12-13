@@ -33,7 +33,7 @@ class Alun(handler, SimpleHTTPRequestHandler):
             return
         if url.path not in ('/', '/index.html', '/style.css', '/app.js', '/config.js',
                              '/profile.js', '/catalog.json') and not re.fullmatch(
-                                 r'/(art/[\w-]+\.jpg|audio/[\w-]+\.mp3)', url.path):
+                                 r'/art/[\w-]+\.jpg', url.path):
             return self.send_error(404)
         if self.command == 'HEAD':
             return SimpleHTTPRequestHandler.do_HEAD(self)
