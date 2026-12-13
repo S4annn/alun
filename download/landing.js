@@ -1,4 +1,124 @@
 const $=selector=>document.querySelector(selector);
+const translations={
+  "Alun — Unduh pemutar musik untuk Android": "Alun — Download the Android music player",
+  "Lewati navigasi": "Skip navigation",
+  "Fitur": "Features",
+  "Cara pasang": "Install",
+  "Tentang": "About",
+  "Buka web": "Open web",
+  "Musikmu,": "Your music,",
+  "ritmemu.": "your rhythm.",
+  "Susun mix, ikuti lirik, dan dengarkan lagu bareng teman tanpa perlu akun.": "Build a mix, follow the lyrics, and listen with friends. No account required.",
+  "Unduh APK": "Download APK",
+  "11,5 MB": "11.5 MB",
+  "Versi uji": "Test build",
+  "Lihat Beranda": "Show home",
+  "01   /   DEMO INTERAKTIF": "01  /  INTERACTIVE DEMO",
+  "Bagian favorit?": "Favorite part?",
+  "Putar lagi.": "Play it again.",
+  "Geser titik A dan B untuk memilih potongan musik. Tekan putar dan dengarkan bagian itu berulang.": "Move A and B to select a passage. Press play to hear it on repeat.",
+  "Ulang A–B": "Loop A–B",
+  "Atur ulang": "Reset",
+  "02   /   FITUR ALUN": "02  /  FEATURES",
+  "Di balik": "Behind the",
+  "layar.": "screen.",
+  "Mix durasi": "Timed mix",
+  "Waktu perjalananmu 15 menit? Pilih sumber dan durasinya. Alun menyusun lagu utuh yang paling mendekati target. Simpan hasilnya sebagai playlist.": "Taking a 15-minute ride? Pick a source and duration. Alun finds whole songs that fit your time. Save the mix as a playlist.",
+  "Beranda pilihanmu": "Your home screen",
+  "Pilih bagian yang tampil paling atas, telusuri Spotify Top 50 dari enam wilayah, dan simpan album atau playlist favorit di Koleksi.": "Choose what comes first, browse Spotify Top 50 across six regions, and save albums or playlists to your library.",
+  "Lirik yang mengikuti lagu": "Synced lyrics",
+  "Buka mode Fokus Lirik untuk memperbesar teks. Kalau waktunya kurang pas, atur kapan baris lirik muncul untuk setiap lagu yang mendukungnya.": "Open Lyrics Focus for larger text. Adjust the timing for each track with synced lyrics.",
+  "Pengulangan A–B": "A–B loop",
+  "Tandai bagian yang ingin kamu latih dari menu lagu. Di Android, musik bisa mengulang bagian itu saat Alun berjalan di latar belakang.": "Mark the section you want to practice in the track menu. On Android, the loop keeps playing in the background.",
+  "Dengar berdua": "Listen together",
+  "Tukar kode dengan teman tepercaya. Coba jaringan berbeda jika koneksi langsung tersedia, atau gunakan Wi-Fi yang sama. Biarkan Alun terbuka di kedua perangkat dan pastikan keduanya terhubung ke internet.": "Exchange codes with a trusted friend. Try different networks if a direct connection is possible, or use the same Wi-Fi. Keep Alun open and both devices online.",
+  "Pasang": "Install",
+  "Bagaimana cara memasangnya?": "How do I install it?",
+  "Unduh dan buka Alun-1.1.1.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.": "Download and open Alun-1.1.1.apk. If prompted, allow installs from your browser. Choose Install or Update. You can turn that permission off afterwards.",
+  "Bagaimana dengan playlist lama?": "What happens to my playlists?",
+  "Perbarui langsung tanpa menghapus Alun. Untuk cadangan, buka Pengaturan, lalu pilih Ekspor playlist dan favorit. Data tamu disimpan di perangkat.": "Update without uninstalling Alun. For a backup, open Settings and export your playlists and favorites. Guest data stays on your device.",
+  "Dari mana musiknya?": "Where does the music come from?",
+  "Spotify menyediakan peringkat dan informasi katalog. Pemutar Android mencocokkan lagu dengan sumber audio yang tersedia. Versi lagu dapat berbeda. Alun adalah aplikasi independen dan memerlukan koneksi internet.": "Spotify provides charts and catalog information. The Android player matches tracks to available sources, so versions may differ. Alun is independent and needs an internet connection.",
+  "Detail file dan verifikasi": "File details and verification",
+  "Alun 1.1.1 · APK debug · id.alun.player · 11.491.446 byte": "Alun 1.1.1 · Debug APK · id.alun.player · 11,491,446 bytes",
+  "Salin SHA-256": "Copy SHA-256",
+  "Satu lagu": "One more",
+  "lagi?": "song?",
+  "Alun adalah pemutar musik independen untuk Android dan web. Mulai dengan nama panggilan, tanpa perlu daftar.": "Alun is an independent music player for Android and the web. Start with a nickname. No sign-up required.",
+  "Pemutar web": "Web player",
+  "Dokumentasi": "Documentation",
+  "Laporkan bug": "Report a bug",
+  "Privasi": "Privacy",
+  "Ketentuan penggunaan": "Terms of use",
+  "Alun tidak berafiliasi dengan YouTube, Google, atau Spotify. Hak atas rekaman, sampul album, dan lirik tetap pada pemiliknya masing-masing.": "Alun is not affiliated with YouTube, Google, or Spotify. Recordings, album artwork, and lyrics belong to their respective rights holders.",
+  "Dirancang dan dikembangkan oleh": "Designed and developed by",
+  "Ke atas ↑": "Back to top ↑",
+  "Di perangkatmu": "On your device",
+  "Nama panggilan, playlist, favorit, dan riwayat tamu tersimpan di aplikasi atau profil browser. Matikan Simpan riwayat di Pengaturan untuk menghentikan pencatatan baru. Ekspor koleksi sebelum menghapus data aplikasi atau situs.": "Your nickname, playlists, favorites, and guest history live in the app or browser profile. Turn off Save history in Settings to stop new entries. Export your library before clearing app or site data.",
+  "Saat terhubung ke internet": "When online",
+  "Pencarian dan pemutaran dapat mengirim kata kunci, judul, artis, atau ID lagu ke server Alun dan penyedia seperti Spotify, YouTube, dan LRCLIB. Penyedia hosting dan layanan eksternal seperti Google Fonts dapat menerima alamat IP serta informasi browser saat memuat halaman.": "Search and playback may send queries, titles, artists, or track IDs to Alun servers and providers such as Spotify, YouTube, and LRCLIB. Hosting providers and external services such as Google Fonts may receive your IP address and browser information when loading this page.",
+  "Fitur pilihan": "Optional features",
+  "Dengar berdua memakai Google STUN untuk mencari koneksi langsung. Kode sesi dapat memuat alamat IP. Bagikan kode sesi hanya kepada teman tepercaya. Jika sinkronisasi Google Drive tersedia dan kamu mengaktifkannya, playlist dan favorit disimpan di folder aplikasi Drive.": "Listen together uses Google STUN to find a direct connection. Session codes can contain your IP address. Share them only with a trusted friend. When available and enabled, Google Drive sync stores playlists and favorites in the app folder on Drive.",
+  "Musik dan hak cipta": "Music and copyright",
+  "Gunakan Alun untuk konten yang boleh kamu akses dan ikuti ketentuan masing-masing penyedia. Mengunduh aplikasi tidak memberi hak untuk menyalin atau menyebarkan rekaman, gambar, atau lirik.": "Only use Alun for content you may access. Follow each provider’s terms. Downloading the app does not grant rights to copy or distribute recordings, artwork, or lyrics.",
+  "Ketersediaan lagu": "Track availability",
+  "Spotify menyediakan data katalog dan peringkat. Audio dapat berasal dari sumber lain sehingga versi lagu bisa berbeda. Integrasi Android dengan YouTube bersifat tidak resmi dan dapat berhenti berfungsi.": "Spotify supplies catalog data and rankings. Audio may come from other sources, so track versions can differ. The Android integration with YouTube is unofficial and may stop working.",
+  "APK ini ditandatangani dengan kunci debug. Periksa berkas melalui Detail file dan verifikasi di bagian Cara pasang. Cadangkan koleksi sebelum mengganti perangkat atau memasang ulang aplikasi.": "This APK uses a debug signing key. Check the file under File details and verification in the Install section. Back up your library before switching devices or reinstalling.",
+  "Pratinjau Alun": "Alun preview",
+  "Tampilkan Beranda di depan": "Bring home screen forward",
+  "Beranda Alun dengan tangga lagu Spotify Indonesia": "Alun home with Spotify Indonesia charts",
+  "Tampilkan pemutar di depan": "Bring player forward",
+  "Pemutar Alun menampilkan lagu Backburner": "Alun playing Backburner",
+  "Gulir ke demo": "Scroll to demo",
+  "Putar demo": "Play demo",
+  "Jeda demo": "Pause demo",
+  "Awal bagian": "Start of loop",
+  "Akhir bagian": "End of loop",
+  "Mix durasi 15 menit": "15-minute mix",
+  "Alun, kembali ke atas": "Alun, back to top",
+  "Tutup": "Close",
+  "Lihat pemutar": "Show player",
+  "Lagu penuh": "Full track",
+  "Demo belum bisa diputar. Coba lagi.": "Could not play the demo. Try again.",
+  "SHA-256 tersalin": "SHA-256 copied",
+  "Pilih Salin di perangkatmu": "Choose Copy on your device"
+};
+const originals=new Map(Object.entries(translations).map(([key,value])=>[value,key]));
+let english=true;
+try{english=localStorage.getItem('alun-site-language')!=='id'}catch{}
+function tr(text){
+  const key=text.trim();
+  const value=english?translations[key]:originals.get(key);
+  return value?text.replace(key,value):text;
+}
+function renderLanguage(){
+  document.documentElement.lang=english?'en':'id';
+  document.title=tr(document.title);
+  const toggle=$('#locale');
+  toggle.textContent=english?'ID':'EN';
+  toggle.lang=english?'id':'en';
+  toggle.setAttribute('aria-label',english?'Ganti ke Bahasa Indonesia':'Switch to English');
+  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  while(walk.nextNode()){
+    const node=walk.currentNode;
+    if(node.parentElement.closest('script,svg,code,#locale'))continue;
+    node.data=tr(node.data);
+  }
+  for(const el of document.querySelectorAll('[aria-label],img[alt]')){
+    const attr=el.hasAttribute('aria-label')?'aria-label':'alt';
+    el.setAttribute(attr,tr(el.getAttribute(attr)));
+  }
+}
+$('#locale').onclick=()=>{
+  english=!english;
+  try{
+    localStorage.setItem('alun-site-language',english?'en':'id');
+    localStorage.setItem('alun-language',english?'en':'id');
+  }catch{}
+  renderLanguage();
+  update();
+};
+renderLanguage();
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 function menu(open){
   $('#menu').setAttribute('aria-expanded',open);
@@ -18,7 +138,7 @@ function swap(){
       phone.classList.toggle('back',!front);
       phone.setAttribute('aria-pressed',front);
     }
-    $('#swap span').textContent=$('.front').dataset.screen==='player'?'Lihat Beranda':'Lihat pemutar';
+    $('#swap span').textContent=tr($('.front').dataset.screen==='player'?'Lihat Beranda':'Lihat pemutar');
     stage.classList.remove('turning');
   },motion.matches?0:330);
 }
@@ -103,7 +223,7 @@ function progress(){
 }
 function update(){
   wave.style.setProperty('--a',a.value*5+'%');wave.style.setProperty('--b',b.value*5+'%');
-  $('#range').textContent=loop?a.value+' – '+b.value+' detik':'Lagu penuh';
+  $('#range').textContent=loop?a.value+' – '+b.value+(english?' seconds':' detik'):tr('Lagu penuh');
   for(const [i,bar] of bars.entries())bar.classList.toggle('active',!loop||(i/data.length*20>=+a.value&&i/data.length*20<+b.value));
   if(song.readyState&&loop&&(song.currentTime<+a.value||song.currentTime>=+b.value))song.currentTime=+a.value;
   $('#repeat').setAttribute('aria-pressed',loop);
@@ -151,7 +271,7 @@ $('#listen').onclick=async()=>{
 song.addEventListener('loadedmetadata',update);
 function playback(){
   $('#listen use').setAttribute('href',song.paused?'#play':'#pause');
-  $('#listen').setAttribute('aria-label',song.paused?'Putar demo':'Jeda demo');
+  $('#listen').setAttribute('aria-label',tr(song.paused?'Putar demo':'Jeda demo'));
   cancelAnimationFrame(tick);progress();
 }
 song.addEventListener('play',playback);song.addEventListener('pause',playback);
@@ -164,9 +284,9 @@ for(const link of document.querySelectorAll('[data-panel]')){
 $('#salin').onclick=async function(){
   try{
     await navigator.clipboard.writeText($('#checksum').textContent);
-    this.textContent='SHA-256 tersalin';
+    this.textContent=tr('SHA-256 tersalin');
   }catch{
     window.getSelection().selectAllChildren($('#checksum'));
-    this.textContent='Pilih Salin di perangkatmu';
+    this.textContent=tr('Pilih Salin di perangkatmu');
   }
 };

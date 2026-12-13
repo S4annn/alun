@@ -907,14 +907,14 @@ function leaveParty(reason){
 }
 $('#leaveParty').onclick=()=>leaveParty('Sesi berakhir.');
 function prepareParty(host){
-  if(!window.RTCPeerConnection)return peerStatus('Perangkat ini belum mendukung sesi Wi-Fi.');
-  const pc=new RTCPeerConnection({iceServers:[]});
+  if(!window.RTCPeerConnection)return peerStatus('Perangkat ini belum mendukung sesi bersama.');
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   const session=party={pc,host};
   session.timeout=setTimeout(()=>{if(session===party&&!session.connected)leaveParty('Kode kedaluwarsa. Buat sesi baru.')},300000);
   $('#offerActions').hidden=true;$('#leaveParty').hidden=false;
   pc.onconnectionstatechange=()=>{
     if(session!==party)return;
-    if(['failed','closed'].includes(pc.connectionState))leaveParty('Koneksi terputus. Pastikan kedua perangkat berada di Wi-Fi yang sama.');
+    if(['failed','closed'].includes(pc.connectionState))leaveParty('Koneksi langsung gagal. Coba jaringan lain atau gunakan Wi-Fi yang sama.');
   };
   if(host)bindChannel(session,pc.createDataChannel('alun'));
   else pc.ondatachannel=e=>bindChannel(session,e.channel);
@@ -962,7 +962,7 @@ async function invite(session,offer){
   const pc=session.pc;
   await pc.setLocalDescription(offer?await pc.createOffer():await pc.createAnswer());
   if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
-    const timer=setTimeout(resolve,4000);
+    const timer=setTimeout(resolve,7000);
     pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(timer);resolve()}};
   });
   if(session!==party||session.channel?.readyState==='open')return;
@@ -974,7 +974,7 @@ async function invite(session,offer){
 }
 $('#makeOffer').onclick=async()=>{
   try{const session=prepareParty(true);if(session){peerStatus('Menyiapkan kode…');await invite(session,true)}}
-  catch{leaveParty('Kode tidak tersedia. Periksa jaringan Wi-Fi.')}
+  catch{leaveParty('Kode tidak tersedia. Periksa koneksi internet.')}
 };
 $('#joinOffer').onclick=()=>{
   try{if(!prepareParty(false))return}catch{return leaveParty('Koneksi tidak tersedia.')}
@@ -1179,7 +1179,7 @@ function settingsView(){
     <input class="field" id="findSetting" type="search" placeholder="Cari pengaturan" aria-label="Cari pengaturan">
     <section><h2>Profil</h2>
       <p class="account-name">${esc(profile.name)} · Tamu</p>
-      <button data-act="together">${icon('radio')} Dengar berdua <small>Wi-Fi</small></button>
+      <button data-act="together">${icon('radio')} Dengar berdua <small>Beta</small></button>
       <button data-act="logout">${icon('back')} Ganti nama panggilan</button>
     </section>
     <section><h2>Pengalaman mendengarkan</h2>

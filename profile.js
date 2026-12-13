@@ -10,6 +10,32 @@ if(window.Capacitor?.getPlatform?.()==='android'||location.protocol==='file:'){
 }
 const languageUI=(()=>{
   const en={
+    'Lagu galau':'Heartbreak songs',
+    'Dengar berdua · Beta':'Listen together · Beta',
+    'Kelola sesi dengar berdua':'Manage listening session',
+    'Coba dari jaringan berbeda atau Wi-Fi yang sama. Biarkan Alun terbuka. Setiap perangkat memutar audionya sendiri.':'Try different networks or the same Wi-Fi. Keep Alun open. Each device loads its own audio.',
+    'Tukar kode hanya dengan teman tepercaya. Kode bisa memuat alamat IP. Alun memakai Google STUN untuk mencari koneksi langsung.':'Only share codes with a trusted friend. Codes may contain your IP address. Alun uses Google STUN to find a direct connection.',
+    'Sesi berakhir.':'Session ended.',
+    'Perangkat ini belum mendukung sesi bersama.':'This device does not support shared listening.',
+    'Kode kedaluwarsa. Buat sesi baru.':'Code expired. Start a new session.',
+    'Koneksi langsung gagal. Coba jaringan lain atau gunakan Wi-Fi yang sama.':'Direct connection failed. Try another network or use the same Wi-Fi.',
+    'Teman meninggalkan sesi.':'Your friend left the session.',
+    'Terhubung · Putar lagu untuk memimpin sesi.':'Connected · Play a song to lead the session.',
+    'Terhubung · Mengikuti pemutaran teman. Akhiri sesi untuk kembali mandiri.':'Connected · Following your friend. End the session to listen on your own.',
+    'Ketuk Putar untuk memulai.':'Tap Play to start.',
+    'Kirim kode ini ke teman, lalu tempel kode balasannya.':'Send this code to your friend, then paste their reply code.',
+    'Kirim kode balasan ini ke pembuat sesi. Lagu dan posisi putar akan mengikuti teman.':'Send this reply code to the host to follow their playback.',
+    'Menyiapkan kode…':'Preparing code…',
+    'Kode tidak tersedia. Periksa koneksi internet.':'Could not create a code. Check your connection.',
+    'Koneksi tidak tersedia.':'Connection unavailable.',
+    'Buat balasan':'Create reply',
+    'Tempel undangan untuk mengikuti lagu, jeda, dan posisi putar teman. Antrean saat ini akan diganti.':'Paste the invite to follow playback. This will replace your current queue.',
+    'Menghubungkan kedua perangkat…':'Connecting devices…',
+    'Kode tidak cocok. Periksa kembali undangan dan balasannya.':'Code mismatch. Check the invitation and reply.',
+    'Salin teks yang dipilih.':'Copy the selected text.',
+    'Kode untuk teman':'Code to share','Kode dari teman':'Code from friend','Salin kode':'Copy code','Hubungkan':'Connect',
+    'Unduh aplikasi Android ↗':'Download Android app ↗',
+    'Isi nama panggilan dulu.':'Enter a nickname first.',
     'Kamu masuk sebagai tamu. Koleksimu tersimpan di perangkat ini.':'You are listening as a guest. Your library stays on this device.',
     'Ganti nama panggilan':'Change nickname','Equalizer dan kecepatan':'Equalizer and speed','45 menit':'45 minutes','5 menit':'5 minutes',
     'Pilih kapan musik dijeda.':'Choose when playback pauses.',
@@ -94,6 +120,7 @@ const languageUI=(()=>{
     'Antrean dikosongkan':'Queue cleared','Diputar berikutnya':'Playing next','Ke beranda':'Go home','Nama tidak boleh kosong.':'Name cannot be empty.'
   };
   const rules=[
+    [/^Cari (Indie Indonesia|Pop Indonesia|Lagu galau|K-pop|Jazz|Lofi|R&B|Dangdut)$/,(_,genre)=>'Search '+(en[genre]||genre)],
     [/^Artis teratas · (.+) · (\d+) lagu$/,(_,artist,n)=>'Top artist · '+artist+' · '+n+(n==='1'?' track':' tracks')],
     [/^Radio dimulai · (\d+) lagu$/,'Radio started · $1 tracks'],
     [/^(.+?)[\s\u00a0]+·[\s\u00a0]+(\d+) lagu pilihan$/,'$1 · $2 featured songs'],
@@ -222,7 +249,7 @@ menit|min|minit|min|分|분`;
     return output===text?value:value.replace(text,()=>output);
   }
 
-  let locale='id';
+  let locale='en';
   try{const saved=localStorage.getItem('alun-language');if(languages.includes(saved))locale=saved}catch{}
   const attributes=['aria-label','title','placeholder'];
   const originals=new WeakMap();
@@ -308,7 +335,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=27';
+    script.src = 'app.js?v=28';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }

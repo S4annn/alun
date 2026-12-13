@@ -1,6 +1,6 @@
 # Alun untuk Android
 
-[Unduh APK 1.1.0](https://alun-jdku.vercel.app/download/Alun-1.1.0.apk) · [Panduan pemasangan](https://alun-jdku.vercel.app/download/#pasang) · [Kembali ke Alun](../README.md)
+[Unduh APK 1.1.1](https://alun-jdku.vercel.app/download/Alun-1.1.1.apk) · [Panduan pemasangan](https://alun-jdku.vercel.app/download/#pasang) · [Kembali ke Alun](../README.md)
 
 Saat build, tugas Gradle `syncAlun` menyalin antarmuka web dari direktori utama ke aset aplikasi. Edit berkas sumber di direktori utama, lalu buat ulang APK untuk melihat perubahan. Capacitor 7 menghubungkan antarmuka ke layanan pemutar Media3.
 

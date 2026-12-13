@@ -150,8 +150,8 @@
 <dialog class="dlg" id="songSheet" aria-labelledby="sheetTitle"></dialog>
 <dialog id="together" class="dlg" aria-labelledby="togetherTitle">
   <div class="dlg-h"><h2 id="togetherTitle">Dengar berdua · Beta</h2><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
-  <p class="small">Dua perangkat di Wi-Fi yang sama. Biarkan Alun terbuka. Setiap perangkat memutar audionya sendiri.</p>
-  <p id="peerStatus" role="status">Tukar kode hanya dengan teman tepercaya. Kode berisi informasi koneksi jaringan.</p>
+  <p class="small">Coba dari jaringan berbeda atau Wi-Fi yang sama. Biarkan Alun terbuka. Setiap perangkat memutar audionya sendiri.</p>
+  <p id="peerStatus" role="status">Tukar kode hanya dengan teman tepercaya. Kode bisa memuat alamat IP. Alun memakai Google STUN untuk mencari koneksi langsung.</p>
   <div id="offerActions"><button class="btn acc" id="makeOffer">Buat sesi</button><button class="btn" id="joinOffer">Gabung</button></div>
   <div id="localInvite" hidden><label for="localCode">Kode untuk teman</label><textarea id="localCode" readonly rows="2" class="field"></textarea><button id="copyCode" class="chip">Salin kode</button></div>
   <div id="remoteInvite" hidden><label for="remoteCode">Kode dari teman</label><textarea id="remoteCode" rows="2" maxlength="16384" class="field"></textarea><button class="btn acc" id="acceptCode">Hubungkan</button></div>
@@ -277,6 +277,6 @@
 </svg>
 <script src="config.js?v=12" defer></script>
 <script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=27" defer></script>
+<script src="profile.js?v=28" defer></script>
 </body>
 </html>
