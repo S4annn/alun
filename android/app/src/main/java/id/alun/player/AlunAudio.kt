@@ -16,8 +16,34 @@ import com.getcapacitor.annotation.CapacitorPlugin
 @CapacitorPlugin(name="AlunAudio")
 class AlunAudio : Plugin() {
     @PluginMethod
+    fun openAccount(call:PluginCall){
+        try{
+            val uri=android.net.Uri.parse(requireNotNull(call.getString("url")))
+            require(uri.scheme=="https" && uri.host?.endsWith(".supabase.co")==true && uri.userInfo==null)
+            activity.startActivity(Intent(Intent.ACTION_VIEW,uri))
+            call.resolve()
+        }catch(e:Exception){call.reject("Account provider unavailable")}
+    }
+    @PluginMethod
+    fun accountCode(call:PluginCall){
+        bridge.executeOnMainThread {
+            val uri=activity.intent.data
+            val result=JSObject()
+            if(uri?.scheme=="id.alun.player" && uri.host=="login" && uri.path=="/complete"){
+                result.put("code",uri.getQueryParameter("code")?.take(1024))
+                activity.intent.data=null
+            }
+            call.resolve(result)
+        }
+    }
+    @PluginMethod
     fun downloads(call:PluginCall) {
-        OfflineMusic.update(context,call)
+        OfflineMusic.update(context,call){ id,percent ->
+            notifyListeners("downloadProgress",JSObject().apply {
+                put("id",id)
+                put("percent",percent)
+            })
+        }
     }
 
     @PluginMethod
@@ -46,7 +72,7 @@ class AlunAudio : Plugin() {
     @PluginMethod
     fun changeIcon(call:PluginCall){
         val chosen=call.getString("name")
-        val styles=listOf("Default","Mono","Pearl","Ruby")
+        val styles=listOf("Default","Mono","Pearl","Ruby","Dusk","Lagoon","Lilac","Solar","Ink","Forest","Ice","Coral")
         if(chosen !in styles){call.reject("Invalid icon");return}
         try{
             val pm=context.packageManager
@@ -130,6 +156,22 @@ class AlunAudio : Plugin() {
             } catch (e: Exception) {
                 call.reject("Cannot save backup", e)
             }
+        }
+    }
+
+    @PluginMethod
+    fun outputPanel(call: PluginCall) {
+        activity.runOnUiThread {
+            try {
+                if(call.getBoolean("open",false)==true){
+                    val action=if(android.os.Build.VERSION.SDK_INT>=29) android.provider.Settings.Panel.ACTION_VOLUME
+                        else android.provider.Settings.ACTION_SOUND_SETTINGS
+                    activity.startActivity(android.content.Intent(action))
+                }
+                val router=context.getSystemService(android.media.MediaRouter::class.java)
+                val route=router.getSelectedRoute(android.media.MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
+                call.resolve(JSObject().apply { put("name",route.name.toString()) })
+            } catch(e:Exception){call.reject("Audio panel unavailable",e)}
         }
     }
 

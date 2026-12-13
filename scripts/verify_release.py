@@ -23,8 +23,21 @@ def verify():
     assert f"{apk.stat().st_size:,}" in text("download/landing.js")
     with zipfile.ZipFile(apk) as package:
         assert package.testzip() is None
-        for name in ("index.html", "app.js", "profile.js", "cloud.js", "config.js", "catalog.json"):
+        for name in ("index.html", "app.js", "profile.js", "cloud.js", "auth-client.js", "config.js", "catalog.json"):
             assert package.read("assets/public/" + name).decode().splitlines() == text(name).splitlines(), name
+        # Match the WebView compatibility transform in android/app/build.gradle.
+        css = text("style.css").replace("dvh", "vh").replace("mask-image:", "-webkit-mask-image:")
+        light, dark = [], []
+
+        def color(match):
+            token = f"--alun-color-{len(light)}"
+            light.append(token + ":" + match[1])
+            dark.append(token + ":" + match[2])
+            return f"var({token})"
+
+        css = re.sub(r"light-dark\((#[a-fA-F0-9]+),(#[a-fA-F0-9]+|var\(--acc\))\)", color, css)
+        css += "\n:root{" + ";".join(dark) + "}\n:root[data-theme=light]{" + ";".join(light) + "}\n"
+        assert package.read("assets/public/style.css").decode().splitlines() == css.splitlines()
     songs = json.loads(text("app.js").split("const originals=", 1)[1].split(";", 1)[0])
     android = text("android/app/src/main/java/id/alun/player/OfflineMusic.kt")
     assert len(set(t["vid"] for t in songs)) == len(songs)

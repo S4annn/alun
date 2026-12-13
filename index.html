@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -126,7 +126,7 @@
       <button class="ibtn" id="bTimer" aria-pressed="false" aria-haspopup="dialog" aria-controls="dlgTimer" aria-label="Timer tidur" title="Timer tidur"><svg aria-hidden="true"><use href="#i-timer"/></svg></button>
       <button class="ibtn" id="bQueue" aria-label="Antrean" aria-pressed="false"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
       <button class="ibtn" id="partyShortcut" data-act="together" aria-label="Listen together"><svg aria-hidden="true"><use href="#i-radio"/></svg></button><button class="ibtn" id="bEq" aria-label="Equalizer dan kecepatan"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
-      <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"><output id="mediaLevel" for="vol" hidden></output></div>
+      <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"><button id="mediaLevel" aria-label="Audio output" hidden></button></div>
     </div>
   </footer>
 
@@ -148,8 +148,15 @@
   <p class="small" id="storyStatus" role="status"></p>
 </dialog>
 <dialog class="dlg" id="songSheet" aria-labelledby="sheetTitle"></dialog>
+<dialog class="dlg" id="audioPanel" aria-labelledby="audioTitle">
+  <div class="dlg-h"><h2 id="audioTitle">Audio output</h2><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
+  <button id="outputSystem"><svg><use href="#i-vol"/></svg><span><b id="outputName">Android</b><small id="outputHint"></small></span>›</button>
+  <input type="range" id="outputSlider" aria-label="Volume">
+  <button id="outputEq"><svg><use href="#i-eq"/></svg>Equalizer <span></span>›</button>
+</dialog>
 <dialog id="together" class="dlg" aria-labelledby="togetherTitle">
   <div class="dlg-h"><h2 id="togetherTitle">Dengar berdua · Beta</h2><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
+  <div class="duet" aria-hidden="true"><svg><use href="#i-radio"/></svg></div>
   <p class="small">Coba dari jaringan berbeda atau Wi-Fi yang sama. Biarkan Alun terbuka. Setiap perangkat memutar audionya sendiri.</p>
   <p id="peerStatus" role="status">Tukar kode hanya dengan teman tepercaya. Kode bisa memuat alamat IP. Alun memakai Google STUN untuk mencari koneksi langsung.</p>
   <div id="offerActions"><button class="btn acc" id="makeOffer">Buat sesi</button><button class="btn" id="joinOffer">Gabung</button></div>
@@ -276,8 +283,8 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 2h6l1 2h4v2.4H4V4h4zM5.5 8h13l-1 13a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15.6 3.4 5 5L9 20H4v-5zM4 21.5h16V24H4z"/></symbol>
 </svg>
-<script src="config.js?v=14" defer></script>
+<script src="config.js?v=15" defer></script>
 <script src="cloud.js?v=14" defer></script>
-<script src="profile.js?v=31" defer></script>
+<script src="profile.js?v=32" defer></script>
 </body>
 </html>

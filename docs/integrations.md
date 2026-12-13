@@ -28,3 +28,16 @@ npm start
 ## ListenBrainz
 
 Di Pengaturan, sambungkan token pribadi untuk satu sesi. Pengiriman memakai [submit-listens](https://listenbrainz.readthedocs.io/en/latest/users/api/core.html) setelah 30 detik pemutaran yang tercatat. Mematikan riwayat juga menghentikan pengiriman. Jangan memasukkan token ke repositori. Riwayat yang dikirim dapat terlihat publik di ListenBrainz.
+
+## Account & integrations
+
+Untuk login opsional, buat proyek Supabase Auth dan aktifkan Google, Discord serta Spotify. Daftarkan URL callback dari dasbor Supabase di setiap penyedia. Aktifkan manual identity linking untuk menghubungkan akun tambahan.
+
+Tambahkan kedua alamat ini ke daftar redirect Supabase.
+
+- `https://alun-music.vercel.app/app?account=1`
+- `id.alun.player://login/complete`
+
+Isi `ALUN_AUTH_ORIGIN` dengan https://PROJECT.supabase.co dan `ALUN_AUTH_PUBLIC_KEY` dengan publishable key di config.js. Simpan rahasia penyedia di dasbor Supabase. Deploy ulang web dan buat ulang APK setelah mengubah konfigurasi.
+
+Alun memakai PKCE dan menyimpan sesi di sessionStorage. Masuk dengan satu penyedia lalu hubungkan identitas lain di sesi yang sama. Login tidak memberikan akses otomatis ke Drive, daftar lagu pribadi atau Discord Rich Presence. Akses data web diatur terpisah. Pengguna tamu tetap bisa mendengarkan bersama melalui pertukaran kode manual.

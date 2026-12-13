@@ -6,6 +6,10 @@ import androidx.core.view.WindowInsetsCompat
 import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
+    override fun onNewIntent(intent:android.content.Intent){
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
     override fun onCreate(state: Bundle?) {
         registerPlugin(AlunAudio::class.java)
         super.onCreate(state)

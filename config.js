@@ -3,3 +3,5 @@
 window.ALUN_GOOGLE_CLIENT_ID = "";
 window.ALUN_ROOMS_URL = "";
 window.ALUN_SPOTIFY_CLIENT_ID = "";
+window.ALUN_AUTH_ORIGIN = "";
+window.ALUN_AUTH_PUBLIC_KEY = "";

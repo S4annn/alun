@@ -10,7 +10,7 @@ import java.util.concurrent.Executors
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-// Only the audio files distributed with Alun are eligible for offline storage.
+// Recordings are kept in app-private storage, separate from the evictable player cache.
 internal object OfflineMusic {
     private data class Song(val file:String, val size:Long, val digest:String)
     private val songs = mapOf(
@@ -30,26 +30,98 @@ internal object OfflineMusic {
 
     private fun file(context:Context,song:Song) = File(context.noBackupFilesDir,song.file)
 
+    private val valid = Regex("[A-Za-z0-9_-]{11}")
+    private fun catalogFile(c:Context,id:String)=File(c.noBackupFilesDir,"track-$id.audio")
+    private fun library(c:Context)=c.getSharedPreferences("offline-v1",Context.MODE_PRIVATE)
+    private fun saveTrack(c:Context,id:String,call:PluginCall,progress:(String,Int)->Unit){
+        val target=catalogFile(c,id)
+        val temp=File(target.path+".part")
+        val metadata=org.json.JSONObject()
+            .put("title",call.getString("title").orEmpty().take(220))
+            .put("artist",call.getString("artist").orEmpty().take(180))
+            .put("duration",call.getDouble("duration") ?: 0.0)
+        try {
+            for(attempt in 0..1){
+                val url=AudioSource.resolve(id)
+                val request=Request.Builder().url(url).build()
+                val done=http.newCall(request).execute().use { response ->
+                    if(response.code==403 && attempt==0){
+                        AudioSource.invalidate(id)
+                        return@use false
+                    }
+                    check(response.code==200 && response.request.url.isHttps)
+                    val body=requireNotNull(response.body)
+                    check(body.contentType()?.type=="audio" || body.contentType()?.subtype=="octet-stream")
+                    val size=body.contentLength()
+                    check(size in 1024L..150_000_000L && android.os.StatFs(c.noBackupFilesDir.path).availableBytes > size+5_000_000)
+                    temp.outputStream().use { out ->
+                        body.byteStream().use { input ->
+                            val buffer=ByteArray(32768)
+                            var received=0L
+                            var last=-1
+                            while(true){
+                                val count=input.read(buffer)
+                                if(count<0) break
+                                received+=count
+                                check(received<=size)
+                                out.write(buffer,0,count)
+                                val percent=(received*100/size).toInt().coerceAtMost(99)
+                                if(last!=percent){
+                                    last=percent
+                                    progress(id,percent)
+                                }
+                            }
+                        }
+                    }
+                    check(temp.length()==size)
+                    metadata.put("size",size)
+                    true
+                }
+                if(done)break
+            }
+            val extractor=android.media.MediaExtractor()
+            try {
+                extractor.setDataSource(temp.path)
+                check((0 until extractor.trackCount).any {
+                    extractor.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/")==true
+                })
+            } finally { extractor.release() }
+            check(temp.renameTo(target))
+            if(!library(c).edit().putString(id,metadata.toString()).commit()){
+                target.delete()
+                error("Metadata unavailable")
+            }
+        } finally {temp.delete()}
+    }
+
     fun local(context:Context,id:String):File? {
-        val song = songs[id] ?: return null
+        if(!valid.matches(id))return null
+        val song = songs[id] ?: run {
+            val meta=library(context).getString(id,null) ?: return null
+            return catalogFile(context,id).takeIf {it.isFile && it.length()==org.json.JSONObject(meta).optLong("size")}
+        }
         return file(context,song).takeIf { it.isFile && it.length()==song.size }
     }
 
-    fun update(context:Context,call:PluginCall) {
+    fun update(context:Context,call:PluginCall,progress:(String,Int)->Unit) {
         worker.execute {
             try {
                 val action = call.getString("action")
                 if (action != "list") {
-                    val song = requireNotNull(songs[call.getString("id")])
-                    val target = file(context,song)
+                    val id=requireNotNull(call.getString("id"))
+                    require(valid.matches(id))
+                    val song=songs[id]
+                    val target=if(song==null)catalogFile(context,id) else file(context,song)
                     if (action == "remove") {
                         check(!target.exists() || target.delete())
+                        if(song==null)library(context).edit().remove(id).apply()
                     } else {
                         require(action == "save")
                         if(PlaybackOptions.enabled(context,"wifiOnly") && !PlaybackOptions.wifi(context)){
                             call.reject("Wi-Fi required")
                             return@execute
                         }
+                        if(song==null)saveTrack(context,id,call,progress) else {
                         val request = Request.Builder().url("https://alun-music.vercel.app/audio/${song.file}").build()
                         val temp = File(target.path + ".part")
                         try {
@@ -64,11 +136,17 @@ internal object OfflineMusic {
                             }
                             check(temp.renameTo(target))
                         } finally { temp.delete() }
+                        }
                     }
                 }
                 val ids = JSArray()
                 songs.keys.filter { local(context,it)!=null }.forEach { ids.put(it) }
-                call.resolve(JSObject().put("ids",ids))
+                val tracks=JSArray()
+                for((id,raw) in library(context).all)if(local(context,id)!=null){
+                    ids.put(id)
+                    tracks.put(org.json.JSONObject(raw.toString()).put("vid",id))
+                }
+                call.resolve(JSObject().put("ids",ids).put("tracks",tracks))
             } catch (error:Exception) {
                 call.reject("Offline storage unavailable",error)
             }

@@ -7,6 +7,12 @@
  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
  <application android:label="Alun" android:theme="@style/Theme.AppCompat.DayNight.NoActionBar" android:icon="@mipmap/alun" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_rules" android:allowBackup="false" android:usesCleartextTraffic="false">
   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode|smallestScreenSize|density">
+   <intent-filter>
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="id.alun.player" android:host="login" android:path="/complete"/>
+   </intent-filter>
   </activity>
   <activity-alias android:name=".LauncherDefault" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:icon="@mipmap/alun">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -18,6 +24,30 @@
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity-alias>
   <activity-alias android:name=".LauncherRuby" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_ruby">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".LauncherDusk" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_dusk">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".LauncherLagoon" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_lagoon">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".LauncherLilac" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_lilac">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".LauncherSolar" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_solar">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".LauncherInk" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_ink">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".LauncherForest" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_forest">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".LauncherIce" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_ice">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".LauncherCoral" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/alun_coral">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity-alias>
   <service android:name=".PlaybackService" android:foregroundServiceType="mediaPlayback" android:exported="false">
