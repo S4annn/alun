@@ -1,6 +1,9 @@
 // Indonesian is the source language. Keep the original labels for instant switching.
 const languageUI=(()=>{
   const en={
+    'Cuplikan':'Preview','Cuplikan Spotify':'Spotify preview','Buka':'Open','Memuat Spotify…':'Loading Spotify…',
+    'Cuplikan tidak tersedia.':'Preview unavailable.','Hasil Spotify kosong.':'No results on Spotify.',
+    'Spotify belum bisa dihubungi.':'Unable to reach Spotify.',
     'Hapus statistik tahun ini?':'Clear this year’s statistics?','Radio dimulai':'Radio started',
     'Playlist diurutkan A–Z':'Playlist sorted A–Z','Riwayat dikosongkan':'History cleared','Nama playlist diganti':'Playlist renamed',
     'Antrean sudah berubah':'Queue has changed','Berhenti saat lagu ini selesai.':'Stops at the end of this track.',
@@ -275,7 +278,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=15';
+    script.src = 'app.js?v=16';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }

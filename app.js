@@ -371,7 +371,112 @@ function ingestYtLink(vid){
       thumbnails:{medium:{url:`https://i.ytimg.com/vi/${vid}/mqdefault.jpg`}}}
   });
 }
+// Public Spotify discovery, kept separate from full-track queues.
+const spKinds={track:'Lagu',album:'Album',artist:'Artis',playlist:'Playlist',show:'Podcast',episode:'Episode'};
+const spCache=new Map();
+let spTimer,spController,spTab='track',spQuery='',sampleVersion=0;
+const sample=$('#sampleAudio'),sampleBox=$('#sampleBox');
+const spLink=(kind,id)=>`https://open.spotify.com/${kind}/${id}`;
+const spRoute=(kind,id)=>`#spotify-${kind}-${id}`;
+async function spFetch(kind,q,signal){
+  const params=new URLSearchParams({kind,q,lang:document.documentElement.lang});
+  const response=await fetch('/api/spotify?'+params,{signal});
+  if(!response.ok)throw Error('Spotify');
+  return response.json();
+}
+function spShelf(kind,q){
+  const key=JSON.stringify([kind,q,document.documentElement.lang]);
+  if(key!==spQuery){
+    spQuery=key;spTab='track';
+    clearTimeout(spTimer);spController?.abort();spController=null;
+  }
+  const entry=spCache.get(key);
+  if(!entry||entry.until<Date.now()){
+    clearTimeout(spTimer);
+    if(!spController)spTimer=setTimeout(async()=>{
+      const controller=spController=new AbortController();
+      let data;
+      try{data=await spFetch(kind,q,controller.signal)}
+      catch{data={error:true}}
+      if(controller.signal.aborted)return;
+      spController=null;
+      if(spCache.size>=24)spCache.delete(spCache.keys().next().value);
+      spCache.set(key,{...data,until:Date.now()+180000});
+      if(key===spQuery&&$('#spResults'))rerender();
+    },kind==='search'?550:0);
+    return '<section class="sec" id="spResults"><h2>Spotify</h2><p role="status">Memuat Spotify…</p></section>';
+  }
+  const title=entry.title||'Spotify';
+  const header=`<section class="sec" id="spResults"><div class="sec-h"><h2>${esc(title)}</h2>
+    ${kind==='search'?'':`<a href="${esc(spLink(kind,q))}" target="_blank" rel="noopener">Spotify ↗</a>`}</div>`;
+  if(entry.error)return header+'<p>Spotify belum bisa dihubungi.</p><button class="chip" data-sp-retry>Coba lagi</button></section>';
+  const tabs=Object.keys(spKinds).filter(k=>entry.items.some(i=>i.kind===k));
+  if(!tabs.length)return header+'<p>Hasil Spotify kosong.</p></section>';
+  if(!tabs.includes(spTab))spTab=tabs[0];
+  const chips=tabs.length>1?`<div class="moods">${tabs.map(k=>`<button class="chip" aria-pressed="${k===spTab}" data-sp-tab="${k}">${spKinds[k]}</button>`).join('')}</div>`:'';
+  return header+chips+entry.items.filter(i=>i.kind===spTab).map(i=>{
+    const media=['track','episode'].includes(i.kind);
+    const url=spLink(i.kind,i.id);
+    return `<div class="sp-row">
+      <img loading="lazy" width="46" height="46" alt="" src="${esc(https(i.image)||'/icon192.png')}">
+      <a href="${esc(media?url:spRoute(i.kind,i.id))}" ${media?'target="_blank" rel="noopener"':''}><b>${esc(i.name)}</b>
+      <small>${esc(i.artist||spKinds[i.kind])}${i.seconds?' · '+fmt(i.seconds):''}</small></a>
+      ${media?`<button class="chip" data-sample="${esc(i.id)}" data-kind="${i.kind}" data-name="${esc(i.name)}">Cuplikan</button>`:`<a class="chip" href="${esc(spRoute(i.kind,i.id))}">Buka</a>`}
+    </div>`;
+  }).join('')+'</section>';
+}
+function closeSample(){
+  sampleVersion++;sample.pause();sample.removeAttribute('src');sample.load();sampleBox.hidden=true;
+}
+$('#sampleClose').onclick=closeSample;
+onDeck('play',()=>{if(!sampleBox.hidden)closeSample()});
+sample.onplay=()=>audio.pause();
+function sampleFailed(){
+  sample.hidden=true;
+  $('#sampleLabel').textContent='Cuplikan tidak tersedia.';
+}
+sample.onerror=()=>{if(sample.getAttribute('src'))sampleFailed()};
+async function previewSpotify(kind,id,name,match){
+  closeSample();hideFailure();
+  const version=sampleVersion;
+  sampleBox.hidden=false;sample.hidden=true;
+  $('#sampleLabel').textContent='Memuat Spotify…';
+  const link=$('#sampleLink');
+  link.href=match?'https://open.spotify.com/search/'+encodeURIComponent(name):spLink(kind,id);
+  try{
+    if(match){
+      const result=await spFetch('search',name.slice(0,100));
+      if(version!==sampleVersion)return;
+      const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+      const hit=result.items.find(i=>i.kind==='track'&&norm(i.name)===norm(match.title)&&
+        i.artist.split(', ').some(a=>norm(a)===norm(AR[match.artist].name)));
+      if(!hit)throw Error();
+      id=hit.id;link.href=spLink(kind,id);
+    }
+    const {items:[item]}=await spFetch(kind,id);
+    if(version!==sampleVersion)return;
+    const url=new URL(item.preview);
+    if(url.protocol!=='https:'||!url.hostname.endsWith('.scdn.co'))throw Error();
+    $('#sampleLabel').textContent=item.name;
+    sample.hidden=false;sample.src=url.href;sample.volume=audio.volume;sample.muted=audio.muted;
+    try{await sample.play()}catch(e){if(e.name!=='NotAllowedError')throw e}
+  }catch{if(version===sampleVersion)sampleFailed()}
+}
+$('#spFallback').onclick=()=>{
+  const track=cur();
+  if(track)previewSpotify('track','',track.title+' '+AR[track.artist].name,track);
+};
+view.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-sp-retry')){spCache.delete(spQuery);rerender()}
+  if(b.dataset.spTab){spTab=b.dataset.spTab;rerender()}
+  if(b.dataset.sample)previewSpotify(b.dataset.kind,b.dataset.sample,b.dataset.name);
+});
+
+
 function vSearch(){
+  const spotify=S.query.trim().match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|playlist|album|artist|show|episode)\/([a-zA-Z0-9]{22})(?:[?#/]|$)/);
+  if(spotify)return spShelf(spotify[1],spotify[2]);
   const linkId=youtubeLinkId(S.query);
   if(linkId){
     const id=ingestYtLink(linkId);
@@ -379,13 +484,17 @@ function vSearch(){
       <section class="sec">${rows([id],{key:'yt-link',head:true})}</section>`;
   }
   const query=S.query.trim().toLowerCase();
-  if(!query)return `<div class="sec-h"><h2>Cari berdasarkan artis</h2></div>
+  if(!query)return `<section class="sec"><div class="sec-h"><h2>Spotify</h2></div>
+    <div class="moods"><a class="chip" href="#spotify-playlist-37i9dQZEVXbObFQZ3JLcXt">Top 50 Indonesia</a>
+    <a class="chip" href="#spotify-playlist-37i9dQZEVXbMDoHDwVN2tF">Top 50 Global</a>
+    <a class="chip" href="#spotify-playlist-37i9dQZF1DXcBWIGoYBM5M">Today's Top Hits</a></div></section>
+    <div class="sec-h"><h2>Cari berdasarkan artis</h2></div>
     <div class="moods">${C.artists.map(a=>`<button class="chip" data-act="q" data-q="${esc(a.name)}">${esc(a.name)}</button>`).join('')}</div>${albumShelf(C.albums)}`;
   const albums=C.albums.filter(a=>[a.title,AR[a.artist].name].some(x=>x.toLowerCase().includes(query)));
   const tracks=C.tracks.filter(t=>t.title.toLowerCase().includes(query)).map(t=>t.id);
   const search=ytSearch(S.query);
   const local=tracks.filter(id=>!search?.ids.includes(id));
-  return `${albumShelf(albums)}${local.length?rows(local,{key:'matches'}):''}${ytSearchBlock(search)}`;
+  return `${query.length>=2&&query.length<=100?spShelf('search',S.query.trim()):''}${albumShelf(albums)}${local.length?rows(local,{key:'matches'}):''}${ytSearchBlock(search)}`;
 }
 function lyricsHTML(t,big){
   if(!t)return `<p class="lyr-note">Putar lagu untuk melihat liriknya di sini.</p>`;
@@ -619,6 +728,9 @@ function route(){
   else if(h.startsWith('mix-')){html=mixView(h.slice(4));nav='jelajah'}
   else if(h==='populer')html=ytHome()||'<p>Tangga lagu belum tersedia.</p>';
   else if(h==='cari')html=vSearch();
+  else if(/^spotify-(album|playlist|show|artist)-[a-zA-Z0-9]{22}$/.test(h)){
+    nav='cari';const [,kind,id]=h.split('-');html=spShelf(kind,id);
+  }
   else if(h==='replay')html=replayView();
   else if(h==='riwayat')html=historyView();
   else if(h==='koleksi')html=vCollection();
@@ -630,6 +742,9 @@ function route(){
 
   else{html=vHome();nav='beranda'}
   $('#pageName').textContent=({replay:'Alun Replay',jelajah:'Jelajah',radio:'Radio',pengaturan:'Pengaturan',beranda:'Beranda',populer:'Tangga lagu',cari:'Cari',riwayat:'Riwayat',koleksi:'Koleksi',putar:'Sedang diputar'})[nav]||'Alun';
+  if(!html.includes('id="spResults"')){
+    clearTimeout(spTimer);spController?.abort();spController=null;spQuery='';
+  }
   view.innerHTML=html;
   if(h.startsWith('album-'))$('#pageName').textContent='Album';
   if(h.startsWith('artis-'))$('#pageName').textContent='Artis';
@@ -1204,6 +1319,8 @@ onDeck('error',async()=>{
   $('#openMusic').href='https://music.youtube.com/watch?v='+encodeURIComponent(track.vid);
   $('#openMusic').hidden=!navigator.onLine;
   $('#skipAudio').hidden=S.queue.length<2;
+  closeSample();
+  $('#spFallback').hidden=!navigator.onLine;
   $('#playError').hidden=false;
 });
 if('mediaSession' in navigator){const ms=navigator.mediaSession;

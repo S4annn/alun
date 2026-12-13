@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -213,9 +213,13 @@
   </dl>
 </dialog>
 
+<aside id="sampleBox" hidden>
+  <div><strong id="sampleLabel" role="status"></strong><a id="sampleLink" target="_blank" rel="noopener">Spotify ↗</a><button id="sampleClose" aria-label="Tutup">×</button></div>
+  <audio id="sampleAudio" aria-label="Cuplikan Spotify" controls preload="none"></audio>
+</aside>
 <aside id="playError" hidden aria-label="Pemutaran bermasalah">
   <span id="failureMessage" role="status"></span>
-  <div><button id="retryAudio">Coba lagi</button><a id="openMusic">YouTube Music ↗</a><button id="skipAudio">Lewati</button></div>
+  <div><button id="retryAudio">Coba lagi</button><button id="spFallback">Cuplikan Spotify</button><a id="openMusic">YouTube Music ↗</a><button id="skipAudio">Lewati</button></div>
   <button id="dismissError" aria-label="Tutup">×</button>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -260,6 +264,6 @@
 </svg>
 <script src="config.js?v=12" defer></script>
 <script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=15" defer></script>
+<script src="profile.js?v=16" defer></script>
 </body>
 </html>

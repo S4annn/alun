@@ -16,6 +16,9 @@ class Alun(handler, SimpleHTTPRequestHandler):
         if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}':
             return self.send_error(400)
         url = urlsplit(self.path)
+        if url.path == '/api/spotify':
+            from api.spotify import handler as spotify
+            return spotify.do_GET(self)
         if url.path == '/api/stream':
             return handler.do_GET(self)
         if url.path == '/api/youtube':
