@@ -3,44 +3,73 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alun — Unduh pemutar musik untuk Android</title>
 <meta name="description" content="Temukan lagu dari Spotify Top 50, buat mix sesuai waktu, dan ikuti lirik di Alun. Unduh APK Android atau buka Alun di web.">
-<meta name="theme-color" content="#100d10"><link rel="icon" href="/icon192.png">
+<meta name="theme-color" content="#09080b"><link rel="icon" href="/icon192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap">
 <link rel="stylesheet" href="landing.css">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
 <symbol id="waves" viewBox="0 0 36 30"><path d="M2 12v6M10 6v18M18 2v26M26 8v14M34 12v6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></symbol>
-<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.6a1.5 1.5 0 0 1 2.3-1.3l12 7.4a1.5 1.5 0 0 1 0 2.6l-12 7.4A1.5 1.5 0 0 1 6 19.4Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M7 5v14M17 5v14"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 19 19 5M6 5h13v13"/></symbol>
+</defs></svg>
+<a class="skip" href="#main">Lewati navigasi</a>
 <header><a class="brand" href="./"><svg><use href="#waves"/></svg>alun</a>
-<nav><a href="#fitur">Fitur</a><a href="#pasang">Cara pasang</a><a href="https://github.com/S4annn/alun">GitHub ↗</a></nav>
-<a class="web" href="/#beranda">Buka web ↗</a></header>
-<main>
+<nav id="nav"><a href="#demo">Demo</a><a href="#fitur">Fitur</a><a href="#pasang">Cara pasang</a><a href="https://github.com/S4annn/alun">GitHub <svg><use href="#arrow"/></svg></a></nav>
+<a class="web" href="/#beranda">Buka web <svg><use href="#arrow"/></svg></a><button id="menu" aria-controls="nav" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M2 8h20M2 16h20"/></svg></button></header>
+<main id="main">
 <section class="hero">
+<canvas aria-hidden="true" id="ribbon"></canvas>
 <div class="copy">
-<div class="eyebrow"><i></i> ALUN UNTUK ANDROID</div>
-<h1>Musikmu,<br><em>sesukamu.</em></h1>
-<p>Bikin mix sesuai waktu perjalananmu, ulang bagian favorit, atau dengarkan lagu berdua lewat Wi-Fi.</p>
-<a class="cta" download href="/download/Alun-1.1.0.apk"><svg><use href="#down"/></svg>Unduh APK <span>v1.1.0</span></a>
-<small>Android 8.0+ &nbsp; · &nbsp; 11,5 MB &nbsp; · &nbsp; Versi uji</small>
+<a class="version" href="#pasang"><i></i>Alun 1.1.0 <span>untuk Android</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+<h1>Musikmu,<br><em>ritmemu.</em></h1>
+<p>Susun mix, ikuti lirik, dan dengarkan lagu bareng teman tanpa perlu akun.</p>
+<div class="actions">
+<a class="cta" download href="/download/Alun-1.1.0.apk"><svg><use href="#down"/></svg>Unduh APK</a>
+<a class="try" href="#demo"><svg><use href="#play"/></svg>Coba demo</a>
 </div>
-<div class="art">
-<div class="vinyl" aria-hidden="true"><div><svg><use href="#waves"/></svg></div></div>
-<div class="phone"><img id="screen" src="player.png" width="600" height="1280" alt="Pemutar layar penuh Alun menampilkan Backburner dari NIKI" fetchpriority="high"></div>
-<div class="switcher" aria-label="Pilih pratinjau"><button aria-pressed="true" data-screen="player">Pemutar</button><button aria-pressed="false" data-screen="home">Beranda</button></div>
-</div></section>
+<small>Android 8.0+ <i></i> 11,5 MB <i></i> Versi uji</small>
+</div>
+<div class="art" aria-label="Pratinjau Alun">
+<div class="stage">
+<button class="phone back" data-screen="home" aria-label="Tampilkan Beranda di depan" aria-pressed="false"><img src="home.png" alt="Beranda Alun dengan tangga lagu Spotify Indonesia" width="600" height="1280"></button>
+<button class="phone front" data-screen="player" aria-label="Tampilkan pemutar di depan" aria-pressed="true"><img src="player.png" alt="Pemutar Alun menampilkan lagu Backburner" width="600" height="1280" fetchpriority="high"></button>
+</div>
+<button class="swap" id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg><span>Lihat Beranda</span></button>
+</div>
+<a class="scroll" href="#demo" aria-label="Gulir ke demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
+</section>
+<section id="demo">
+<div class="desc"><div class="kicker">01 &nbsp; / &nbsp; DEMO INTERAKTIF</div>
+<h2>Bagian favorit?<br><em>Putar lagi.</em></h2><p>Geser titik A dan B untuk memilih potongan musik. Tekan putar dan dengarkan bagian itu berulang.</p></div>
+<div class="deck">
+<div class="track"><img src="/art/senja.jpg" alt="" width="60" height="60"><div><h3>Selepas Senja</h3><p>Alun Original</p></div>
+<button id="listen" aria-label="Putar demo"><svg><use href="#play"/></svg></button></div>
+<audio id="song" data-src="senja.mp3" preload="none"></audio>
+<div class="wave" id="wave">
+<div id="bars" aria-hidden="true"></div><div id="section"></div><i id="needle"></i>
+<label class="point" id="start">A<input type="range" min="0" max="19" step=".1" value="2.5" aria-label="Awal bagian"></label>
+<label class="point" id="end">B<input type="range" min="1" max="20" step=".1" value="12.5" aria-label="Akhir bagian"></label>
+</div>
+<div class="read"><span>0:00</span><output id="range" aria-live="off"></output><span>0:20</span></div>
+<div class="buttons"><button id="repeat" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11V9a4 4 0 0 1 4-4h13l-3-3m3 3-3 3M21 13v2a4 4 0 0 1-4 4H4l3 3m-3-3 3-3"/></svg>Ulang A–B</button><button id="reset">Atur ulang</button></div>
+<p role="status" id="error"></p>
+</div>
+</section>
 <section id="fitur">
-<div class="eyebrow">DI DALAM ALUN</div><h2>Lebih dari tombol putar.</h2>
-<div class="pair">
-<article><div><h3>Mix durasi</h3><p>Punya 15 menit? Pilih sumber dan target waktu. Alun menyusun lagu utuh yang paling pas, lalu kamu bisa menyimpannya sebagai playlist.</p></div><div class="crop"><img loading="lazy" src="mix.png" width="600" height="1280" alt="Mix durasi selama 15 menit"></div></article>
-<article><div><h3>Putar ulang A–B</h3><p>Tandai awal dan akhir bagian lagu untuk mendengar solo gitar atau melatih pengucapan satu bait. Di Android, pengulangan tetap jalan saat layar terkunci.</p></div><div class="crop"><img loading="lazy" src="loop.png" width="600" height="1280" alt="Pilihan awal dan akhir bagian lagu"></div></article>
-</div>
-<div class="notes">
-<div><h3>Temukan lagu</h3><p>Jelajahi Spotify Top 50 di enam wilayah dan simpan album, artis, atau playlist ke Koleksi.</p></div>
-<div><h3>Fokus lirik</h3><p>Ikuti baris yang sedang dinyanyikan. Sesuaikan waktu lirik untuk tiap lagu yang mendukungnya.</p></div>
-<div><h3>Dengar berdua <sup>Beta</sup></h3><p>Tukar kode dengan teman tepercaya di Wi-Fi yang sama. Kedua perangkat perlu membuka Alun dan terhubung ke internet.</p></div>
-</div></section>
-<section id="pasang"><div><div class="eyebrow">ANDROID 8.0+</div><h2>Pasang Alun.</h2>
+<div class="kicker">02 &nbsp; / &nbsp; FITUR ALUN</div><h2>Di balik <em>layar.</em></h2>
+<div class="features">
+<div class="sample"><img src="mix.png" alt="Mix durasi 15 menit" width="600" height="1280" id="featureImage" loading="lazy"></div>
+<div class="choices">
+<details open name="feature" data-photo="mix"><summary>Mix durasi</summary><p>Waktu perjalananmu 15 menit? Pilih sumber dan durasinya. Alun menyusun lagu utuh yang paling mendekati target. Simpan hasilnya sebagai playlist.</p></details>
+<details name="feature" data-photo="home"><summary>Beranda pilihanmu</summary><p>Pilih bagian yang tampil paling atas, telusuri Spotify Top 50 dari enam wilayah, dan simpan album atau playlist favorit di Koleksi.</p></details>
+<details name="feature" data-photo="player"><summary>Lirik yang mengikuti lagu</summary><p>Buka mode Fokus Lirik untuk memperbesar teks. Kalau waktunya kurang pas, atur kapan baris lirik muncul untuk setiap lagu yang mendukungnya.</p></details>
+<details name="feature" data-photo="loop"><summary>Pengulangan A–B</summary><p>Tandai bagian yang ingin kamu latih dari menu lagu. Di Android, musik bisa mengulang bagian itu saat Alun berjalan di latar belakang.</p></details>
+<details name="feature" data-photo="duet"><summary>Dengar berdua <sup>Beta</sup></summary><p>Tukar kode dengan teman tepercaya di jaringan Wi-Fi yang sama. Biarkan Alun terbuka di kedua perangkat dan pastikan keduanya terhubung ke internet.</p></details>
+</div></div></section>
+<section id="pasang"><div><div class="kicker">03 &nbsp; / &nbsp; ANDROID 8.0+</div><h2>Pasang <em>Alun.</em></h2>
 <a class="cta" download href="/download/Alun-1.1.0.apk"><svg><use href="#down"/></svg>Unduh APK <span>v1.1.0</span></a></div>
 <div class="faq">
 <details open><summary>Bagaimana cara memasangnya?</summary><p>Unduh dan buka Alun-1.1.0.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.</p></details>
@@ -50,13 +79,4 @@
 </div></section>
 </main>
 <footer><a class="brand" href="./"><svg><use href="#waves"/></svg>alun</a><small>Developed by Sandy</small><a href="https://github.com/S4annn/alun">GitHub ↗</a></footer>
-<script>
-for(const button of document.querySelectorAll('[data-screen]')){
-  button.onclick=()=>{
-    const screen=document.querySelector('#screen');
-    screen.src=button.dataset.screen+'.png';
-    screen.alt=button.dataset.screen==='home'?'Beranda Alun dengan Spotify Top 50':'Pemutar Alun dengan lagu Backburner';
-    for(const b of document.querySelectorAll('[data-screen]'))b.setAttribute('aria-pressed',b===button);
-  };
-}
-</script></body></html>
+<script src="landing.js"></script></body></html>
