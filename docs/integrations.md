@@ -1,0 +1,30 @@
+# Integrasi opsional
+
+Alun tetap bisa dipakai sebagai tamu. Nilai di `config.js` bersifat publik dan ikut dikemas ke APK. Jangan menaruh client secret, kunci privat, cookie atau token pengguna di sana. Muat ulang web atau bangun ulang APK sesudah mengganti konfigurasi.
+
+## Ruang dua orang
+
+Gunakan layanan Node yang mendukung koneksi WebSocket panjang. Folder `rooms/` terpisah dari deployment Vercel. Jalankan dari folder tersebut dengan Node 22 atau lebih baru.
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm start
+```
+
+- `PORT` default 8787. `ORIGINS` adalah daftar origin dipisah koma tanpa spasi, misalnya `https://alun-music.vercel.app,https://localhost`. Periksa origin WebView dari build yang digunakan sebelum menambahkannya.
+- Jalankan satu instans dengan TLS melalui proxy yang meneruskan Upgrade. Batasi laju koneksi dan jumlah koneksi per alamat di proxy. Matikan pencatatan isi pesan. Isi `window.ALUN_ROOMS_URL` dengan URL wss layanan.
+- Di Dengar berdua, host memilih Online dan membagikan kode lewat saluran pribadi. Teman memilih Online untuk bergabung. Tidak perlu membuka akses mikrofon. Kedua pihak mengambil audio masing-masing. Pemutaran otomatis bisa perlu ketukan pertama di browser.
+- Kode acak 72 bit berfungsi sebagai kunci masuk. Sesi belum memverifikasi identitas orang. Batas tunggu 5 menit, sesi 4 jam, maksimal dua koneksi per ruang. Restart server menutup sesi. Server melihat IP dan metadata lagu termasuk posisi pemutaran. Jangan mengklaim enkripsi ujung ke ujung.
+- Tanpa server, opsi WebRTC manual tetap tersedia. Ketersediaan bergantung pada jaringan.
+
+## OAuth web
+
+1. Buat OAuth client web di Google Cloud, gunakan origin HTTPS situs dan aktifkan Drive API serta YouTube Data API v3. Isi `window.ALUN_GOOGLE_CLIENT_ID`. Daftarkan akun uji saat consent screen masih dibatasi.
+2. Pengguna memilih aksi di Pengaturan. Drive meminta profil dan `drive.appdata` untuk berkas privat aplikasi. Playlist YouTube meminta `youtube.readonly` secara terpisah. Otorisasi berlaku untuk layanan terkait. Profil tamu tetap tersimpan lokal. [Google Identity Services](https://developers.google.com/identity/oauth2/web/guides/use-token-model) dan [playlist YouTube](https://developers.google.com/youtube/v3/docs/playlists/list).
+3. Daftarkan redirect Spotify persis `https://alun-music.vercel.app/app`. Isi `window.ALUN_SPOTIFY_CLIENT_ID`. Alun memakai [Authorization Code dengan PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow), memeriksa state satu kali dan menyimpan verifier sementara di sessionStorage. Izin baca playlist privat, kolaboratif serta koleksi digunakan untuk impor. Ketersediaan item bergantung izin akun dan aplikasi.
+4. Uji pembatalan, penolakan, token kedaluwarsa, akun berbeda, playlist kosong dan pembatasan kuota sebelum membuka akses publik. Token akses hanya di memori halaman. Sebagian metadata hasil impor dapat masuk ke cadangan. OAuth tidak diaktifkan di WebView Android.
+
+## ListenBrainz
+
+Di Pengaturan, sambungkan token pribadi untuk satu sesi. Pengiriman memakai [submit-listens](https://listenbrainz.readthedocs.io/en/latest/users/api/core.html) setelah 30 detik pemutaran yang tercatat. Mematikan riwayat juga menghentikan pengiriman. Jangan memasukkan token ke repositori. Riwayat yang dikirim dapat terlihat publik di ListenBrainz.

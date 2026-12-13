@@ -3,10 +3,10 @@ package id.alun.player
 import android.media.audiofx.Equalizer
 import kotlin.math.ln
 
-/** Android devices expose different bands. Interpolate Alun's six gains in log frequency. */
+/** Android devices expose different bands. Interpolate Alun's seven gains in log frequency. */
 object SessionEqualizer {
-    private val hz = listOf(60,170,600,1800,5000,12000)
-    private var gains = List(6){0}
+    private val hz = listOf(60,170,600,1800,5000,12000,16000)
+    private var gains = List(7){0}
     private var effect: Equalizer? = null
     private var session = 0
     val status: String get() = when {

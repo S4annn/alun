@@ -17,6 +17,27 @@ class PlaybackService : MediaSessionService() {
     companion object {
         private val clock=android.os.Handler(android.os.Looper.getMainLooper())
         private var active:Player?=null
+        @Volatile var cache:androidx.media3.datasource.cache.SimpleCache?=null
+            private set
+        private var fading=false
+        private val fadeTick=object:Runnable{
+            override fun run(){
+                val p=active ?: return
+                val left=timerEnd-System.currentTimeMillis()
+                if(left<=0)return
+                if(left<=30000 && fadePrefs?.getBoolean("fade",false)==true){
+                    p.volume=(left/30000f).coerceIn(0f,1f)
+                    fading=true
+                }
+                clock.postDelayed(this,if(left>30000)left-30000 else 250)
+            }
+        }
+        private var fadePrefs:android.content.SharedPreferences?=null
+        private fun clearFade(){
+            clock.removeCallbacks(fadeTick)
+            if(fading)active?.volume=1f
+            fading=false
+        }
         private var sectionStart=0L
         private var sectionEnd=0L
         private val sectionTick=object:Runnable {
@@ -40,11 +61,14 @@ class PlaybackService : MediaSessionService() {
             private set
         private val stop=Runnable {
             active?.pause()
+            clearFade()
             timerEnd=0L
             timerMode="off"
         }
         fun timer(end:Long,mode:String) {
             clock.removeCallbacks(stop)
+            clearFade()
+            if(end>0)clock.post(fadeTick)
             timerEnd=end
             timerMode=mode
             if(end>0)clock.postDelayed(stop,(end-System.currentTimeMillis()).coerceAtLeast(0))
@@ -56,16 +80,39 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val streams = ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec ->
+        fadePrefs=getSharedPreferences("audio",MODE_PRIVATE)
+        val app=applicationContext
+        AudioSource.network={ PlaybackOptions.quality(app) }
+        val limit=getSharedPreferences("audio",MODE_PRIVATE).getInt("cacheMB",128)
+        val direct=DefaultDataSource.Factory(this)
+        val sourceFactory:DataSource.Factory=if(limit==0)direct else {
+            val disk=androidx.media3.datasource.cache.SimpleCache(
+                java.io.File(cacheDir,"stream-parts"),
+                androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor(limit*1024L*1024L),
+                androidx.media3.database.StandaloneDatabaseProvider(app))
+            cache=disk
+            androidx.media3.datasource.cache.CacheDataSource.Factory().setCache(disk)
+                .setUpstreamDataSourceFactory(direct)
+                .setFlags(androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        }
+        val streams = ResolvingDataSource.Factory(sourceFactory) { spec ->
             if (spec.uri.scheme != "alun") spec else {
                 val id = spec.uri.lastPathSegment ?: throw IOException("Missing track")
                 val source = try {
                     Uri.parse(AudioSource.resolve(id))
                 } catch (e: Exception) { throw IOException("No public audio available", e) }
-                spec.withUri(source)
+                // Never combine byte ranges from two different encodings.
+                val hash=java.security.MessageDigest.getInstance("SHA-256").digest(source.toString().toByteArray())
+                spec.withUri(source).buildUpon().setKey(id+"."+android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP)).build()
             }
         }
-        val player = ExoPlayer.Builder(this)
+        val renderers = object:androidx.media3.exoplayer.DefaultRenderersFactory(this){
+            override fun buildAudioSink(context:android.content.Context,enableFloatOutput:Boolean,enableAudioTrackPlaybackParams:Boolean) =
+                androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setAudioProcessors(arrayOf(StereoProcessor(context))).build()
+        }.setEnableAudioFloatOutput(PlaybackOptions.enabled(this,"floatOutput"))
+        val player = ExoPlayer.Builder(this,renderers)
             // Reduce initial startup latency, retain the normal buffer after a stall.
             .setLoadControl(DefaultLoadControl.Builder()
                 .setBufferDurationsMs(50_000,50_000,500,5_000).build())
@@ -86,6 +133,7 @@ class PlaybackService : MediaSessionService() {
             }
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 SessionEqualizer.attach(audioSessionId)
+                PlaybackOptions.effect(applicationContext,audioSessionId)
             }
             override fun onMediaItemTransition(item: MediaItem?,reason: Int) {
                 setSection()
@@ -106,15 +154,31 @@ class PlaybackService : MediaSessionService() {
         })
         SessionEqualizer.attach(player.audioSessionId)
         active=player
+        PlaybackOptions.player=player
+        PlaybackOptions.configure(this,com.getcapacitor.JSObject().apply{
+            for(key in listOf("skip","wifiOnly","fade","stopClose","spatial","usb","floatOutput","fast","hideBars"))put(key,PlaybackOptions.enabled(applicationContext,key))
+        })
         session=MediaSession.Builder(this,player).build()
     }
     override fun onGetSession(controllerInfo:MediaSession.ControllerInfo)=session
+    override fun onTaskRemoved(rootIntent:android.content.Intent?){
+        if(PlaybackOptions.enabled(this,"stopClose")){
+            session.player.pause()
+            stopSelf()
+        }else super.onTaskRemoved(rootIntent)
+    }
     override fun onDestroy() {
+        AudioSource.network={"best"}
+        PlaybackOptions.player=null
+        PlaybackOptions.effect(this,0)
+        fadePrefs=null
         timer(0,"off")
         setSection()
         active=null
         SessionEqualizer.attach(0)
         session.player.release()
+        cache?.release()
+        cache=null
         session.release()
         super.onDestroy()
     }

@@ -1,5 +1,5 @@
-const cacheName='alun-shell-29';
-const shell=['/app','/style.css?v=29','/app.js?v=29','/profile.js?v=29','/config.js?v=13','/cloud.js?v=12','/catalog.json?v=3','/manifest.webmanifest','/icon192.png','/icon512.png',...['senja','teras-sore','getar-lantai','kota-tanpa-tidur','gending-elektronik','level-satu'].map(name=>'/art/'+name+'.jpg')];
+const cacheName='alun-shell-30';
+const shell=['/app','/style.css?v=30','/app.js?v=30','/profile.js?v=30','/config.js?v=14','/cloud.js?v=14','/catalog.json?v=3','/manifest.webmanifest','/icon192.png','/icon512.png',...['senja','teras-sore','getar-lantai','kota-tanpa-tidur','gending-elektronik','level-satu'].map(name=>'/art/'+name+'.jpg')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('alun-shell-')&&key!==cacheName).map(key=>caches.delete(key))))));
 self.addEventListener('fetch',e=>{

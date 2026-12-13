@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -50,7 +50,7 @@
     </div>
     <div class="side-foot">
       <label class="sbtn language"><svg aria-hidden="true"><use href="#i-globe"/></svg><span>Bahasa</span>
-        <span class="language-code" aria-hidden="true">ID</span><select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="es">Español</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
+        <span class="language-code" aria-hidden="true">ID</span><select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="es">Español</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pl">Polski</option><option value="pt">Português</option><option value="hi">हिन्दी</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option><option value="he">עברית</option><option value="it">Italiano</option><option value="tr">Türkçe</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option></select>
       </label>
       <button class="sbtn" id="keysBtn"><svg aria-hidden="true"><use href="#i-key"/></svg><span>Pintasan keyboard</span></button>
     </div>
@@ -79,7 +79,7 @@
         <a href="#replay"><svg aria-hidden="true"><use href="#i-chart"/></svg>Alun Recap</a>
       </div>
     </header>
-  <button id="collapsePlayer" class="expanded-only" aria-label="Kecilkan pemutar"><span id="playingFrom"></span></button>
+  <button id="collapsePlayer" class="expanded-only" aria-label="Kecilkan pemutar"><span id="playingFrom"></span><small id="audioMeta"></small></button>
     <div id="view" class="view" aria-live="polite"></div>
   </main></div>
 
@@ -125,7 +125,7 @@
       <button class="ibtn" id="bLyr" aria-label="Tampilan lirik"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
       <button class="ibtn" id="bTimer" aria-pressed="false" aria-haspopup="dialog" aria-controls="dlgTimer" aria-label="Timer tidur" title="Timer tidur"><svg aria-hidden="true"><use href="#i-timer"/></svg></button>
       <button class="ibtn" id="bQueue" aria-label="Antrean" aria-pressed="false"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
-      <button class="ibtn" id="bEq" aria-label="Equalizer dan kecepatan"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
+      <button class="ibtn" id="partyShortcut" data-act="together" aria-label="Listen together"><svg aria-hidden="true"><use href="#i-radio"/></svg></button><button class="ibtn" id="bEq" aria-label="Equalizer dan kecepatan"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
       <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"><output id="mediaLevel" for="vol" hidden></output></div>
     </div>
   </footer>
@@ -276,8 +276,8 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 2h6l1 2h4v2.4H4V4h4zM5.5 8h13l-1 13a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15.6 3.4 5 5L9 20H4v-5zM4 21.5h16V24H4z"/></symbol>
 </svg>
-<script src="config.js?v=13" defer></script>
-<script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=29" defer></script>
+<script src="config.js?v=14" defer></script>
+<script src="cloud.js?v=14" defer></script>
+<script src="profile.js?v=30" defer></script>
 </body>
 </html>

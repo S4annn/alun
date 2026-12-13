@@ -15,8 +15,8 @@ const homeParts={hero:'Sorotan album',charts:'Spotify Top 50',custom:'Dibuat unt
 function applyDisplay(){
   const root=document.documentElement;
   reduce=systemMotion.matches||!!prefs.still;
-  for(const flag of ['solid','square','systemFont','quiet','squareVideo','remaining','large'])root.classList.toggle(flag,!!prefs[flag]);
-  root.classList.toggle('still',reduce);
+  for(const flag of ['solid','square','systemFont','quiet','squareVideo','remaining','large','hideVolume','hidePreview','hideSource','blurLyrics','motionArt','wideCover','stats','partyShortcut'])root.classList.toggle(flag,!!prefs[flag]);
+  root.classList.toggle('still',reduce);root.dataset.visual=prefs.visual||'default';
 }
 systemMotion.addEventListener('change',applyDisplay);
 applyDisplay();
@@ -214,7 +214,7 @@ class AndroidDeck extends EventTarget{
         this.duration=s.duration/1000;this.emit('loadedmetadata');
       }
       this.buffered={length:1,start:()=>0,end:()=>s.buffered/1000};
-      setLoading(s.loading);
+      setLoading(s.loading);if(prefs.stats&&s.format)$('#audioMeta').textContent=s.format;
       if(!s.loading&&this.paused===s.playing){
         this.paused=!s.playing;
         this.emit(s.playing?'play':'pause');
@@ -274,7 +274,7 @@ function playAudio(){
 /* ---------- state ---------- */
 const S={queue:[],base:[],qi:-1,ctxKey:'',shuffle:store.get('shuffle',false),repeat:store.get('repeat','off'),
   liked:new Set(store.get('liked',[])),playlists:store.get('playlists',[]),history:store.get('history',[]),
-  vol:store.get('vol',.8),muted:false,speed:store.get('speed',1),eq:store.get('eq',[0,0,0,0,0,0]),eqPreset:store.get('eqPreset','datar'),
+  vol:store.get('vol',.8),muted:false,speed:store.get('speed',1),eq:store.get('eq',[]).concat(Array(7).fill(0)).slice(0,7),eqPreset:store.get('eqPreset','datar'),
   sleepEnd:0,sleepAtEnd:false,sleepOpt:'off',mood:null,query:'',npTab:'q',resumeAt:0,theme:store.get('theme',null),plEdit:null,pendingAdd:null,loading:false};
 let C=null,TR={},AL={},AR={};
 const SPEEDS=[.75,1,1.25,1.5,2];
@@ -282,7 +282,7 @@ const SLEEPS=[{id:'off',l:'Mati'},{id:'5',l:'5 menit'},{id:'15',l:'15 menit'},{i
 let toastT;
 let lastLyr=-1;
 const cur=()=>TR[S.queue[S.qi]]||null;
-const save=()=>{store.set('liked',[...S.liked]);store.set('playlists',S.playlists);store.set('history',S.history);saveRemote();scheduleSync()};
+const save=()=>{store.set('liked',[...S.liked]);store.set('playlists',S.playlists);store.set('history',S.history);saveRemote()};
 
 document.addEventListener('error',e=>{
   const im=e.target;
@@ -481,21 +481,22 @@ const srcName=()=> 'YouTube';
 function parseLRC(s){const out=[];for(const line of String(s).split(/\r?\n/)){const ts=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];const text=line.replace(/\[[^\]]*\]/g,'').trim();
   for(const m of ts)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),text:text||'♪'})}return out.sort((a,b)=>a.t-b.t)}
 async function loadLyrics(t){
-  if(!t||!t.remote||t.lyrics!==undefined||t.lyrLoading)return;t.lyrLoading=true;
+  if(prefs.noLyrics||!t||!t.remote||t.lyrics!==undefined||t.lyrLoading)return;t.lyrLoading=true;
   try{const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({track_name:t.title,artist_name:AR[t.artist].name}));if(!r.ok)throw new Error(r.status);
     const list=(await r.json()||[]).filter(x=>x&&(!x.duration||!t.duration||Math.abs(x.duration-t.duration)<=(t.yt?25:4)));
+    if(t.customLrc)return;
     const pick=list.find(x=>x.syncedLyrics)||list.find(x=>x.plainLyrics)||list.find(x=>x.instrumental);
     if(!pick){t.lyrics=null;t.lyrMiss=true}
     else if(pick.syncedLyrics){t.lyrics=parseLRC(pick.syncedLyrics);t.plain=false;if(!t.lyrics.length){t.lyrics=null;t.lyrMiss=true}}
     else if(pick.plainLyrics){t.lyrics=String(pick.plainLyrics).split(/\r?\n/).filter(x=>x.trim()).map(text=>({text}));t.plain=true}
     else t.lyrics=null}
-  catch(e){t.lyrics=null;t.lyrErr=true}
+  catch(e){if(!t.customLrc){t.lyrics=null;t.lyrErr=true}}
   finally{t.lyrLoading=false}
   if(cur()===t)refreshLyrics()}
 function refreshLyrics(){const t=cur();$('#shareLine').hidden=S.npTab!=='l'||!t.lyrics?.length;$('#paneL').innerHTML=lyricsHTML(t,false);const bl=$('#bigLyr');if(bl)bl.innerHTML=lyricsHTML(t,true);lastLyr=-1;syncLyrics(true)}
 let srT;
 function saveRemote(){const ids=new Set([...S.liked,...S.playlists.flatMap(p=>p.tracks),...S.history,...S.queue].filter(id=>id.startsWith('yt-')&&TR[id]&&!TR[id].curated));
-  store.set('remote',[...ids].slice(0,400).map(id=>{const t=TR[id];return {t:{...t,lyrics:undefined,lyrLoading:undefined,lyrErr:undefined,peaks:t.peaks.map(v=>Math.round(v*100)/100)},a:AL[t.album],r:AR[t.artist]}}))}
+  store.set('remote',[...ids].slice(0,400).map(id=>{const t=TR[id];return {t:{...t,customLrc:undefined,lyrics:undefined,lyrLoading:undefined,lyrErr:undefined,peaks:t.peaks.map(v=>Math.round(v*100)/100)},a:AL[t.album],r:AR[t.artist]}}))}
 const saveRemoteSoon=()=>{if(!srT)srT=setTimeout(()=>{srT=null;saveRemote()},1500)};
 function hydrateRemote(){for(const e of store.get('remote',[])){
   if(e&&e.t&&e.a&&e.r&&/^yt-/.test(e.t.id)){
@@ -723,7 +724,7 @@ async function changeDownload(vid){
       }
     }
     toast(remove?'Unduhan dihapus':'Tersedia offline');
-  }catch{toast('Periksa koneksi dan ruang penyimpanan.')}
+  }catch(err){toast(err.message==='Wi-Fi required'?label('Sambungkan ke Wi-Fi untuk mengunduh','Connect to Wi-Fi to download'):'Periksa koneksi dan ruang penyimpanan.')}
   finally{pendingDownloads.delete(vid);if(onHash('#unduhan')||onHash('#koleksi'))rerender()}
 }
 function offlineView(){
@@ -743,7 +744,7 @@ function offlineView(){
     }).join('');
   }
   return `<div class="sec-h"><h2>Unduhan</h2><small>${saved.length} / ${originals.length} · ${size} MB</small></div>
-    <p class="small">Hanya audio Alun di bawah ini yang bisa diunduh. Lagu Spotify dan YouTube tetap membutuhkan internet.</p>
+    ${available.length?`<button class="btn" data-act="batchDownloads">${downloadingAll?label("Batalkan","Cancel"):label("Unduh semua","Download all")+" · "+(available.reduce((n,t)=>n+t.size,0)/1e6).toFixed(1)+" MB"}</button>`:""}<p class="small">Hanya audio Alun di bawah ini yang bisa diunduh. Lagu Spotify dan YouTube tetap membutuhkan internet.</p>
     ${saved.length?`<section class="sec"><div class="sec-h"><h2>Di perangkat ini</h2>
     <button class="mix" data-act="playctx" data-ctx="${saved.map(t=>'yt-'+t.vid).join(',')}">${icon('play')} Putar semua</button></div>${list(saved)}</section>`:''}
     ${available.length?`<section class="sec"><div class="sec-h"><h2>Alun Originals</h2></div>${list(available)}</section>`:''}`;
@@ -752,6 +753,7 @@ function offlineView(){
 function vCollection(){
   return favoriteCard()+`<div class="library-links">
     <a href="#unduhan">${icon('download')} Unduhan <small>${downloaded.size} / ${originals.length}</small></a>
+    ${android&&prefs.showCache?'<button data-act="cacheList">Cache</button><div id="cacheList"></div>':''}
     <button data-act="importList" data-provider="spotify">${icon('list')} Impor playlist Spotify</button>
     <button data-act="importList">${icon('list')} Impor playlist YouTube</button>
     <a href="#replay">${icon('chart')} Alun Recap</a>
@@ -822,7 +824,7 @@ function spShelf(kind,q){
   }
   const title=entry.title||'Spotify';
   const header=`<section class="sec" id="spResults"><div class="sec-h"><h2>${esc(title)}</h2>
-    ${kind==='search'?'':`<a href="${esc(spLink(kind,q))}" target="_blank" rel="noopener">Spotify ↗</a>`}</div>`;
+    ${kind==='search'||q==='0000000000000000000000'?'':`<a href="${esc(spLink(kind,q))}" target="_blank" rel="noopener">Spotify ↗</a>`}</div>`;
   if(entry.error)return header+'<p>Spotify belum bisa dihubungi.</p><button class="chip" data-sp-retry>Coba lagi</button></section>';
   const tabs=Object.keys(spKinds).filter(k=>entry.items.some(i=>i.kind===k));
   if(!tabs.length)return header+'<p>Hasil Spotify kosong.</p></section>';
@@ -848,7 +850,7 @@ async function resolveTrack({name,artist,seconds,image,id:key}){
   const title=normalizeSong(name.replace(/\s*[(\[]feat\..*$/i,'')),by=normalizeSong(artist.split(', ')[0]);
   if(!title||!by)throw Error();
   const known=Object.values(TR).find(t=>normalizeSong(t.title)===title&&normalizeSong(AR[t.artist].name)===by&&
-    (t.curated||!seconds||Math.abs(t.duration-seconds)<12));
+    (!seconds||!t.duration||Math.abs(t.duration-seconds)<=Number(prefs.tolerance||30)));
   if(known)return known.id;
   const q=(name+' '+artist).slice(0,100);
   const data=await yt('search',{part:'id',type:'video',videoCategoryId:'10',videoEmbeddable:'true',videoSyndicated:'true',maxResults:'6',regionCode:YT.region,q});
@@ -858,7 +860,7 @@ async function resolveTrack({name,artist,seconds,image,id:key}){
   const best=videos.items.filter(v=>{
     const label=normalizeSong(v.snippet.title+' '+v.snippet.channelTitle);
     return label.includes(title)&&label.includes(by)&&v.status?.embeddable!==false&&
-      (!+seconds||Math.abs(isoDur(v.contentDetails.duration)-seconds)<30);
+      (!+seconds||Math.abs(isoDur(v.contentDetails.duration)-seconds)<=Number(prefs.tolerance||30));
   }).sort((a,b)=>Math.abs(isoDur(a.contentDetails.duration)-seconds)-Math.abs(isoDur(b.contentDetails.duration)-seconds))[0];
   const id=ingestYt(best);
   if(!id)throw Error();
@@ -959,10 +961,11 @@ function vSearch(){
 function lyricsHTML(t,big){
   if(!t)return `<p class="lyr-note">Putar lagu untuk melihat liriknya di sini.</p>`;
   if(t.remote){
+    if(prefs.noLyrics&&t.lyrics===undefined)return '<p class="lyr-note">'+label('LRCLIB dinonaktifkan. Muat .lrc dari menu lagu.','LRCLIB disabled. Load .lrc from the song menu.')+'</p>';
     if(t.lyrics===undefined)return `<p class="lyr-note">Mencari lirik ${esc(t.title)}…</p>`;
     if(!t.lyrics)return `<div class="instr"><b>${t.lyrErr?'Lirik gagal dimuat':t.lyrMiss?'Lirik belum tersedia':'Lagu instrumental'}</b><p class="lyr-note" style="margin:0">${t.lyrErr?'LRCLIB tidak bisa dihubungi saat ini.':t.lyrMiss?`Lirik ${esc(t.title)} belum ada di LRCLIB, basis data lirik terbuka.`:`LRCLIB mencatat ${esc(t.title)} sebagai lagu tanpa lirik.`}</p></div>`;
     if(t.plain)return `<div class="lyrics plain">${t.lyrics.map(l=>`<p>${esc(l.text)}</p>`).join('')}</div><p class="lyr-note">Lirik ini tanpa penanda waktu, jadi tidak berjalan mengikuti lagu. Sumber: LRCLIB.</p>`;
-    return `<div class="lyrics">${t.lyrics.map((l,i)=>`<button data-act="seek" data-t="${l.t}" data-i="${i}">${esc(l.text)}</button>`).join('')}</div><p class="lyr-note">${big?'Ketuk baris lirik untuk lompat ke bagian itu. ':''}Sumber lirik: ${t.catalogLyrics?'Alun':'LRCLIB'}.</p>`}
+    return `<div class="lyrics">${t.lyrics.map((l,i)=>`<button data-act="seek" data-t="${l.t}" data-i="${i}">${esc(l.text)}</button>`).join('')}</div><p class="lyr-note">${big?'Ketuk baris lirik untuk lompat ke bagian itu. ':''}Sumber lirik: ${t.customLrc?'LRC':t.catalogLyrics?'Alun':'LRCLIB'}.</p>`}
   if(!t.lyrics)return `<div class="instr"><b>Lagu instrumental</b><p class="lyr-note" style="margin:0">${esc(t.title)} tidak punya lirik. ${big?'Visualizer di sebelah kiri mengikuti suaranya.':'Buka tampilan penuh untuk melihat visualizer.'}</p></div>`;
   return `<div class="lyrics">${t.lyrics.map((l,i)=>`<button data-act="seek" data-t="${l.t}" data-i="${i}">${esc(l.text)}</button>`).join('')}</div>${big?'<p class="lyr-note">Ketuk baris lirik untuk lompat ke bagian itu.</p>':''}`}
 function vNow(){
@@ -1008,6 +1011,44 @@ function leaveParty(reason){
   for(const el of ['localInvite','remoteInvite','leaveParty'])$('#'+el).hidden=true;
   $('#localCode').value=$('#remoteCode').value='';
   peerStatus(reason);
+}
+const label=(id,en)=>document.documentElement.lang==='id'?id:en;
+const relayUrl=window.ALUN_ROOMS_URL;
+if(/^wss:\/\//.test(relayUrl)||(/^ws:\/\/127\.0\.0\.1:/.test(relayUrl)&&location.hostname==='127.0.0.1')){
+  const actions=$('#offerActions');
+  actions.insertAdjacentHTML('beforeend','<button class="btn" id="onlineRoom">Online · '+label('Buat','Host')+'</button><button class="btn" id="joinRoom">Online · '+label('Gabung','Join')+'</button>');
+  $('#onlineRoom').onclick=()=>openRoom(true);
+  $('#joinRoom').onclick=()=>openRoom(false);
+}
+function openRoom(host){
+  if(party)return;
+  const join=host?'':prompt(label('Kode ruangan','Room code'))?.trim();
+  if(!host&&!/^[\w-]{12}$/.test(join||''))return;
+  let pc;
+  try{pc=new WebSocket(relayUrl)}catch{return peerStatus('Invalid room URL')}
+  const session=party={host,pc,relay:true};
+  $('#offerActions').hidden=true;$('#leaveParty').hidden=false;
+  peerStatus(label('Menghubungkan…','Connecting…'));
+  session.timeout=setTimeout(()=>{if(session===party)leaveParty('Room expired')},300000);
+  const channel={label:'alun',get readyState(){return pc.readyState===1?'open':'closed'},
+    get bufferedAmount(){return pc.bufferedAmount},send:data=>pc.send(data),close:()=>pc.close()};
+  bindChannel(session,channel);
+  pc.onclose=channel.onclose;
+  pc.onopen=()=>pc.send(JSON.stringify(host?{create:true}:{join}));
+  pc.onmessage=e=>{
+    if(session!==party||typeof e.data!=='string'||e.data.length>4096)return;
+    let m;try{m=JSON.parse(e.data)}catch{return}
+    if(!session.connected){
+      if(host&&/^[\w-]{12}$/.test(m?.code||'')){
+        $('#localInvite').hidden=false;$('#localCode').value=m.code;
+        peerStatus(label('Kirim kode ini ke teman.','Send this code to a friend.'));
+      }
+      if(m?.ready===true)channel.onopen();
+      return;
+    }
+    if(!host)return channel.onmessage(e);
+    if(okVid(m?.suggest)&&S.queue.length<300&&S.queue.length)addQueue(ingestYtLink(m.suggest));
+  };
 }
 $('#leaveParty').onclick=()=>leaveParty('Sesi berakhir.');
 function prepareParty(host){
@@ -1218,7 +1259,7 @@ function videoShelf(){
     }).join('')}</div></section>`;
 }
 function exploreView(){
-  const genres=['Pop Indonesia','Indie Indonesia','R&B','K-pop','Jazz','Rock','Dangdut','Hip-hop','Elektronik','Akustik'];
+  const genres=['Pop Indonesia','Indie Indonesia','R&B','K-pop','Jazz','Rock','Dangdut','Hip-hop','Elektronik','Akustik','Workout','Afrobeats','Arabic','Blues','Bollywood','Klasik','Country Americana','Dance','Hits 80s','Hits 90s','Hits 2000s','Alternative','Rock Indonesia','J-pop','Latin','Mandopop','Cantopop','Metal','Pop','Soul','Reggae','Caribbean','Chill','Commute','Feel good','Gaming','Party','Sleep'];
   return `<div class="sec-h"><h2>Suasana & aktivitas</h2><a href="#populer">Populer</a></div>
     <div class="mood-grid">${moods.map(moodTile).join('')}</div>
     <section class="sec"><div class="sec-h"><h2>Genre</h2></div><div class="moods">${genres.map(g=>
@@ -1248,6 +1289,156 @@ let rememberHistory=store.get('remember',true);
 function preference(key,label,initial=false){
   return `<label>${label}<input type="checkbox" role="switch" data-display="${key}" ${(prefs[key]??initial)?'checked':''}></label>`;
 }
+
+let searchSpace='catalog';
+function searchView(){
+  const tabs=[['catalog','Katalog','Catalog'],['library','Koleksi','Library'],['lyrics','Lirik','Lyrics']];
+  const nav='<div class="scope">'+tabs.map(([key,id,en])=>`<button data-act="scope" data-scope="${key}" aria-pressed="${searchSpace===key}">${label(id,en)}</button>`).join('')+'</div>';
+  if(searchSpace==='catalog')return nav+vSearch();
+  const q=normalizeSong(S.query);
+  const library=[...new Set([...downloaded].map(vid=>'yt-'+vid).concat([...S.liked],S.playlists.flatMap(p=>p.tracks),S.history))].filter(playable);
+  if(searchSpace==='lyrics'){
+    const hits=[];
+    if(q)for(const t of Object.values(TR)){
+      if(!Array.isArray(t.lyrics))continue;
+      const line=t.lyrics.find(x=>Number.isFinite(x.t)&&normalizeSong(x.text).includes(q));
+      if(line)hits.push(`<button class="lineHit" data-act="fromLine" data-track="${esc(t.id)}" data-time="${Math.max(0,line.t+lyricShift(t))}"><b>${esc(t.title)} · ${esc(AR[t.artist].name)}</b><span>${esc(line.text)}</span></button>`);
+    }
+    return nav+hits.join('')+`<p class="small">${label('Cari di lirik yang sudah dimuat di sesi ini.','Search lyrics loaded in this session.')}</p>`;
+  }
+  const ids=library.filter(id=>[TR[id].title,AR[TR[id].artist].name,AL[TR[id].album].title].some(x=>normalizeSong(x).includes(q)));
+  const lists=S.playlists.filter(p=>normalizeSong(p.name).includes(q));
+  const sp=pinned.filter(p=>normalizeSong(p.name).includes(q)||p.items?.some(t=>normalizeSong(t.name+' '+t.artist).includes(q)));
+  return nav+lists.map(p=>`<a class="lineHit" href="#daftar-${esc(p.id)}">${icon('list')} ${esc(p.name)}</a>`).join('')+
+    (sp.length?spotifyCards(sp):'')+(ids.length?rows(ids,{key:'library-search'}):(!lists.length&&!sp.length?'<p class="small">'+label('Tidak ada hasil di koleksi.','No library matches.')+'</p>':''));
+}
+function pick(key,id,en,values,initial){
+  return `<label>${label(id,en)}<select data-display="${key}">${values.map(([v,a,b])=>`<option value="${v}" ${String(prefs[key]??initial)===v?'selected':''}>${label(a,b)}</option>`).join('')}</select></label>`;
+}
+async function viewCache(clear=false){
+  if(clear&&!confirm(label('Hapus cache audio?','Clear audio cache?')))return;
+  try{
+    const info=await nativeAudio.cacheInfo({clear});
+    const box=$('#cacheList');
+    if(!box)return;
+    const ids=info.ids.map(v=>'yt-'+v).filter(playable);
+    box.innerHTML='<p class="small">'+(info.size/1e6).toFixed(1)+' MB · '+label('Potongan sementara, belum tentu lengkap','Temporary fragments, may be incomplete')+'</p>'+(ids.length?rows(ids,{key:'cache'}):'');
+  }catch{toast('Cache unavailable')}
+}
+let listenToken='';
+function toggleListen(){
+  if(listenToken){listenToken='';return rerender()}
+  const dialog=document.createElement('dialog');
+  dialog.innerHTML='<form method="dialog"><h2>ListenBrainz</h2><p></p><input type="password" class="field" placeholder="User token" autocomplete="off" required><button class="btn acc" value="ok">Connect</button><button class="btn" formnovalidate value="cancel">Cancel</button></form>';
+  dialog.querySelector('p').textContent=label('Kirim judul, artis dan waktu putar setelah 30 detik. Riwayat dapat dilihat publik. Token hanya untuk sesi ini.','Send title, artist and listening time after 30 seconds. Listens may be public. Token stays in memory for this session.');
+  dialog.onclose=()=>{
+    if(dialog.returnValue==='ok')listenToken=dialog.querySelector('input').value.trim();
+    dialog.remove();rerender();
+  };
+  document.body.append(dialog);dialog.showModal();
+}
+async function submitListen(t){
+  try{
+    const result=await fetch('https://api.listenbrainz.org/1/submit-listens',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
+      headers:{Authorization:'Token '+listenToken,'Content-Type':'application/json'},
+      body:JSON.stringify({listen_type:'single',payload:[{listened_at:Math.floor(Date.now()/1000)-30,track_metadata:{artist_name:AR[t.artist].name,track_name:t.title}}]})});
+    if(!result.ok)throw Error();
+  }catch{toast('ListenBrainz · '+label('Gagal mengirim','Submission failed'))}
+}
+function advancedSettings(){
+  const q=[['best','Tertinggi','Highest'],['medium','Sekitar 128 kbps','Near 128 kbps'],['low','Hemat data','Data saver']];
+  const flag=(k,id,en)=>preference(k,label(id,en));
+  return `<section><h2>${label('Sumber & kualitas','Sources & quality')}</h2>
+    ${pick('tolerance','Selisih durasi Spotify','Spotify match tolerance',[5,10,15,30,60].map(n=>[String(n),n+' s',n+' s']),'30')}
+    ${android?pick('wifi','Wi-Fi','Wi-Fi',q,'best')+pick('mobile','Data seluler','Mobile data',q,'best')+
+    '<p class="small">'+label('Untuk stream baru, sesuai format yang tersedia.','Applies to new streams, subject to format availability.')+'</p>':''}
+    ${flag('avoidRepeat','Hindari lagu berulang di radio','Avoid repeats on radio')}
+    ${flag('historyQueue','Riwayat di antrean','Queue history')}
+    ${flag('swipeNext','Geser kanan untuk putar berikutnya','Swipe right to play next')}
+    ${flag('swipeEnd','Geser kiri untuk tambah ke antrean','Swipe left to queue')}
+  </section>
+  ${android?`<section><h2>${label('Audio Android','Android audio')}</h2>
+    ${pick('balance','Keseimbangan stereo','Stereo balance',Array.from({length:21},(_,i)=>{const v=(i-10)*10,s=v<0?'L '+(-v):v>0?'R '+v:'L = R';return [String(v),s,s]}),'0')}
+    ${flag('level','Ratakan volume stereo 16-bit','Level loud stereo passages (16-bit)')}
+    ${flag('externalOnly','Hanya saat perangkat audio eksternal tersambung','Only with an external output connected')}
+    ${flag('skip','Lewati hening','Skip silence')}
+    ${flag('fade','Redupkan 30 detik sebelum timer','Fade over the last 30 seconds of a timed sleep')}
+    ${flag('usb','Utamakan DAC USB saat terhubung','Prefer connected USB DAC')}
+    ${flag('spatial','Perlebar stereo jika didukung','Stereo widening when supported')}
+    ${flag('floatOutput','Izinkan float 32-bit untuk audio resolusi tinggi saat mulai ulang','Allow 32-bit float for high-resolution audio on restart')}
+    ${flag('stopClose','Hentikan saat aplikasi ditutup','Stop when dismissed from Recents')}
+    ${flag('fast','Minta refresh rate tertinggi','Request highest refresh rate')}
+    ${pick('launcher','Ikon aplikasi','App icon',['Default','Mono','Pearl','Ruby'].map(v=>[v,v,v]),'Default')}
+    ${flag('hideBars','Sembunyikan status di pemutar','Hide status bar in player')}
+  </section><section><h2>Cache</h2>
+    ${pick('cacheMB','Cache audio setelah mulai ulang','Audio cache after restart',[0,64,128,256,512,1024].map(n=>[String(n),n+' MB',n+' MB']),'128')}
+    ${flag('showCache','Pintasan cache di koleksi','Cache shortcut in library')}
+    <button data-act="cacheList">${label('Lihat cache audio','View audio cache')}</button>
+    <button data-act="cacheClear">${label('Hapus cache audio','Clear audio cache')}</button>
+    <button data-act="webClear">${label('Hapus cache web dan gambar','Clear web and image cache')}</button>
+    <div id="cacheList"></div>
+  </section>`:''}
+  <section><h2>${label('Pemutar & lirik','Player & lyrics')}</h2>
+    ${pick('visual','Gaya pemutar','Player style',[['default','Sampul','Artwork'],['mono','Monokrom','Monochrome'],['simple','Sederhana','Simple']],'default')}
+    ${flag('followTheme','Ikuti tema perangkat','Follow device theme')}
+    ${flag('motionArt','Gerakan sampul','Cover motion')}
+    ${flag('hidePreview','Sembunyikan pratinjau lirik','Hide lyric preview')}
+    ${flag('blurLyrics','Buramkan baris lirik lain','Blur inactive lyrics')}
+    ${flag('hideVolume','Sembunyikan volume','Hide volume bar')}
+    ${flag('hideSource','Sembunyikan asal pemutaran','Hide playing source')}
+    ${flag('partyShortcut','Pintasan Dengar berdua','Listen together shortcut')}
+    ${flag('stats','Detail sumber audio','Audio details')}
+    ${flag('wideCover','Sampul album dan playlist lebar','Wide album and playlist covers')}
+    ${flag('noLyrics','Matikan pencarian LRCLIB','Disable LRCLIB lookup')}
+  </section>
+  <section><h2>${label('Unduhan','Downloads')}</h2>
+    <a href="#unduhan">${icon('download')} Alun Originals <small>${downloaded.size} / ${originals.length}</small></a>
+    ${android?flag('wifiOnly','Unduh hanya lewat Wi-Fi','Start downloads on Wi-Fi only'):''}
+    ${flag('autoLike','Unduh favorit Alun Originals baru','Download newly liked Alun Originals')}
+    <button data-act="clearDownloads" ${downloaded.size?'':'disabled'}>${icon('trash')} ${label('Hapus semua unduhan','Remove all downloads')}</button>
+  </section>`;
+}
+function sendOptions(update=true){
+  if(!android||!nativeAudio.options)return;
+  nativeAudio.options({expanded:onHash('#putar'),...(update?{settings:prefs}:{})}).then(info=>{
+    if(update&&prefs.spatial&&!info.spatial&&audio?.src)toast(label('Efek stereo belum tersedia','Stereo effect unavailable'));
+    if(info.format&&prefs.stats)$('#audioMeta').textContent=info.format;
+  }).catch(()=>toast(label('Opsi perangkat tidak tersedia','Device option unavailable')));
+}
+let downloadingAll=false, stopBatch=false;
+async function batchDownloads(remove=false){
+  if(downloadingAll){stopBatch=true;return}
+  if(remove&&!confirm(label('Hapus seluruh unduhan Alun?','Remove all Alun downloads?')))return;
+  downloadingAll=true;stopBatch=false;
+  try{
+    for(const song of originals){
+      if(stopBatch)break;
+      if(downloaded.has(song.vid)!==remove)continue;
+      await changeDownload(song.vid);
+      if(downloaded.has(song.vid)===remove)break;
+    }
+  }finally{
+    downloadingAll=false;
+    if(onHash('#unduhan')||onHash('#pengaturan'))rerender();
+  }
+}
+let rowSwipe;
+view.addEventListener('touchstart',e=>{
+  const row=e.target.closest('.tr');
+  rowSwipe=row&&e.touches.length===1?{id:row.dataset.id,x:e.touches[0].clientX,y:e.touches[0].clientY}:null;
+},{passive:true});
+view.addEventListener('touchend',e=>{
+  const from=rowSwipe;rowSwipe=null;
+  if(!from||!playable(from.id))return;
+  const dx=e.changedTouches[0].clientX-from.x;
+  if(Math.abs(dx)<85||Math.abs(e.changedTouches[0].clientY-from.y)>32)return;
+  if(dx<0&&prefs.swipeEnd)addQueue(from.id);
+  if(dx>0&&prefs.swipeNext){
+    if(!cur())return addQueue(from.id);
+    S.queue.splice(S.qi+1,0,from.id);commitQueueEdit();toast('Diputar berikutnya');
+  }
+},{passive:true});
+
 function displaySettings(){
   return `<section><h2>Tampilan</h2>
     ${preference('systemFont','Font sistem')}
@@ -1269,6 +1460,7 @@ view.addEventListener('change',e=>{
   const key=e.target.dataset.display;
   if(!key)return;
   prefs[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  if(key==='launcher'&&android)nativeAudio.changeIcon({name:prefs.launcher}).catch(()=>toast('Icon unavailable'));
   if(key==='first'&&prefs.first){
     prefs[prefs.first]=true;
     view.querySelector('[data-display="'+prefs.first+'"]').checked=true;
@@ -1276,7 +1468,7 @@ view.addEventListener('change',e=>{
   if(key===prefs.first&&!prefs[key]){
     prefs.first='';view.querySelector('[data-display=first]').value='';
   }
-  store.set('display110',prefs);applyDisplay();drawProgress();
+  store.set('display110',prefs);applyDisplay();applyTheme();drawProgress();sendOptions();if(key==='tolerance')matches.clear();if(key==='historyQueue')renderQueue();
 });
 function settingsView(){
   return `<div class="preferences">
@@ -1291,15 +1483,15 @@ function settingsView(){
       <button data-act="playback">${icon('play')} ${embedded?'Kecepatan putar':'Equalizer dan kecepatan'} <small>${S.speed}×</small></button>
       <button data-act="timer">${icon('timer')} Timer tidur</button>
       <label>${icon('chart')} Negara tangga lagu<select id="region" aria-label="Negara tangga lagu">${chartRegions.map(r=>`<option value="${r.id}" ${r.id===chartRegion?'selected':''}>${r.l}</option>`).join('')}</select></label>
-      <label>${icon('globe')} Bahasa<select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="es">Español</option><option value="ja">日本語</option><option value="ko">한국어</option></select></label>
+      <label>${icon('globe')} Bahasa<select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="es">Español</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pl">Polski</option><option value="pt">Português</option><option value="hi">हिन्दी</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option><option value="he">עברית</option><option value="it">Italiano</option><option value="tr">Türkçe</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option></select></label>
       <button id="themeChoice" role="switch" aria-checked="${S.theme==='light'}" data-act="theme">${icon(S.theme==='light'?'sun':'moon')}Mode terang<i class="switch" aria-hidden="true"></i></button>
       <button data-act="install" id="installApp">${icon('plus')} Pasang Alun</button>
       <p class="small" id="installHint" hidden></p>
       <label>${icon('history')} Simpan riwayat<input id="remember" type="checkbox" ${rememberHistory?'checked':''}></label>
       <button data-act="clearHistory" ${S.history.length?'':'disabled'}>${icon('trash')} Kosongkan riwayat <small>${S.history.length} lagu</small></button>
     </section>
-    ${displaySettings()}<section><h2>Koleksi dan penyimpanan</h2>
-      <button data-act="backup">${icon('list')} Ekspor playlist dan favorit</button>
+    <section><h2>ListenBrainz</h2><button data-act="listenBrainz">${listenToken?label("Putuskan","Disconnect"):label("Hubungkan selama sesi ini","Connect for this session")}</button></section>${cloudControls()}${advancedSettings()}${displaySettings()}<section><h2>Koleksi dan penyimpanan</h2>
+      <button data-act="backupAll">${icon("history")} ${label("Ekspor koleksi, riwayat, Recap dan tampilan","Export library, history, Recap and appearance")}</button><button data-act="backup">${icon('list')} Ekspor playlist dan favorit</button>
       <button data-act="restore">${icon('plus')} Impor cadangan Alun</button>
       <p class="small">Cadangan JSON berisi playlist, lagu disukai, dan tautan Spotify tersimpan.</p>
     </section><p hidden id="noSettings">Pengaturan tidak ditemukan.</p></div>`;
@@ -1413,14 +1605,44 @@ $('#importPlaylist').onsubmit=async event=>{
   }catch{if(session===importSession)status.textContent='Playlist belum bisa diimpor. Periksa tautan dan akses publiknya.'}
   finally{if(session===importSession)submit.disabled=false}
 };
-function libraryData(){
-  const ids=new Set([...S.liked,...S.playlists.flatMap(p=>p.tracks)]);
+function libraryData(full=false){
+  const ids=new Set([...(full?S.history:[]),...S.liked,...S.playlists.flatMap(p=>p.tracks)]);
   const videos=[...ids].map(id=>TR[id]).filter(t=>t?.yt&&!t.curated)
     .map(t=>({vid:t.vid,title:t.title,artist:AR[t.artist].name,duration:t.duration}));
   return {format:'alun-1',liked:[...S.liked],playlists:S.playlists,videos,pinned};
 }
-async function exportLibrary(){
-  const data=libraryData();
+function fullBackup(){
+  flushReplay();
+  return {...libraryData(true),full:{history:S.history,display:prefs,replay,theme:S.theme}};
+}
+function restoreExtras(data){
+  const f=data.full;
+  if(!f||!confirm(label('Ganti riwayat, Recap dan tampilan di perangkat ini?','Replace history, Recap and appearance on this device?')))return;
+  if(Array.isArray(f.history))S.history=f.history.filter(x=>typeof x==='string'&&playable(x)).slice(0,20);
+  const clean={};
+  for(const [year,rows] of Object.entries(f.replay||{})){
+    if(!/^\d{4}$/.test(year))continue;
+    clean[year]=Object.create(null);
+    for(const [id,row] of Object.entries(rows||{})){
+      if(!/^[\w-]{1,64}$/.test(id)||Object.hasOwn(Object.prototype,id)||typeof row?.title!=='string'||typeof row.artist!=='string')continue;
+      if(!Number.isFinite(row.seconds)||row.seconds>32000000||!Number.isSafeInteger(row.plays)||row.seconds<0||row.plays<0)continue;
+      clean[year][id]={artist:row.artist.slice(0,150),title:row.title.slice(0,200),seconds:row.seconds,plays:row.plays};
+    }
+  }
+  for(const key of Object.keys(replay))delete replay[key];
+  Object.assign(replay,clean);store.set('replayV1',replay);
+  const form=document.createElement('template');
+  form.innerHTML=advancedSettings()+displaySettings();
+  for(const el of form.content.querySelectorAll('[data-display]')){
+    const key=el.dataset.display,v=f.display?.[key];
+    if(key==="launcher")continue;
+    if(el.type==='checkbox'?typeof v==='boolean':[...el.options].some(o=>o.value===v))prefs[key]=v;
+  }
+  if(['dark','light'].includes(f.theme)){S.theme=f.theme;store.set('theme',S.theme);applyTheme()}
+  store.set('display110',prefs);applyDisplay();sendOptions();save();saveRemote();
+}
+async function exportLibrary(full=false){
+  const data=full?fullBackup():libraryData();
   if(android){
     try{
       const result=await nativeAudio.saveLibrary({content:JSON.stringify(data)});
@@ -1441,7 +1663,7 @@ $('#restoreFile').onchange=async event=>{
   try{
     if(file.size>5000000)throw Error();
     const data=JSON.parse(await file.text());
-    const missing=mergeLibrary(data);
+    const missing=mergeLibrary(data);restoreExtras(data);
     save();saveRemote();renderSide();location.hash='koleksi';
     toast(missing.size?`${missing.size} lagu tidak tersedia di perangkat ini`:'Koleksi berhasil digabungkan');
   }catch{toast('Cadangan Alun tidak dapat dibaca')}
@@ -1487,14 +1709,14 @@ function route(){
   let html,nav=h;
   if(h!=='putar')returnPage=h;
   document.body.dataset.page=h;
-  document.body.classList.toggle('full-player',h==='putar'&&!!cur());
+  document.body.classList.toggle('full-player',h==='putar'&&!!cur());if(android)sendOptions(false);
   if(h==='beranda')html=vHome();
   else if(h==='jelajah')html=exploreView();
   else if(h==='radio')html=radioView();
   else if(h==='pengaturan')html=settingsView();
   else if(h.startsWith('mix-')){html=mixView(h.slice(4));nav='jelajah'}
   else if(h==='populer')html=spotifyHome()||'<p>Tangga lagu belum tersedia.</p>';
-  else if(h==='cari')html=vSearch();
+  else if(h==='cari')html=searchView();
   else if(/^spotify-(album|playlist|show|artist)-[a-zA-Z0-9]{22}$/.test(h)){
     nav='cari';const [,kind,id]=h.split('-');html=spShelf(kind,id);
   }
@@ -1544,7 +1766,7 @@ function renderNow(){
   $('#app').style.setProperty('--art',artwork);
   $('#np').style.setProperty('--lyricArt',artwork);
   styleLyrics();
-  $('#playingFrom').textContent=a.title||t.title;
+  $('#playingFrom').textContent=a.title||t.title;$('#audioMeta').textContent=t.original?'Alun Originals · MP3':'YouTube';
   $('#lyricLine').removeAttribute('data-original-lyrics');
   $('#lyricLine').textContent='Lihat lirik';
   $('#tDur').textContent=fmt(t.duration);$('#pImg').src=coverS(a.id);$('#pTitle').textContent=t.title;$('#pArtist').textContent=AR[t.artist].name;
@@ -1569,7 +1791,9 @@ function renderQueue(){
   const next=S.queue.slice(S.qi+1);
   const item=(id,i,isCur)=>{const x=TR[id];return `<li class="qi${isCur?' cur':''}" ${isCur?'':`draggable="true" data-qi="${i}"`}><button class="tp" data-act="${isCur?'gonow':'jump'}" data-qi="${i}" aria-label="${isCur?'Sedang diputar: ':'Putar '}${esc(x.title)}">${img(x.album,'',40)}<span><b>${esc(x.title)}</b><span>${esc(AR[x.artist].name)}</span></span></button>
    ${isCur?'':`<span class="qa"><button class="ibtn" data-act="qup" data-qi="${i}" aria-label="Naikkan ${esc(x.title)}" ${i===S.qi+1?'disabled':''}><svg aria-hidden="true"><use href="#i-up"/></svg></button><button class="ibtn" data-act="qdown" data-qi="${i}" aria-label="Turunkan ${esc(x.title)}" ${i===S.queue.length-1?'disabled':''}><svg aria-hidden="true"><use href="#i-down"/></svg></button><button class="ibtn" data-act="qrm" data-qi="${i}" aria-label="Hapus ${esc(x.title)} dari antrean"><svg aria-hidden="true"><use href="#i-x"/></svg></button></span>`}</li>`};
-  el.innerHTML=`<ul class="tl">${item(t.id,S.qi,true)}</ul><div class="q-h"><span>Berikutnya · ${next.length} lagu${S.shuffle?' · acak':''}</span>${next.length?'<button data-act="qselect">Pilih</button><button data-act="qclear">Kosongkan</button>':''}</div>
+  const previous=prefs.historyQueue?S.queue.slice(Math.max(0,S.qi-25),S.qi):[];
+  const historyRows=previous.map((id,i)=>`<button class="lineHit" data-act="jump" data-qi="${S.qi-previous.length+i}">${esc(TR[id]?.title||id)}</button>`).join('');
+  el.innerHTML=`${historyRows?'<details><summary>'+label('Sebelumnya','Previously queued')+'</summary>'+historyRows+'</details>':''}<ul class="tl">${item(t.id,S.qi,true)}</ul><div class="q-h"><span>Berikutnya · ${next.length} lagu${S.shuffle?' · acak':''}</span>${next.length?'<button data-act="qselect">Pilih</button><button data-act="qclear">Kosongkan</button>':''}</div>
   ${next.length?`<div id="batch" hidden><button data-act="qall">Semua</button><button data-act="qdelete" disabled>Hapus</button></div><ul class="tl" id="qList">${next.map((id,k)=>item(id,S.qi+1+k,false)).join('')}</ul>`:`<p class="small">Tidak ada lagu berikutnya${S.repeat==='all'?', antrean akan diulang dari awal':''}. Tambahkan dari daftar lagu mana pun.</p>`}`;
 }
 function markRows(){const id=cur()?.id;$$('.tr').forEach(r=>r.classList.toggle('on',r.dataset.id===id));
@@ -1577,13 +1801,13 @@ function markRows(){const id=cur()?.id;$$('.tr').forEach(r=>r.classList.toggle('
     if(b.closest('.feature-actions'))b.querySelector('span').textContent=playIcon(b.dataset.key)==='i-play'?'Putar':'Jeda'})}
 
 /* ---------- audio graph ---------- */
-const bands=[60,170,600,1800,5000,12000];
+const bands=[60,170,600,1800,5000,12000,16000];
 const presets={
-  Datar:[0,0,0,0,0,0],
-  Bas:[6,4,1,0,-1,0],
-  Vokal:[-2,-1,2,4,2,0],
-  Jernih:[-1,-1,0,2,3,4],
-  Hangat:[3,2,1,0,-1,-2]
+  Datar:[0,0,0,0,0,0,0],
+  Bas:[6,4,1,0,-1,0,0],
+  Vokal:[-2,-1,2,4,2,0,0],
+  Jernih:[-1,-1,0,2,3,4,3],
+  Hangat:[3,2,1,0,-1,-2,-2]
 };
 let graph;
 function activateEqualizer(){
@@ -1669,7 +1893,8 @@ async function loadIndex(i,auto=true,at=0){
   if(auto){try{await playAudio()}catch(e){if(e.name!=='AbortError'&&!audio.error){setLoading(false);toast('Browser menahan pemutaran otomatis. Tekan tombol putar.')}}}
   else setLoading(false);
 }
-function pushHistory(id){if(!rememberHistory)return;S.history=[id,...S.history.filter(x=>x!==id)].slice(0,20);save();if(location.hash==='#riwayat')rerender()}
+const heardSession=new Set();
+function pushHistory(id){heardSession.add(id);if(!rememberHistory)return;S.history=[id,...S.history.filter(x=>x!==id)].slice(0,20);save();if(location.hash==='#riwayat')rerender()}
 
 /* ---------- queue ops ---------- */
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1747,6 +1972,8 @@ function songMenu(t){
     <span><b id="sheetTitle">${esc(t.title)}</b><small>${esc(artist)} · ${fmt(t.duration)}</small></span>
     <button class="ibtn" data-close aria-label="Tutup">${icon('x')}</button></div>
     <div class="sheetGroup">
+      ${cur()===t?item('lrc','mic',label('Muat lirik .lrc','Load .lrc lyrics'))+item('mark','heart',label('Tandai bagian ini','Bookmark this moment')):''}
+      ${cur()===t&&Number.isFinite(store.get('cue-'+t.id,null))?item('cue','play',label('Ke penanda','Go to bookmark')+' · '+fmt(store.get('cue-'+t.id,0))):''}
       ${item('next','next','Putar berikutnya')}
       ${item('append','addq','Tambah ke antrean')}
       ${item('playlist','list','Tambah ke playlist')}
@@ -1775,6 +2002,23 @@ function songMenu(t){
     const option=e.target.closest('[data-option]')?.dataset.option;
     if(!option)return;
     d.close();
+    if(['lrc','mark','cue'].includes(option)&&cur()!==t)return;
+    if(option==='mark'){store.set('cue-'+t.id,audio.currentTime);return toast('✓ '+fmt(audio.currentTime))}
+    if(option==='cue'){audio.currentTime=store.get('cue-'+t.id,0);return}
+    if(option==='lrc'){
+      const input=document.createElement('input');input.type='file';input.accept='.lrc,text/plain';
+      input.onchange=async()=>{
+        try{
+          const file=input.files[0];
+          if(!file||file.size>250000)throw Error();
+          const lines=parseLRC(await file.text());
+          if(!lines.length||lines.length>2500)throw Error();
+          t.lyrics=lines;t.plain=false;t.customLrc=true;t.lyrMiss=t.lyrErr=false;
+          if(cur()===t)refreshLyrics();
+        }catch{toast('Invalid LRC')}
+      };
+      input.click();return
+    }
     if(option==='download'&&t.original)return changeDownload(t.vid);
     if(option==='next'){
       if(!S.queue.length)return addQueue(t.id);
@@ -1787,7 +2031,8 @@ function songMenu(t){
     if(option==='ab')openSection();
     if(option==='radio'){
       const pool=[...C.tracks.map(x=>x.id),...S.history].filter(playable);
-      const ids=[...new Set([t.id,...pool.filter(id=>TR[id].artist===t.artist),...shuffled(pool)])].slice(0,15);
+      const choices=prefs.avoidRepeat?pool.filter(id=>!heardSession.has(id)):pool;
+      const ids=[...new Set([t.id,...choices.filter(id=>TR[id].artist===t.artist),...shuffled(choices)])].slice(0,15);
       playList(ids,t.id,'seed-'+t.id,false);
       toast('Radio lagu · '+ids.length+' lagu');
     }
@@ -1813,7 +2058,7 @@ function updatePlay(){const p=!audio.paused;$('#playUse').setAttribute('href',p?
 function saveSession(){if(!cur())return;store.set('session',{queue:S.queue,base:S.base,qi:S.qi,key:S.ctxKey,t:audio.currentTime||S.resumeAt||0})}
 
 /* ---------- likes & playlists ---------- */
-function toggleLike(id){const on=!S.liked.has(id);on?S.liked.add(id):S.liked.delete(id);save();
+function toggleLike(id){const on=!S.liked.has(id);on?S.liked.add(id):S.liked.delete(id);save();if(on&&prefs.autoLike&&TR[id]?.original&&!downloaded.has(TR[id].vid))changeDownload(TR[id].vid);
   $$(`[data-like="${CSS.escape(id)}"]`).forEach(b=>b.setAttribute('aria-pressed',on));
   toast(on?`${TR[id].title} disukai`:`${TR[id].title} dihapus dari lagu disukai`);
   if(location.hash==='#suka'||location.hash==='#koleksi')rerender()}
@@ -1920,7 +2165,10 @@ setInterval(()=>{if(S.sleepEnd){if(Date.now()>=S.sleepEnd){S.sleepEnd=0;S.sleepO
 function fadeStop(){const v0=audio.volume;let k=0;const id=setInterval(()=>{k++;audio.volume=Math.max(0,v0*(1-k/20));if(k>=20){clearInterval(id);audio.pause();audio.volume=v0;toast('Timer tidur selesai, musik dijeda')}},150)}
 
 /* ---------- theme ---------- */
+const colorMode=matchMedia('(prefers-color-scheme:light)');
+colorMode.addEventListener('change',()=>{if(prefs.followTheme)applyTheme()});
 function applyTheme(){
+  if(prefs.followTheme)S.theme=colorMode.matches?'light':'dark';
   if(!['dark','light'].includes(S.theme))S.theme=S.theme==='glass'?'dark':(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
   const light=S.theme==='light';
   document.documentElement.dataset.theme=S.theme;
@@ -1933,6 +2181,7 @@ function applyTheme(){
   $('#themeBtnM').title=light?'Pakai tema gelap':'Pakai tema terang';
 }
 function toggleTheme(){
+  prefs.followTheme=false;store.set('display110',prefs);
   S.theme=S.theme==='light'?'dark':'light';
   store.set('theme',S.theme);
   applyTheme();drawProgress();
@@ -1962,11 +2211,16 @@ document.addEventListener('click',e=>{
     case 'together':$('#together').showModal();break;
     case 'studio':openStudio();break;
     case 'station': {
-      const ids=shuffled(ctx());
+      const all=shuffled(ctx()),fresh=all.filter(id=>!heardSession.has(id));
+      const ids=prefs.avoidRepeat&&fresh.length?fresh:all;
       playList(ids,ids[0],b.dataset.key);
       toast('Radio dimulai · '+ids.length+' lagu');
       break;
     }
+    case 'scope':searchSpace=b.dataset.scope;rerender();break;
+    case 'fromLine':{const t=b.dataset.track;if(playable(t)){S.base=[t];S.queue=[t];S.ctxKey='lyrics-search';loadIndex(0,true,+b.dataset.time)}break}
+    case 'batchDownloads':batchDownloads();break;
+    case 'clearDownloads':batchDownloads(true);break;
     case 'original': playList(ctx(),b.dataset.track,'originals');break;
     case 'download': changeDownload(b.dataset.vid);break;
     case 'importList':
@@ -1975,7 +2229,15 @@ document.addEventListener('click',e=>{
       break;
     case 'story': openStory();break;
     case 'resetReplay':if(confirm(languageUI.text('Hapus statistik tahun ini?'))){delete replay[yearKey()];dirtyReplay=true;resetListening();rerender()}break;
-    case 'sync': syncCloud(true);break;
+    case 'spotifyLogin':alunCloud.spotifyLogin().catch(()=>toast('Spotify login failed'));break;
+    case 'youtubeLists':accountLists('youtube');break;
+    case 'cacheList':viewCache();break;
+    case 'cacheClear':viewCache(true);break;
+    case 'webClear':nativeAudio.clearWebCache().then(()=>toast('Cache ✓')).catch(()=>toast('Cache unavailable'));break;
+    case 'listenBrainz':toggleListen();break;
+    case 'driveBackup':driveAction(true);break;
+    case 'driveRestore':driveAction(false);break;
+    case 'backupAll':exportLibrary(true);break;
     case 'backup': exportLibrary();break;
     case 'restore': $('#restoreFile').click();break;
     case 'sortPlaylist': {
@@ -2043,14 +2305,18 @@ document.addEventListener('click',e=>{
     case'playctx':{const ids=ctx();if(S.ctxKey&&S.ctxKey===b.dataset.key&&cur()){togglePlay();break}playList(ids,null,b.dataset.key);break}
     case'shufctx':playList(ctx(),null,b.dataset.key,true);break;
     case'like':toggleLike(b.dataset.like);break;
-    case'addq':addQueue(id);break;
+    case'addq':
+      if(party?.relay&&party.connected&&!party.host&&party.pc.readyState===1&&okVid(TR[id]?.vid)){
+        party.channel.send(JSON.stringify({suggest:TR[id].vid}));toast(label('Usulan terkirim','Suggestion sent'));
+      }else addQueue(id);
+      break;
     case'addpl':openAdd(id);break;
     case'rmpl':{const p=S.playlists.find(x=>x.id===b.dataset.pl);const index=p.tracks.indexOf(id);p.tracks=p.tracks.filter(x=>x!==id);save();rerender();renderSide();toast(`${TR[id].title} dihapus dari ${p.name}`,{label:'Batalkan',fn:()=>{p.tracks.splice(index,0,id);save();rerender();renderSide()}});break}
     case'newpl':openPlDialog();break;
     case'renpl':openPlDialog(b.dataset.pl);break;
     case'delpl':{const p=S.playlists.find(x=>x.id===b.dataset.pl);$('#dcMsg').textContent=`“${p.name}” beserta ${p.tracks.length} lagunya akan dihapus dari koleksimu.`;$('#dcOk').dataset.pl=p.id;$('#dlgConfirm').showModal();break}
 
-    case'q':S.query=b.dataset.q;$('#qInput').value=S.query;location.hash==='#cari'?rerender():location.hash='cari';break;
+    case'q':searchSpace='catalog';S.query=b.dataset.q;$('#qInput').value=S.query;location.hash==='#cari'?rerender():location.hash='cari';break;
     case'scroll':{const el=document.getElementById(b.dataset.target);el.scrollBy({left:(+b.dataset.dir)*el.clientWidth*.8,behavior:reduce?'auto':'smooth'});break}
     case'seek':{const pos=Math.max(0,+b.dataset.t+lyricShift(cur()));if(!audio.src){S.resumeAt=pos;togglePlay();break}audio.currentTime=pos;lastLyr=-1;syncLyrics(true);if(audio.paused)togglePlay();break}
     case'gonow':location.hash='putar';closeDrawer();break;
@@ -2340,9 +2606,9 @@ async function boot(){
   C=null;
   loadCatalog(catalog);
   addOriginals();
-  await restoreDownloads();
+  await restoreDownloads();sendOptions();
   hydrateRemote();
-  if(window.alunCloud?.connected)await syncCloud(false);
+
   S.history=S.history.filter(id=>TR[id]);
   S.playlists.forEach(p=>p.tracks=p.tracks.filter(id=>TR[id]));
   S.liked=new Set([...S.liked].filter(id=>TR[id]));
@@ -2382,6 +2648,7 @@ function trackListening(){
   heard+=Math.min(played,elapsed+.05);
   row.seconds+=heard-prior;
   if(prior<5&&heard>=5)row.plays++;
+  if(listenToken&&prior<30&&heard>=30)submitListen(t);
   dirtyReplay=true;
 }
 setInterval(flushReplay,15000);
@@ -2392,12 +2659,19 @@ function replayView(){
   const artists=new Map();
   for(const [,v] of list)artists.set(v.artist,(artists.get(v.artist)||0)+v.seconds);
   const top=[...artists].sort((a,b)=>b[1]-a[1])[0];
+  const albums=new Map();
+  for(const [id,v] of list){
+    const title=AL[TR[id]?.album]?.title;
+    if(title&&title!==v.title)albums.set(title,(albums.get(title)||0)+v.seconds);
+  }
+  const ranking=(name,map)=>map.size?'<h2>'+name+'</h2>'+[...map].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,t])=>'<p>'+esc(n)+' · '+fmt(t)+'</p>').join(''):'';
   const ids=list.map(([id])=>id).filter(playable);
   const duration=total<60?Math.floor(total)+' detik':Math.floor(total/60).toLocaleString('id-ID')+' menit';
   return `<section class="replay"><p>ALUN RECAP · ${yearKey()}</p>
     <h1>${duration}</h1>
     <p>${top?'Artis teratas · '+esc(top[0])+' · '+list.length+' lagu':rememberHistory?'Mulai putar lagu untuk mengisi Recap.':'Aktifkan riwayat untuk mencatat Recap.'}</p>
     ${ids.length?bigPlay(ids,'replay','Putar lagu teratas'):''}</section>
+    ${ranking(label('Artis teratas','Top artists'),artists)}${ranking(label('Album teratas','Top albums'),albums)}
     <h2>Paling lama didengarkan</h2>
     ${list.slice(0,20).map(([id,v],i)=>`<button class="replay-row" data-act="playctx" data-key="replay-${i}" data-ctx="${esc(id)}" ${playable(id)?'':'disabled'}><span>${i+1}</span><b>${esc(v.title)}<small>${esc(v.artist)} · ${v.plays} kali</small></b><span>${fmt(v.seconds)}</span></button>`).join('')}
     <p class="small">Pemutaran dihitung setelah 5 detik. Statistik tersimpan di perangkat ini. <a href="#pengaturan">Pengaturan</a></p>
@@ -2639,48 +2913,62 @@ story.onclose=()=>{
   URL.revokeObjectURL(storyURL);
 };
 function cloudControls(){
-  if(!window.ALUN_GOOGLE_CLIENT_ID)return '<p class="small">Sinkronisasi Google Drive belum dikonfigurasi.</p>';
-  if(!profile.google)return '';
-  return `<button data-act="sync">${icon('history')} Sinkronkan Google Drive</button><p class="small" id="syncState">${esc(syncState)}</p>`;
+  if(android)return '';
+  const google=window.ALUN_GOOGLE_CLIENT_ID,sp=window.ALUN_SPOTIFY_CLIENT_ID;
+  if(!google&&!sp)return '';
+  const body=google?`<button data-act="driveBackup">Google Drive · ${label('Cadangkan','Back up')}</button>
+    <button data-act="driveRestore">Google Drive · ${label('Pulihkan','Restore')}</button>
+    <button data-act="youtubeLists">YouTube · ${label('Pilih playlist','Choose playlist')}</button>`:'';
+  return '<section><h2>'+label('Akun terhubung','Connected accounts')+'</h2>'+body+(sp?'<button data-act="spotifyLogin">Spotify · Connect</button>':'')+'<div id="providerLists"></div></section>';
 }
-let syncTimer,syncRunning=false,syncState='Playlist dan favorit disinkronkan saat akun terhubung.';
-function scheduleSync(){
-  if(!profile.google||!window.alunCloud?.connected)return;
-  clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>syncCloud(false),2500);
-}
-async function syncCloud(manual){
-  if(!profile.google)return;
-  if(syncRunning){scheduleSync();return}
-  syncRunning=true;
+async function driveAction(write){
   try{
-    if(!alunCloud.connected){
-      if(!manual)return;
-      await alunCloud.login(profile.id);
+    const user=await alunCloud.login();
+    if(!confirm(user.name+' · '+(write?label('Ganti cadangan Drive?','Replace Drive backup?'):label('Impor koleksi Drive?','Import Drive library?'))))return;
+    const data=await alunCloud.read();
+    if(write)await alunCloud.write(fullBackup());
+    else{
+      if(!data)return toast('No backup');
+      mergeLibrary(data);restoreExtras(data);rerender();
     }
-    const remote=await alunCloud.read();
-    const baseline=store.get('driveBaseline',null);
-    const local=libraryData();
-    const version=JSON.stringify(local);
-    if(remote&&JSON.stringify(remote)!==baseline){
-      if(version===baseline||(!baseline&&!local.liked.length&&!local.playlists.length)){
-        mergeLibrary(remote);
-        S.liked=new Set(remote.liked.filter(playable));
-        S.playlists=remote.playlists.map(p=>({id:/^[a-zA-Z0-9-]{1,64}$/.test(p.id)?p.id:crypto.randomUUID(),name:p.name.slice(0,40),tracks:p.tracks.filter(playable)}));
-      }else mergeLibrary(remote);
-      store.set('liked',[...S.liked]);store.set('playlists',S.playlists);saveRemote();
-      renderSide();if(manual)rerender();
+    toast('Google Drive ✓');
+  }catch{toast('Google Drive · '+label('Gagal terhubung','Connection failed'))}
+}
+async function accountLists(provider){
+  try{
+    const rows=await (provider==='spotify'?alunCloud.spotifyLists():alunCloud.youtubeLists());
+    const box=$('#providerLists');
+    if(!box)return;
+    box.replaceChildren();
+    for(const row of rows){
+      const b=document.createElement('button');
+      b.textContent=row.name;
+      b.onclick=async()=>{
+        b.disabled=true;
+        try{
+          if(provider==='spotify'){
+            const items=snapshotTracks(await alunCloud.spotifyTracks(row.id));
+            if(!items.length)throw Error();
+            const entry={id:row.id,name:row.name,kind:'playlist',image:items[0].image,items};
+            pinned=[entry,...pinned.filter(x=>x.id!==row.id)];
+            store.set('pinnedSpotify',pinned);location.hash='spotify-playlist-'+row.id;
+          }else{
+            const tracks=(await alunCloud.youtubeTracks(row.id)).filter(t=>okVid(t.id)).map(t=>ingestYt(t)).filter(playable);
+            if(!tracks.length)throw Error();
+            const id=crypto.randomUUID();
+            S.playlists.push({id,name:row.name.slice(0,40),tracks});save();renderSide();location.hash='daftar-'+id;
+          }
+        }catch{toast('Import failed')}finally{b.disabled=false}
+      };
+      box.append(b);
     }
-    const merged=JSON.parse(JSON.stringify(libraryData()));
-    if(!remote||JSON.stringify(merged)!==JSON.stringify(remote))await alunCloud.write(merged);
-    store.set('driveBaseline',JSON.stringify(merged));
-    syncState='Terakhir disinkronkan '+new Date().toLocaleTimeString('id-ID');
-  }catch{syncState='Sinkronisasi gagal. Coba hubungkan lagi.'}
-  finally{
-    syncRunning=false;
-    if($('#syncState'))$('#syncState').textContent=syncState;
-    if(manual)toast(syncState);
-  }
+    if(!rows.length)box.textContent='No playlists';
+  }catch{toast('Connection failed')}
+}
+if(!android&&window.ALUN_SPOTIFY_CLIENT_ID&&new URLSearchParams(location.search).has('state')){
+  alunCloud.finishSpotify().then(async()=>{
+    location.hash='pengaturan';await new Promise(resolve=>setTimeout(resolve,150));await accountLists('spotify');
+  }).catch(()=>toast('Spotify login failed'));
 }
 async function installApp(){
   const hint=$('#installHint');hint.hidden=false;

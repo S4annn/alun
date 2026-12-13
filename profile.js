@@ -243,6 +243,23 @@ menit|min|minit|min|分|분`;
     const [key,...values]=line.split('|');
     values.forEach((v,i)=>words[languages[i+1]][key]=v);
   }
+  const common='Beranda|Jelajah|Koleksi|Cari|Bahasa|Populer|Riwayat|Pengaturan|Hai|Putar|Jeda|Tutup|Disukai|Lirik|Antrean|Unduhan|lagu|menit|Tampilan|Profil|Album|Artis|Berikutnya|Sebelumnya'.split('|');
+  for(const row of `fr|Français|Accueil|Explorer|Bibliothèque|Rechercher|Langue|Populaire|Historique|Paramètres|Bonjour|Lire|Pause|Fermer|Favoris|Paroles|File d’attente|Téléchargements|Titres|minutes|Apparence|Profil|Albums|Artistes|Suivant|Précédent
+de|Deutsch|Start|Entdecken|Bibliothek|Suche|Sprache|Beliebt|Verlauf|Einstellungen|Hallo|Abspielen|Pause|Schließen|Favoriten|Songtext|Warteschlange|Downloads|Titel|Minuten|Darstellung|Profil|Alben|Künstler|Weiter|Zurück
+pl|Polski|Start|Odkrywaj|Biblioteka|Szukaj|Język|Popularne|Historia|Ustawienia|Cześć|Odtwórz|Pauza|Zamknij|Polubione|Tekst|Kolejka|Pobrane|utwory|minuty|Wygląd|Profil|Albumy|Wykonawcy|Dalej|Wstecz
+pt|Português|Início|Explorar|Biblioteca|Buscar|Idioma|Popular|Histórico|Configurações|Olá|Reproduzir|Pausar|Fechar|Curtidas|Letra|Fila|Downloads|músicas|minutos|Aparência|Perfil|Álbuns|Artistas|Próxima|Anterior
+hi|हिन्दी|होम|खोजें|लाइब्रेरी|खोज|भाषा|लोकप्रिय|इतिहास|सेटिंग्स|नमस्ते|चलाएँ|रोकें|बंद करें|पसंदीदा|बोल|कतार|डाउनलोड|गाने|मिनट|दिखावट|प्रोफ़ाइल|एल्बम|कलाकार|अगला|पिछला
+zh-Hans|简体中文|首页|探索|音乐库|搜索|语言|热门|历史|设置|你好|播放|暂停|关闭|喜欢|歌词|播放队列|下载|首歌曲|分钟|外观|个人资料|专辑|艺人|下一首|上一首
+zh-Hant|繁體中文|首頁|探索|音樂庫|搜尋|語言|熱門|歷史|設定|你好|播放|暫停|關閉|喜歡|歌詞|播放佇列|下載|首歌曲|分鐘|外觀|個人資料|專輯|藝人|下一首|上一首
+he|עברית|בית|גילוי|ספרייה|חיפוש|שפה|פופולרי|היסטוריה|הגדרות|שלום|נגן|השהה|סגור|אהבתי|מילים|תור|הורדות|שירים|דקות|מראה|פרופיל|אלבומים|אמנים|הבא|הקודם
+it|Italiano|Home|Esplora|Libreria|Cerca|Lingua|Popolari|Cronologia|Impostazioni|Ciao|Riproduci|Pausa|Chiudi|Preferiti|Testo|Coda|Download|brani|minuti|Aspetto|Profilo|Album|Artisti|Successivo|Precedente
+tr|Türkçe|Ana sayfa|Keşfet|Kitaplık|Ara|Dil|Popüler|Geçmiş|Ayarlar|Merhaba|Oynat|Duraklat|Kapat|Beğenilenler|Şarkı sözleri|Sıra|İndirilenler|şarkı|dakika|Görünüm|Profil|Albümler|Sanatçılar|Sonraki|Önceki
+th|ไทย|หน้าหลัก|สำรวจ|คลังเพลง|ค้นหา|ภาษา|ยอดนิยม|ประวัติ|การตั้งค่า|สวัสดี|เล่น|หยุดชั่วคราว|ปิด|ถูกใจ|เนื้อเพลง|คิว|ดาวน์โหลด|เพลง|นาที|รูปลักษณ์|โปรไฟล์|อัลบั้ม|ศิลปิน|ถัดไป|ก่อนหน้า
+vi|Tiếng Việt|Trang chủ|Khám phá|Thư viện|Tìm kiếm|Ngôn ngữ|Phổ biến|Lịch sử|Cài đặt|Xin chào|Phát|Tạm dừng|Đóng|Yêu thích|Lời bài hát|Hàng đợi|Tải xuống|bài hát|phút|Giao diện|Hồ sơ|Album|Nghệ sĩ|Tiếp theo|Trước`.split('\n')){
+    const [code,,...translated]=row.split('|');
+    languages.push(code);
+    words[code]=Object.fromEntries(common.map((k,i)=>[k,translated[i]]));
+  }
   function translate(value){
     const text=value.trim();
     if(!text)return value;
@@ -250,6 +267,7 @@ menit|min|minit|min|分|분`;
       const dict=words[locale];
       let out=Object.prototype.hasOwnProperty.call(dict,text)?dict[text]:text;
       if(out===text)out=text.replace(/^Hai, /,dict.Hai+', ').replace(/(\d+) lagu( pilihan)?/g,'$1 '+dict.lagu).replace(/(\d+) menit/g,'$1 '+dict.menit);
+      if(out===text&&Object.hasOwn(en,text))out=en[text];
       return value.replace(text,()=>out);
     }
     let output=Object.prototype.hasOwnProperty.call(en,text)?en[text]:text;
@@ -297,7 +315,7 @@ menit|min|minit|min|分|분`;
   function apply(){
     observer.disconnect();
     document.documentElement.lang=locale;
-    document.querySelector('.language-code').textContent=locale.toUpperCase();
+    document.querySelector('.language-code').textContent=locale.split('-')[0].toUpperCase();
     visit(document.body);
     document.querySelectorAll('[data-language]').forEach(select=>select.value=locale);
     if(locale!=='id')observer.observe(document.body,{subtree:true,childList:true,attributeFilter:attributes});
@@ -345,7 +363,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=29';
+    script.src = 'app.js?v=30';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }

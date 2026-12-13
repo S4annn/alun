@@ -46,6 +46,10 @@ internal object OfflineMusic {
                         check(!target.exists() || target.delete())
                     } else {
                         require(action == "save")
+                        if(PlaybackOptions.enabled(context,"wifiOnly") && !PlaybackOptions.wifi(context)){
+                            call.reject("Wi-Fi required")
+                            return@execute
+                        }
                         val request = Request.Builder().url("https://alun-music.vercel.app/audio/${song.file}").build()
                         val temp = File(target.path + ".part")
                         try {

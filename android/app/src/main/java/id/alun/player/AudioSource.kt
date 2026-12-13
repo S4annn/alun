@@ -30,18 +30,24 @@ object AudioSource : Downloader() {
         }
     }
 
-    private val urls = StreamLookup { extract(it) }
+    private val lookups=listOf("best","medium","low").associateWith { q -> StreamLookup { extract(it,q) } }
+    private val urls get() = lookups[network()] ?: lookups.getValue("best")
+    var network:()->String = {"best"}
     fun warm(id:String) { if(valid.matches(id))urls.warm(id) }
     fun invalidate(id:String) = urls.invalidate(id)
     fun resolve(id:String):String = urls.resolve(id)
 
-    private fun extract(id: String): String {
+    private fun extract(id: String,quality:String): String {
         require(valid.matches(id))
         val extractor = ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$id")
         extractor.fetchPage()
         return extractor.audioStreams.filter {
             it.isUrl && it.content.startsWith("https://") && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP
-        }.maxWithOrNull(compareBy({ it.audioTrackType == AudioTrackType.ORIGINAL }, { it.averageBitrate }))
+        }.maxWithOrNull(compareBy({ it.audioTrackType == AudioTrackType.ORIGINAL }, { when(quality) {
+            "low" -> if(it.averageBitrate>0) -it.averageBitrate else Int.MIN_VALUE
+            "medium" -> -kotlin.math.abs(it.averageBitrate-128)
+            else -> it.averageBitrate
+        } }))
             ?.content ?: throw IOException("Audio unavailable")
     }
 }

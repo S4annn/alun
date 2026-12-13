@@ -42,8 +42,60 @@ window.alunCloud=(()=>{
     const result=await request(url,{method:fileId?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:new Blob(parts)});
     fileId=result.id;
   }
-  return {login,read,write,get connected(){return Date.now()<expires}};
+    let youtubeToken,spotifyToken;
+  async function providerJSON(url,token){
+    const r=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(12000),redirect:'error'});
+    if(!r.ok)throw Error();
+    return r.json();
+  }
+  async function youtubeLists(){
+    youtubeToken=await new Promise((resolve,reject)=>{
+      google.accounts.oauth2.initTokenClient({client_id:window.ALUN_GOOGLE_CLIENT_ID,
+        scope:'https://www.googleapis.com/auth/youtube.readonly',include_granted_scopes:false,
+        callback:r=>r.access_token?resolve(r.access_token):reject(Error()),error_callback:reject}).requestAccessToken();
+    });
+    const result=await providerJSON('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50',youtubeToken);
+    return result.items.map(p=>({id:p.id,name:p.snippet.title}));
+  }
+  async function youtubeTracks(id){
+    const result=await providerJSON('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId='+encodeURIComponent(id),youtubeToken);
+    return result.items.map(({snippet:s})=>({id:s.resourceId.videoId,snippet:{...s,channelTitle:s.videoOwnerChannelTitle||s.channelTitle}}));
+  }
+  const base64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  const client_id=window.ALUN_SPOTIFY_CLIENT_ID,redirect_uri=location.origin+'/app';
+  async function spotifyLogin(){
+    const code_verifier=base64(crypto.getRandomValues(new Uint8Array(48))),state=crypto.randomUUID();
+    const code_challenge=base64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code_verifier))));
+    sessionStorage.setItem('alunPKCE',JSON.stringify({state,code_verifier,at:Date.now()}));
+    location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id,redirect_uri,state,code_challenge,code_challenge_method:'S256',response_type:'code',scope:'playlist-read-private playlist-read-collaborative user-library-read'}));
+  }
+  async function finishSpotify(){
+    const q=new URLSearchParams(location.search),saved=JSON.parse(sessionStorage.getItem('alunPKCE'));
+    sessionStorage.removeItem('alunPKCE');history.replaceState(null,'',redirect_uri);
+    if(!saved||saved.state!==q.get('state')||Date.now()-saved.at>600000||!q.get('code'))throw Error();
+    const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({
+      client_id,redirect_uri,code:q.get('code'),grant_type:'authorization_code',code_verifier:saved.code_verifier})});
+    if(!r.ok)throw Error();
+    spotifyToken=(await r.json()).access_token;
+  }
+  async function spotifyLists(){
+    const result=await providerJSON('https://api.spotify.com/v1/me/playlists?limit=50',spotifyToken);
+    return [{name:'Liked Songs',id:'0000000000000000000000'},...result.items.filter(p=>p&&/^[a-zA-Z0-9]{22}$/.test(p.id))];
+  }
+  async function spotifyTracks(id){
+    const path=id==='0000000000000000000000'?'me/tracks':'playlists/'+encodeURIComponent(id)+'/items';
+    const data=await providerJSON('https://api.spotify.com/v1/'+path+'?limit=50',spotifyToken);
+    return data.items.map(row=>row.item||row.track).filter(t=>t?.type==='track').map(t=>({
+      kind:'track',id:t.id,name:t.name,artist:t.artists.map(a=>a.name).join(', '),seconds:t.duration_ms/1000,image:t.album?.images?.[0]?.url
+    }));
+  }
+  return {youtubeLists,youtubeTracks,spotifyLogin,finishSpotify,spotifyLists,spotifyTracks,login,read,write,get connected(){return Date.now()<expires}};
 })();
 addEventListener('beforeinstallprompt',event=>{event.preventDefault();window.alunInstall=event});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
+
+if(window.ALUN_GOOGLE_CLIENT_ID&&window.Capacitor?.getPlatform?.()!=='android'){
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';script.async=true;document.head.append(script);
+}

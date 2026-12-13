@@ -20,6 +20,66 @@ class AlunAudio : Plugin() {
         OfflineMusic.update(context,call)
     }
 
+    @PluginMethod
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    fun cacheInfo(call:PluginCall){
+        bridge.execute {
+            try{
+                val disk=PlaybackService.cache
+                if(call.getBoolean("clear",false)==true){
+                    if(disk!=null)disk.keys.forEach { disk.removeResource(it) }
+                    else androidx.media3.datasource.cache.SimpleCache.delete(java.io.File(context.cacheDir,"stream-parts"),androidx.media3.database.StandaloneDatabaseProvider(context))
+                }
+                val result=JSObject()
+                result.put("size",disk?.cacheSpace ?: 0L)
+                val ids=com.getcapacitor.JSArray()
+                disk?.keys?.map{it.substringBefore(".")}?.distinct()?.filter{it.matches(Regex("[a-zA-Z0-9_-]{11}"))}?.forEach{ids.put(it)}
+                result.put("ids",ids)
+                call.resolve(result)
+            }catch(e:Exception){call.reject("Cache unavailable")}
+        }
+    }
+    @PluginMethod
+    fun clearWebCache(call:PluginCall){
+        bridge.executeOnMainThread { bridge.webView.clearCache(true);call.resolve() }
+    }
+    @PluginMethod
+    fun changeIcon(call:PluginCall){
+        val chosen=call.getString("name")
+        val styles=listOf("Default","Mono","Pearl","Ruby")
+        if(chosen !in styles){call.reject("Invalid icon");return}
+        try{
+            val pm=context.packageManager
+            // Enable first to keep a launcher entry on every supported Android version.
+            for(style in styles.sortedBy { it!=chosen }){
+                val component=ComponentName(context,context.packageName+".Launcher"+style)
+                pm.setComponentEnabledSetting(component,if(style==chosen)android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,android.content.pm.PackageManager.DONT_KILL_APP)
+            }
+            call.resolve()
+        }catch(e:Exception){call.reject("Icon unavailable")}
+    }
+    @PluginMethod
+    fun options(call:PluginCall){
+        bridge.executeOnMainThread {
+            try {
+                val data=call.getObject("settings")
+                val result=PlaybackOptions.configure(context,data)
+                val w=activity.window
+                if(data!=null){
+                    val attrs=w.attributes
+                    attrs.preferredRefreshRate=if(data.optBoolean("fast"))
+                        activity.windowManager.defaultDisplay.supportedModes.maxOf { it.refreshRate } else 0f
+                    w.attributes=attrs
+                }
+                val bars=androidx.core.view.WindowCompat.getInsetsController(w,w.decorView)
+                val type=androidx.core.view.WindowInsetsCompat.Type.statusBars()
+                if(call.getBoolean("expanded",false)==true && PlaybackOptions.enabled(context,"hideBars"))bars.hide(type)
+                else bars.show(type)
+                call.resolve(result)
+            } catch(e:Exception){call.reject("Playback setting unavailable",e)}
+        }
+    }
+
     private val controller by lazy {
         val token = SessionToken(context,ComponentName(context,PlaybackService::class.java))
         MediaController.Builder(context,token).buildAsync()
@@ -133,7 +193,7 @@ class AlunAudio : Plugin() {
             "volume" -> p.volume=value.toFloat().coerceIn(0f,1f)
             "eq" -> {
                 val levels=requireNotNull(call.getArray("levels"))
-                SessionEqualizer.update(List(6){levels.getInt(it).coerceIn(-12,12)})
+                SessionEqualizer.update(List(7){levels.getInt(it).coerceIn(-12,12)})
             }
             "speed" -> p.setPlaybackSpeed(value.toFloat())
             "repeat" -> p.repeatMode=when(call.getString("mode")){
@@ -158,6 +218,7 @@ class AlunAudio : Plugin() {
         state.put("ended",p.playbackState==Player.STATE_ENDED)
         state.put("timerEnd",PlaybackService.timerEnd)
         state.put("timerMode",PlaybackService.timerMode)
+        state.put("format",PlaybackOptions.configure(context).optString("format"))
         state.put("equalizer",SessionEqualizer.status)
         state.put("error",p.playerError!=null)
         call.resolve(state)

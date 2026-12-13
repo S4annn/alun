@@ -15,3 +15,4 @@ Alun.cmd
 local.properties
 client_secret*.json
 google-services.json
+rooms/
