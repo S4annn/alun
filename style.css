@@ -1024,4 +1024,12 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
  .full-player #sampleBox{bottom:auto;top:calc(58px + env(safe-area-inset-top))}
 }
 
-.sp-row a{text-decoration:none}.sp-row a:hover b{text-decoration:underline}.sp-row a:focus-visible{outline:2px solid var(--acc);border-radius:6px}
+.sp-row a{text-decoration:none}.sp-row a:hover b{text-decoration:underline}#squareDialog{line-height:1.5}
+#squareDialog p{margin:12px 0;font-size:14px}
+#squareDialog .btn{width:100%;text-decoration:none}
+#squareQuery{width:100%;padding:12px;border-radius:14px;background:var(--paper2);color:var(--ink);border:var(--edge);font:inherit}
+#squareStatus,#squareDialog>a{display:block;text-align:center;margin-top:12px}
+#squareStatus:empty{display:none}
+#sampleBox #squareSample{font-size:13px;color:var(--ink);background:var(--paper2);margin-top:6px}
+.sp-row a:focus-visible{outline:2px solid var(--acc);border-radius:6px}
+.sp-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:end}.sp-actions:has([data-square]) .chip{font-size:12px;padding:0 9px}@media(max-width:370px){.sp-actions{flex-direction:column}}

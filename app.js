@@ -421,7 +421,7 @@ function spShelf(kind,q){
       <img loading="lazy" width="46" height="46" alt="" src="${esc(https(i.image)||'/icon192.png')}">
       <a href="${esc(media?url:spRoute(i.kind,i.id))}" ${media?'target="_blank" rel="noopener"':''}><b>${esc(i.name)}</b>
       <small>${esc(i.artist||spKinds[i.kind])}${i.seconds?' · '+fmt(i.seconds):''}</small></a>
-      ${media?`<button class="chip" data-sample="${esc(i.id)}" data-kind="${i.kind}" data-name="${esc(i.name)}">Cuplikan</button>`:`<a class="chip" href="${esc(spRoute(i.kind,i.id))}">Buka</a>`}
+      ${media?`<div class="sp-actions"><button class="chip" data-sample="${esc(i.id)}" data-kind="${i.kind}" data-name="${esc([i.name,i.artist].filter(Boolean).join(' '))}">Cuplikan</button>${isAndroid&&i.kind==='track'?'<button class="chip" data-square>Square</button>':''}</div>`:`<a class="chip" href="${esc(spRoute(i.kind,i.id))}">Buka</a>`}
     </div>`;
   }).join('')+'</section>';
 }
@@ -436,10 +436,46 @@ function sampleFailed(){
   $('#sampleLabel').textContent='Cuplikan tidak tersedia.';
 }
 sample.onerror=()=>{if(sample.getAttribute('src'))sampleFailed()};
+// Square accepts Spotify links on Android. Its YouTube mode only supports manual search.
+const squareDialog=$('#squareDialog');
+const isAndroid=navigator.userAgentData?.platform==='Android'||/Android/i.test(navigator.userAgent);
+function squareOptions(query,id){
+  $('#squareQuery').value=query;
+  $('#squareStatus').textContent='';
+  const direct=isAndroid&&/^[a-zA-Z0-9]{22}$/.test(id||'');
+  $('#squarePremium').hidden=!direct;
+  const link=$('#squareOpen');
+  link.removeAttribute('href');
+  if(direct){
+    const fallback=encodeURIComponent(spLink('track',id));
+    link.href=`intent://open.spotify.com/track/${id}#Intent;scheme=https;package=dev.lelonio.square;S.browser_fallback_url=${fallback};end`;
+  }
+  squareDialog.showModal();
+}
+$('#squareCopy').onclick=async()=>{
+  const input=$('#squareQuery');
+  try{
+    await navigator.clipboard.writeText(input.value);
+    $('#squareStatus').textContent='Tersalin';
+  }catch{
+    input.focus();input.select();$('#squareStatus').textContent='Salin teks yang dipilih.';
+  }
+};
+$('#squareOpen').onclick=()=>{sample.pause();audio.pause();squareDialog.close()};
+$('#squareError').onclick=()=>{
+  const t=cur();
+  if(t)squareOptions(t.title+' '+AR[t.artist].name);
+};
+function offerSquare(query,id){
+  $('#squareSample').hidden=false;
+  $('#squareSample').onclick=()=>squareOptions(query,id);
+}
 async function previewSpotify(kind,id,name,match){
   closeSample();hideFailure();
   const version=sampleVersion;
   sampleBox.hidden=false;sample.hidden=true;
+  $('#squareSample').hidden=true;
+  if(kind==='track')offerSquare(name,id);
   $('#sampleLabel').textContent='Memuat Spotify…';
   const link=$('#sampleLink');
   link.href=match?'https://open.spotify.com/search/'+encodeURIComponent(name):spLink(kind,id);
@@ -455,6 +491,7 @@ async function previewSpotify(kind,id,name,match){
     }
     const {items:[item]}=await spFetch(kind,id);
     if(version!==sampleVersion)return;
+    if(kind==='track')offerSquare([item.name,item.artist].filter(Boolean).join(' '),item.id);
     const url=new URL(item.preview);
     if(url.protocol!=='https:'||!url.hostname.endsWith('.scdn.co'))throw Error();
     $('#sampleLabel').textContent=item.name;
@@ -470,6 +507,10 @@ view.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-sp-retry')){spCache.delete(spQuery);rerender()}
   if(b.dataset.spTab){spTab=b.dataset.spTab;rerender()}
+  if(b.hasAttribute('data-square')){
+    const row=b.previousElementSibling.dataset;
+    squareOptions(row.name,row.sample);
+  }
   if(b.dataset.sample)previewSpotify(b.dataset.kind,b.dataset.sample,b.dataset.name);
 });
 
