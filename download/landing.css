@@ -12,7 +12,7 @@ svg{width:20px;height:20px}
 :focus-visible{outline:3px solid #ffcd92;outline-offset:5px}
 .skip{position:absolute;top:-200px}
 .skip:focus{z-index:20;top:12px;background:black;padding:15px}
-header,footer,nav,nav a,.brand,.web,.version,.actions,.cta,.star,.copy small,.swap,.track,.buttons,.buttons button,.read{display:flex;align-items:center}
+header,footer,nav,nav a,.brand,.web,.actions,.cta,.star,.copy small,.swap,.track,.buttons,.buttons button,.read{display:flex;align-items:center}
 header,footer{justify-content:space-between;position:relative;padding:26px 0;font-size:15px;z-index:5}
 .brand{font-weight:800;font-size:36px;letter-spacing:-.075em;gap:10px}
 .brand svg{width:35px;height:34px;color:var(--rose)}
@@ -20,18 +20,15 @@ nav{gap:35px;color:#d5cfd5;position:absolute;left:50%;transform:translateX(-50%)
 nav a,.web{gap:7px;min-height:44px;white-space:nowrap}
 nav svg{width:13px}
 nav a:hover,footer a:hover,.swap:hover,.star:hover{color:var(--rose)}
-.web,.version,.swap{border-radius:99px;border:1px solid var(--line);background:#ffffff07}
+.web,.swap{border-radius:99px;border:1px solid var(--line);background:#ffffff07}
 .web{padding:0 20px;font-weight:600}
 .web svg{width:16px}
-.web:hover,.version:hover{background:#ffffff12}
+.web:hover{background:#ffffff12}
 #menu{display:none}
 .hero{position:relative;display:grid;grid-template-columns:49% 51%;align-items:center;min-height:clamp(660px,calc(100svh - 102px),960px);padding:38px 0 84px;isolation:isolate}
 #ribbon{pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);top:-104px;width:100vw;height:calc(100% + 104px);z-index:-1;background:radial-gradient(ellipse 50% 66% at 78% 48%,#61203699,transparent),radial-gradient(ellipse 48% 24% at 45% 80%,#521a3240,transparent)}
 .copy{position:relative;z-index:1}
-.version{padding:0 15px;min-height:44px;width:fit-content;gap:5px;font-size:14px;color:#ffbac8}
-.version span{color:#dbd1d6}
-.version i,.copy small i{width:7px;height:7px;border-radius:50%;background:var(--rose);margin-right:5px;box-shadow:0 0 12px #ff698f}
-.version svg{width:15px;margin-left:6px}
+.soundmark{display:block;width:92px;height:auto;color:var(--rose)}
 h1,h2{letter-spacing:-.055em;font-weight:600;line-height:.98}
 h1{font-size:clamp(76px,8.65vw,128px);margin:25px 0 32px}
 em{font:italic 1.19em/.86 'Instrument Serif',Georgia,serif;letter-spacing:-.035em;color:var(--rose);padding-right:.1em}
@@ -45,7 +42,7 @@ p{color:var(--gray);font-size:17px;line-height:1.62}
 .star:hover{background:#ffffff09;border-color:#ffffff70}
 .star svg{width:19px;height:19px}
 .copy small{gap:11px;color:#bab2be;font-weight:400}
-.copy small i{width:3px;height:3px;margin:0;box-shadow:none;background:#aca1a9}
+.copy small i{width:3px;height:3px;border-radius:50%;background:#aca1a9}
 .art{position:relative;display:grid;justify-items:center;align-content:center;gap:18px;min-width:0}
 .stage{width:min(100%,610px,73vh);aspect-ratio:1;position:relative;perspective:1600px}
 .phone{position:absolute;display:block;width:46%;border-radius:15%/7.4%;padding:1.18%;overflow:hidden;background:#050507;box-shadow:0 0 0 1px #676267,0 0 0 2px #151316,0 0 0 3px #938a91,0 0 0 4px #312e32,-12px 22px 48px #000a;transition:transform .7s cubic-bezier(.22,.85,.18,1),filter .6s}
@@ -126,7 +123,7 @@ footer small{color:var(--gray)}
  .hero,#demo,.features,#pasang{grid-template-columns:100%;gap:42px}
  .hero{padding:34px 0 54px}
  .copy{text-align:center}
- .version{margin:auto;font-size:13px}
+ .soundmark{width:72px;margin:auto}
  h1{font-size:clamp(64px,16.5vw,92px);margin:20px 0 22px}
  .copy p{margin:auto;font-size:16px;max-width:365px}
  .actions,.copy small{justify-content:center}
@@ -148,5 +145,5 @@ footer small{color:var(--gray)}
  #bars{gap:1px}
  footer{font-size:13px}
 }
-@media(max-width:370px){.cta{padding:0 14px}.actions{gap:7px}.actions a{font-size:13px;gap:6px;padding:0 10px}.star svg{width:16px;height:16px}.brand{font-size:26px}.copy small{font-size:12px}}
+@media(max-width:370px){.cta{padding:0 14px}.actions{gap:7px}.actions a{font-size:13px;gap:6px;padding:0 10px}.star svg{width:16px;height:16px}.brand{font-size:26px}.copy small{font-size:12px;gap:7px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
