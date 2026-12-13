@@ -1,17 +1,39 @@
-# Alun Android
+# Alun untuk Android
 
-Aplikasi Android untuk pengujian pribadi. Antarmuka Alun disalin dari direktori utama saat build. Capacitor 7 menghubungkannya ke layanan Media3 di perangkat. Katalog dan lirik membutuhkan internet. Pencarian Spotify dan metadata YouTube masih memakai API Alun di Vercel. Audio tidak melewati endpoint /api/stream di Vercel.
+[Unduh APK 1.1.0](https://alun-jdku.vercel.app/download/Alun-1.1.0.apk) · [Panduan pemasangan](https://alun-jdku.vercel.app/download/#pasang) · [Kembali ke Alun](../README.md)
 
-Pemutar memakai rekaman langsung dari audioUrl jika ada. Untuk ID YouTube publik, AudioSource menggunakan NewPipeExtractor 0.26.3, salah satu dependensi BitChord. Aplikasi ini tidak menyertakan kode BitChord, InnerTubeX, akun YouTube, cookie atau proxy. Pembatasan ketersediaan dari penyedia tetap berlaku. Gunakan hanya untuk rekaman yang boleh diputar dengan cara ini.
+Saat build, tugas Gradle `syncAlun` menyalin antarmuka web dari direktori utama ke aset aplikasi. Edit berkas sumber di direktori utama, lalu buat ulang APK untuk melihat perubahan. Capacitor 7 menghubungkan antarmuka ke layanan pemutar Media3.
 
-## Build
+## Menyiapkan proyek
 
-Gunakan JDK 21, Node.js, Android SDK platform 35, build-tools 34.0.0 dan ANDROID_HOME. Jalankan perintah berikut dari folder android.
+Siapkan JDK 21, Node.js dengan npm, Android SDK Platform 35, dan Build Tools 34.0.0. Arahkan `ANDROID_HOME` ke direktori SDK. Dari direktori utama repositori, jalankan perintah berikut.
 
-    npm ci
-    ./gradlew :app:testDebugUnitTest :app:assembleDebug
+```sh
+cd android
+npm ci
+```
 
-Di Windows gunakan gradlew.bat. APK debug berada di app/build/outputs/apk/debug/app-debug.apk. Jika variabel ALUN_BUILD disetel, lokasi folder build berubah menjadi ALUN_BUILD/app. Untuk mengaktifkan tes jaringan pada satu rekaman publik, setel ALUN_LIVE_TEST=1 dan gunakan --rerun-tasks. Tes jaringan memeriksa status HTTP, tipe media dan isi respons.
+## Tes dan build debug
+
+Di Windows dengan PowerShell gunakan Gradle Wrapper berikut.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+```
+
+Di macOS atau Linux jalankan perintah berikut.
+
+```sh
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+APK tersedia di `app/build/outputs/apk/debug/app-debug.apk` dari direktori Android. Jika `ALUN_BUILD` diatur, direktori build modul berubah menjadi `$ALUN_BUILD/app`.
+
+Tes jaringan bersifat opsional. Atur `ALUN_LIVE_TEST=1` dan tambahkan `--rerun-tasks` ke perintah Gradle untuk memeriksa status HTTP, tipe media, dan isi respons pada satu rekaman publik.
+
+## Sumber audio
+
+Pencarian Spotify dan metadata YouTube menggunakan API Alun di Vercel. Pemutar memuat `audioUrl` jika tersedia. Untuk ID YouTube publik, [AudioSource](app/src/main/java/id/alun/player/AudioSource.kt) menggunakan NewPipeExtractor di perangkat. Audio tidak melewati `/api/stream` di Vercel. Integrasi ini tidak resmi dan akses dapat dibatasi oleh penyedia. Gunakan hanya untuk rekaman yang diizinkan.
 
 ## Batasan
 
