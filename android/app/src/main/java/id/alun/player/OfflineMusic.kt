@@ -1,0 +1,73 @@
+package id.alun.player
+
+import android.content.Context
+import com.getcapacitor.JSArray
+import com.getcapacitor.JSObject
+import com.getcapacitor.PluginCall
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.Executors
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+// Only the audio files distributed with Alun are eligible for offline storage.
+internal object OfflineMusic {
+    private data class Song(val file:String, val size:Long, val digest:String)
+    private val songs = mapOf(
+        "AlunMix0001" to Song("detak-8bit.mp3", 1130204L, "78ff37c9e66a6eaf76c21d19dc56fa16c910232084485be1fb82a7667a4f327e"),
+        "AlunMix0002" to Song("embun-pagi.mp3", 1825270L, "1475b8c82251425f32c30112e71ac1b29cd76b5a877e0df381df69d47871ccf8"),
+        "AlunMix0003" to Song("hujan-desember.mp3", 1739589L, "3efca9f3126d8cd1910005e62bffb87feaca10d64a27ef51e1585357b189ef31"),
+        "AlunMix0004" to Song("kopi-kedua.mp3", 1495918L, "5def769837d3541a7351c6ade6e3fe1e9c33db58a25f068ede8e0b880b8ddcf7"),
+        "AlunMix0005" to Song("lampu-kota.mp3", 1261861L, "c813fab010e18ba4b5ae8ed5fb8e0360846518ccb8208100caf0ab4c613a5b0e"),
+        "AlunMix0006" to Song("lantai-dansa.mp3", 1291954L, "686c50a4259f35e9af0db187290e8b5ebfb568e48ed984635c2c4a0b0fa6f009"),
+        "AlunMix0007" to Song("pelog-senja.mp3", 1495918L, "43f05a51eeecd2b3a11a2b26bca6112e824d49bbc0f33e997871f454d8ffafd3"),
+        "AlunMix0008" to Song("pulang.mp3", 1224663L, "0cf25023fb3c9ded71aa5ca6430432f74298fd879b5cfdf31681c9ecc7dccc98"),
+        "AlunMix0009" to Song("senja-malioboro.mp3", 1608350L, "382241114324a81a39c60a5e811695a36c482e9d097b881a0612631dbab35c80"),
+        "AlunMix0010" to Song("tol-tengah-malam.mp3", 1289865L, "f8c331bf1ee01a402b27d5e73d4aed802ea2afde7f048c7a271ab659ad0fad06")
+    )
+    private val worker = Executors.newSingleThreadExecutor()
+    private val http = OkHttpClient()
+
+    private fun file(context:Context,song:Song) = File(context.noBackupFilesDir,song.file)
+
+    fun local(context:Context,id:String):File? {
+        val song = songs[id] ?: return null
+        return file(context,song).takeIf { it.isFile && it.length()==song.size }
+    }
+
+    fun update(context:Context,call:PluginCall) {
+        worker.execute {
+            try {
+                val action = call.getString("action")
+                if (action != "list") {
+                    val song = requireNotNull(songs[call.getString("id")])
+                    val target = file(context,song)
+                    if (action == "remove") {
+                        check(!target.exists() || target.delete())
+                    } else {
+                        require(action == "save")
+                        val request = Request.Builder().url("https://alun-music.vercel.app/audio/${song.file}").build()
+                        val temp = File(target.path + ".part")
+                        try {
+                            http.newCall(request).execute().use { response ->
+                                check(response.isSuccessful)
+                                val source = requireNotNull(response.body).source()
+                                val bytes = source.readByteArray(song.size)
+                                check(source.exhausted())
+                                val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+                                check(digest.joinToString("") { "%02x".format(it) } == song.digest)
+                                temp.writeBytes(bytes)
+                            }
+                            check(temp.renameTo(target))
+                        } finally { temp.delete() }
+                    }
+                }
+                val ids = JSArray()
+                songs.keys.filter { local(context,it)!=null }.forEach { ids.put(it) }
+                call.resolve(JSObject().put("ids",ids))
+            } catch (error:Exception) {
+                call.reject("Offline storage unavailable",error)
+            }
+        }
+    }
+}

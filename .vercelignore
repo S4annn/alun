@@ -1,0 +1,17 @@
+android/
+docs/
+scripts/
+tests/
+*.md
+desktop.py
+local_player.py
+Alun.cmd
+.env*
+*.jks
+*.keystore
+*.pem
+*.key
+*.p12
+local.properties
+client_secret*.json
+google-services.json

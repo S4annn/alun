@@ -21,7 +21,7 @@ function applyDisplay(){
 systemMotion.addEventListener('change',applyDisplay);
 applyDisplay();
 
-const playable=id=>!!TR[id]?.yt;
+const playable=id=>!!(TR[id]?.yt||TR[id]?.original);
 // Keep one visible IFrame player mounted while Alun changes views.
 class EmbeddedDeck extends EventTarget{
   paused=true;ended=false;src='';duration=0;position=0;level=1;silent=false;rate=1;
@@ -121,7 +121,7 @@ class EmbeddedDeck extends EventTarget{
 }
 const android=window.Capacitor?.getPlatform?.()==='android';
 const nativeAudio=android?window.Capacitor.Plugins.AlunAudio:null;
-const apiHost=android?'https://alun-jdku.vercel.app':'';
+const apiHost=android?'https://alun-music.vercel.app':'';
 
 // Media3 owns the queue so it can continue while the WebView is suspended.
 class AndroidDeck extends EventTarget{
@@ -621,6 +621,7 @@ function vAlbum(id){
     +rows(ids,{head:true,albumNo:true,key:'album-'+id})}
 function vArtist(id){
 
+  if(id==='alun-originals')return offlineView();
   if(id.startsWith('yta-'))return vYtArtist(id);
   const ar=AR[id];if(!ar)return notFound('Artis');
   const source=C;
@@ -650,8 +651,108 @@ function favoriteCard(){
   return `<a class="topListen" href="#replay">${TR[id]?img(TR[id].album,'',112):''}
     <span><small>PALING LAMA DIDENGAR · ${yearKey()}</small><b>${esc(v.title)}</b>${esc(v.artist)} · ${fmt(v.seconds)}</span>${icon('chart')}</a>`;
 }
+// Stable IDs keep the bundled catalog playable after a restart or library restore.
+const originals=[
+  {"vid":"AlunMix0001","file":"detak-8bit.mp3","title":"Detak 8-bit","duration":71,"art":"level-satu","size":1130204,"hash":"78ff37c9e66a6eaf76c21d19dc56fa16c910232084485be1fb82a7667a4f327e"},
+  {"vid":"AlunMix0002","file":"embun-pagi.mp3","title":"Embun Pagi","duration":114,"art":"senja","size":1825270,"hash":"1475b8c82251425f32c30112e71ac1b29cd76b5a877e0df381df69d47871ccf8"},
+  {"vid":"AlunMix0003","file":"hujan-desember.mp3","title":"Hujan Desember","duration":109,"art":"teras-sore","size":1739589,"hash":"3efca9f3126d8cd1910005e62bffb87feaca10d64a27ef51e1585357b189ef31"},
+  {"vid":"AlunMix0004","file":"kopi-kedua.mp3","title":"Kopi Kedua","duration":93,"art":"teras-sore","size":1495918,"hash":"5def769837d3541a7351c6ade6e3fe1e9c33db58a25f068ede8e0b880b8ddcf7"},
+  {"vid":"AlunMix0005","file":"lampu-kota.mp3","title":"Lampu Kota","duration":79,"art":"kota-tanpa-tidur","size":1261861,"hash":"c813fab010e18ba4b5ae8ed5fb8e0360846518ccb8208100caf0ab4c613a5b0e"},
+  {"vid":"AlunMix0006","file":"lantai-dansa.mp3","title":"Lantai Dansa","duration":81,"art":"getar-lantai","size":1291954,"hash":"686c50a4259f35e9af0db187290e8b5ebfb568e48ed984635c2c4a0b0fa6f009"},
+  {"vid":"AlunMix0007","file":"pelog-senja.mp3","title":"Pelog Senja","duration":93,"art":"gending-elektronik","size":1495918,"hash":"43f05a51eeecd2b3a11a2b26bca6112e824d49bbc0f33e997871f454d8ffafd3"},
+  {"vid":"AlunMix0008","file":"pulang.mp3","title":"Pulang","duration":76,"art":"senja","size":1224663,"hash":"0cf25023fb3c9ded71aa5ca6430432f74298fd879b5cfdf31681c9ecc7dccc98"},
+  {"vid":"AlunMix0009","file":"senja-malioboro.mp3","title":"Senja Malioboro","duration":100,"art":"senja","size":1608350,"hash":"382241114324a81a39c60a5e811695a36c482e9d097b881a0612631dbab35c80"},
+  {"vid":"AlunMix0010","file":"tol-tengah-malam.mp3","title":"Tol Tengah Malam","duration":81,"art":"kota-tanpa-tidur","size":1289865,"hash":"f8c331bf1ee01a402b27d5e73d4aed802ea2afde7f048c7a271ab659ad0fad06"}
+];
+const downloaded=new Set(),pendingDownloads=new Set();
+const musicCache='alun-music-1';
+function addOriginals(){
+  const artist='alun-originals';
+  AR[artist]={id:artist,name:'Alun'};
+  for(const song of originals){
+    const id='yt-'+song.vid;
+    AL[id]={id,title:song.title,artist,tracks:[id],img:'art/'+song.art+'.jpg'};
+    TR[id]={...song,id,artist,album:id,no:1,curated:true,original:true,peaks:Array(120).fill(.3),
+      audioUrl:apiHost+'/audio/'+song.file};
+  }
+}
+function useDownload(song,blob){
+  const t=TR['yt-'+song.vid];
+  if(t.audioUrl.startsWith('blob:'))URL.revokeObjectURL(t.audioUrl);
+  t.audioUrl=blob?URL.createObjectURL(blob):'/audio/'+song.file;
+  if(blob)downloaded.add(song.vid);else downloaded.delete(song.vid);
+}
+async function nativeDownloads(action,id){
+  const result=await nativeAudio.downloads({action,id});
+  downloaded.clear();
+  for(const vid of result.ids)downloaded.add(vid);
+}
+async function restoreDownloads(){
+  try{
+    if(android)await nativeDownloads('list');
+    else{
+      const cache=await caches.open(musicCache);
+      for(const t of originals){
+        const response=await cache.match('/audio/'+t.file);
+        if(response)useDownload(t,await response.blob());
+      }
+    }
+  }catch{}
+}
+async function changeDownload(vid){
+  const song=originals.find(t=>t.vid===vid);
+  if(!song||pendingDownloads.has(vid))return;
+  const remove=downloaded.has(vid);
+  pendingDownloads.add(vid);
+  if(onHash('#unduhan'))rerender();
+  try{
+    if(android)await nativeDownloads(remove?'remove':'save',vid);
+    else{
+      const cache=await caches.open(musicCache),url='/audio/'+song.file;
+      if(remove){
+        await cache.delete(url);useDownload(song,null);
+      }else{
+        const response=await fetch(url);
+        if(!response.ok)throw Error();
+        const blob=await response.blob();
+        if(blob.size!==song.size)throw Error();
+        const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+        if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==song.hash)throw Error();
+        await cache.put(url,new Response(blob,{headers:{'Content-Type':'audio/mpeg'}}));
+        useDownload(song,blob);
+      }
+    }
+    toast(remove?'Unduhan dihapus':'Tersedia offline');
+  }catch{toast('Periksa koneksi dan ruang penyimpanan.')}
+  finally{pendingDownloads.delete(vid);if(onHash('#unduhan')||onHash('#koleksi'))rerender()}
+}
+function offlineView(){
+  const saved=originals.filter(t=>downloaded.has(t.vid));
+  const available=originals.filter(t=>!downloaded.has(t.vid));
+  const size=(saved.reduce((sum,t)=>sum+t.size,0)/1e6).toFixed(1);
+  function list(items){
+    const ids=items.map(t=>'yt-'+t.vid);
+    return items.map((t,i)=>{
+      const busy=pendingDownloads.has(t.vid),remove=downloaded.has(t.vid);
+      const action=remove?'Hapus unduhan':'Unduh';
+      return `<div class="offline-row">
+        <button data-act="original" data-ctx="${ids.join(',')}" data-track="${ids[i]}">${img(ids[i],'',52)}
+        <span><b>${esc(t.title)}</b><small>${fmt(t.duration)} · ${(t.size/1e6).toFixed(1)} MB</small></span></button>
+        <button class="ibtn" data-act="download" data-vid="${t.vid}" aria-label="${action}" title="${action}" ${busy?'disabled':''}>${busy?'…':icon(remove?'trash':'download')}</button>
+      </div>`;
+    }).join('');
+  }
+  return `<div class="sec-h"><h2>Unduhan</h2><small>${saved.length} / ${originals.length} · ${size} MB</small></div>
+    <p class="small">Hanya audio Alun di bawah ini yang bisa diunduh. Lagu Spotify dan YouTube tetap membutuhkan internet.</p>
+    ${saved.length?`<section class="sec"><div class="sec-h"><h2>Di perangkat ini</h2>
+    <button class="mix" data-act="playctx" data-ctx="${saved.map(t=>'yt-'+t.vid).join(',')}">${icon('play')} Putar semua</button></div>${list(saved)}</section>`:''}
+    ${available.length?`<section class="sec"><div class="sec-h"><h2>Alun Originals</h2></div>${list(available)}</section>`:''}`;
+}
+
 function vCollection(){
   return favoriteCard()+`<div class="library-links">
+    <a href="#unduhan">${icon('download')} Unduhan <small>${downloaded.size} / ${originals.length}</small></a>
+    <button data-act="importList" data-provider="spotify">${icon('list')} Impor playlist Spotify</button>
     <button data-act="importList">${icon('list')} Impor playlist YouTube</button>
     <a href="#replay">${icon('chart')} Alun Recap</a>
     <a href="#riwayat">${icon('history')} Riwayat <small>${S.history.length} lagu</small></a>
@@ -701,6 +802,8 @@ function spShelf(kind,q){
     spQuery=key;spTab='track';
     clearTimeout(spTimer);spController?.abort();spController=null;
   }
+  const snapshot=kind==='playlist'&&pinned.find(x=>x.id===q&&x.items?.length);
+  if(snapshot)spCache.set(key,{title:snapshot.name,items:snapshot.items,until:Infinity});
   const entry=spCache.get(key);
   if(!entry||entry.until<Date.now()){
     clearTimeout(spTimer);
@@ -727,7 +830,8 @@ function spShelf(kind,q){
   const chips=tabs.length>1?`<div class="moods">${tabs.map(k=>`<button class="chip" aria-pressed="${k===spTab}" data-sp-tab="${k}">${spKinds[k]}</button>`).join('')}</div>`:'';
   const inLibrary=pinned.some(x=>x.id===q);
   const pin=['artist','playlist','album'].includes(kind)?`<button class="chip pinSpotify" data-act="pinSpotify" data-kind="${kind}" data-id="${q}" data-title="${esc(title)}" data-cover="${esc(https(entry.items[0]?.image))}">${inLibrary?'Hapus dari koleksi':'+ Simpan ke koleksi'}</button>`:'';
-  return header+pin+chips+entry.items.filter(i=>i.kind===spTab).map(i=>{
+  const importButton=kind==='playlist'&&!snapshot?`<button class="chip" data-act="importList" data-provider="spotify" data-source="${q}">${icon('list')} Impor playlist Spotify</button>`:'';
+  return header+pin+importButton+(snapshot?'<p class="small">'+snapshot.items.length+' · '+languageUI.text('Salinan playlist')+'</p>':'')+chips+entry.items.filter(i=>i.kind===spTab).map(i=>{
     const media=['track','episode'].includes(i.kind);
     const url=spLink(i.kind,i.id);
     return `<div class="sp-row">
@@ -1219,11 +1323,65 @@ view.addEventListener('input',event=>{
   }
   $('#noSettings').hidden=found;
 });
+let importSession=0;
+function openImport(provider){
+  const spotify=provider==='spotify';
+  const form=$('#importPlaylist');
+  form.reset();
+  form.dataset.provider=spotify?'spotify':'youtube';
+  form.querySelector('[type=submit]').disabled=false;
+  $('#importStatus').textContent='';
+  $('#importTitle').textContent=spotify?'Impor playlist Spotify':'Impor dari YouTube';
+  form.querySelector('p.small').textContent=spotify
+    ?'Tempel tautan playlist publik Spotify. Hingga 50 lagu akan disimpan sebagai daftar. Impor ulang untuk memperbarui.'
+    :'Impor hingga 50 video pertama dari playlist publik YouTube atau YouTube Music.';
+  $('#listUrl').placeholder=spotify?'https://open.spotify.com/playlist/…':'https://music.youtube.com/playlist?list=…';
+  $('#listName').required=!spotify;
+  $('#listName').parentElement.hidden=spotify;
+  ++importSession;
+  $('#importDialog').showModal();
+}
+function snapshotTracks(items){
+  if(!Array.isArray(items))return [];
+  return items.filter(t=>t?.kind==='track'&&/^[a-zA-Z0-9]{22}$/.test(t.id)&&
+    typeof t.name==='string'&&typeof t.artist==='string').slice(0,50).map(t=>({
+      kind:'track',id:t.id,name:t.name.slice(0,180),artist:t.artist.slice(0,180),
+      seconds:Number(t.seconds)||0,image:https(t.image).startsWith('https://i.scdn.co/')?t.image:''
+    }));
+}
+async function importSpotify(url,submit,status,session){
+  const match=url.pathname.match(/^\/(?:intl-[a-z-]+\/)?playlist\/([a-zA-Z0-9]{22})\/?$/i);
+  if(url.origin!=='https://open.spotify.com'||!match){
+    status.textContent='Gunakan tautan playlist publik dari open.spotify.com.';return;
+  }
+  const id=match[1];
+  submit.disabled=true;
+  status.textContent='Memuat playlist…';
+  try{
+    const data=await spFetch('playlist',id);
+    if(!$('#importDialog').open||session!==importSession)return;
+    const items=snapshotTracks(data.items);
+    if(!items.length)throw Error();
+    const entry={id,kind:'playlist',name:String(data.title||'Spotify').slice(0,180),image:items[0].image,items};
+    const next=[entry,...pinned.filter(x=>x.id!==id)];
+    store.set('pinnedSpotify',next);
+    if(JSON.stringify(store.get('pinnedSpotify',[]))!==JSON.stringify(next)){
+      status.textContent='Penyimpanan penuh. Ekspor koleksi di Pengaturan.';return;
+    }
+    pinned=next;
+    $('#importDialog').close();
+    location.hash='spotify-playlist-'+id;
+    toast(languageUI.text('Playlist diimpor')+' · '+items.length);
+  }catch{status.textContent='Playlist belum bisa diimpor. Periksa tautan dan akses publiknya.'}
+  finally{if(session===importSession)submit.disabled=false}
+}
 $('#importPlaylist').onsubmit=async event=>{
   event.preventDefault();
   const submit=event.target.querySelector('button[type=submit]');
   const status=$('#importStatus');
   const url=new URL($('#listUrl').value);
+  const session=importSession;
+  if(event.target.dataset.provider==='spotify')return importSpotify(url,submit,status,session);
   const playlistId=url.searchParams.get('list');
   const name=$('#listName').value.trim();
   if(!name||!['www.youtube.com','youtube.com','music.youtube.com','m.youtube.com','youtu.be'].includes(url.hostname)||!/^PL[\w-]{8,64}$/.test(playlistId)){
@@ -1234,12 +1392,12 @@ $('#importPlaylist').onsubmit=async event=>{
   status.textContent='Memuat playlist…';
   try{
     const {items}=await yt('playlistItems',{playlistId});
-    if(!$('#importDialog').open)return;
+    if(!$('#importDialog').open||session!==importSession)return;
     const ids=[...new Set(items.map(item=>item.snippet?.resourceId?.videoId).filter(okVid))];
     const missing=ids.filter(id=>!TR['yt-'+id]?.duration);
     if(missing.length){
       const videos=await yt('videos',{id:missing.join(',')});
-      if(!$('#importDialog').open)return;
+      if(!$('#importDialog').open||session!==importSession)return;
       videos.items.forEach(ingestYt);
     }
     const tracks=ids.map(id=>'yt-'+id).filter(id=>TR[id]?.duration);
@@ -1252,8 +1410,8 @@ $('#importPlaylist').onsubmit=async event=>{
     status.textContent='';
     location.hash='daftar-'+playlist.id;
     toast(tracks.length+' video diimpor');
-  }catch{status.textContent='Playlist belum bisa diimpor. Periksa tautan dan akses publiknya.'}
-  finally{submit.disabled=false}
+  }catch{if(session===importSession)status.textContent='Playlist belum bisa diimpor. Periksa tautan dan akses publiknya.'}
+  finally{if(session===importSession)submit.disabled=false}
 };
 function libraryData(){
   const ids=new Set([...S.liked,...S.playlists.flatMap(p=>p.tracks)]);
@@ -1312,7 +1470,7 @@ function mergeLibrary(data){
         if(!x||!['album','playlist','artist'].includes(x.kind)||typeof x.id!=='string'||
           !/^[a-zA-Z0-9]{22}$/.test(x.id)||pinned.some(t=>t.id===x.id))continue;
         const image=https(x.image);
-        pinned.push({id:x.id,name:String(x.name).slice(0,180),kind:x.kind,
+        pinned.push({id:x.id,items:x.kind==='playlist'?snapshotTracks(x.items):[],name:String(x.name).slice(0,180),kind:x.kind,
           image:image.startsWith('https://i.scdn.co/')?image:''});
       }
       store.set('pinnedSpotify',pinned);
@@ -1343,6 +1501,7 @@ function route(){
   else if(h==='replay')html=replayView();
   else if(h==='riwayat')html=historyView();
   else if(h==='koleksi')html=vCollection();
+  else if(h==='unduhan'){html=offlineView();nav='koleksi'}
   else if(h==='suka'){html=vLiked();nav='koleksi'}
   else if(h==='putar')html=vNow();
   else if(h.startsWith('album-'))html=vAlbum(h.slice(6));
@@ -1591,7 +1750,7 @@ function songMenu(t){
       ${item('next','next','Putar berikutnya')}
       ${item('append','addq','Tambah ke antrean')}
       ${item('playlist','list','Tambah ke playlist')}
-      ${item('radio','radio','Mulai radio lagu')}
+      ${t.original?item('download',downloaded.has(t.vid)?'trash':'download',downloaded.has(t.vid)?'Hapus unduhan':'Unduh'):item('radio','radio','Mulai radio lagu')}
     </div>
     <div class="sheetGroup">
       ${!a.single?`<a href="#album-${esc(a.id)}">${icon('lib')}Album · ${esc(a.title)}</a>`:''}
@@ -1616,6 +1775,7 @@ function songMenu(t){
     const option=e.target.closest('[data-option]')?.dataset.option;
     if(!option)return;
     d.close();
+    if(option==='download'&&t.original)return changeDownload(t.vid);
     if(option==='next'){
       if(!S.queue.length)return addQueue(t.id);
       S.queue.splice(S.qi+1,0,t.id);
@@ -1788,10 +1948,11 @@ document.addEventListener('click',e=>{
     case 'pinSpotify':{
       const {id,kind,title,cover}=b.dataset;
       const exists=pinned.some(x=>x.id===id);
-      if(exists)pinned=pinned.filter(x=>x.id!==id);
+      if(exists){pinned=pinned.filter(x=>x.id!==id);for(const [key,value] of spCache)if(value.until===Infinity&&JSON.parse(key)[1]===id)spCache.delete(key)}
       else pinned.unshift({id,kind,name:title,image:cover});
       store.set('pinnedSpotify',pinned);
       b.textContent=exists?'+ Simpan ke koleksi':'Hapus dari koleksi';
+      if(exists)rerender();
       toast(exists?'Dihapus dari koleksi':'Tersimpan di Koleksi');break;
     }
     case 'resetDisplay':
@@ -1806,7 +1967,12 @@ document.addEventListener('click',e=>{
       toast('Radio dimulai · '+ids.length+' lagu');
       break;
     }
-    case 'importList': $('#importDialog').showModal();break;
+    case 'original': playList(ctx(),b.dataset.track,'originals');break;
+    case 'download': changeDownload(b.dataset.vid);break;
+    case 'importList':
+      openImport(b.dataset.provider);
+      if(b.dataset.source)$('#listUrl').value=spLink('playlist',b.dataset.source);
+      break;
     case 'story': openStory();break;
     case 'resetReplay':if(confirm(languageUI.text('Hapus statistik tahun ini?'))){delete replay[yearKey()];dirtyReplay=true;resetListening();rerender()}break;
     case 'sync': syncCloud(true);break;
@@ -2173,6 +2339,8 @@ async function boot(){
   const catalog=C;
   C=null;
   loadCatalog(catalog);
+  addOriginals();
+  await restoreDownloads();
   hydrateRemote();
   if(window.alunCloud?.connected)await syncCloud(false);
   S.history=S.history.filter(id=>TR[id]);
@@ -2472,7 +2640,7 @@ story.onclose=()=>{
 };
 function cloudControls(){
   if(!window.ALUN_GOOGLE_CLIENT_ID)return '<p class="small">Sinkronisasi Google Drive belum dikonfigurasi.</p>';
-  if(!profile.google)return '<p class="small">Masuk dengan Google dari layar awal untuk menyinkronkan playlist dan favorit.</p>';
+  if(!profile.google)return '';
   return `<button data-act="sync">${icon('history')} Sinkronkan Google Drive</button><p class="small" id="syncState">${esc(syncState)}</p>`;
 }
 let syncTimer,syncRunning=false,syncState='Playlist dan favorit disinkronkan saat akun terhubung.';

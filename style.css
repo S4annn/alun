@@ -644,6 +644,14 @@ kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 
 .library-links button:hover{color:light-dark(#b92042,var(--acc))}
 #importPlaylist label{display:grid;gap:5px;margin-block:16px}
 #importStatus{font-size:14px}
+.offline-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.offline-row button:first-child{display:flex;align-items:center;flex:1;min-width:0;text-align:left;gap:14px;padding:0;border:none;background:none;color:inherit}
+.offline-row img{border-radius:10px;object-fit:cover}
+.offline-row span{display:grid;gap:4px}
+.offline-row small{color:var(--muted);font-variant-numeric:tabular-nums}
+.offline-row .ibtn{min-width:44px;min-height:44px}
+.offline-row button:hover{color:var(--acc)}
+#view:has(.offline-row){max-width:840px;margin-inline:auto}
 .view details .sbtn{color:var(--ink);overflow-wrap:anywhere}
 .view details{margin-top:24px}
 @media(max-width:760px){.library-links button{font-size:14px;gap:10px}}

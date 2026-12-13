@@ -1,3 +1,3 @@
-window.ALUN_YT_KEY="";
+// Browser configuration is public. Keep provider secrets in server environment variables.
 
 window.ALUN_GOOGLE_CLIENT_ID = "";

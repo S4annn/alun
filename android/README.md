@@ -1,6 +1,6 @@
 # Alun untuk Android
 
-[Unduh APK 1.1.1](https://alun-jdku.vercel.app/download/Alun-1.1.1.apk) · [Panduan pemasangan](https://alun-jdku.vercel.app/download/#pasang) · [Kembali ke Alun](../README.md)
+[Unduh APK 1.2.0](https://alun-music.vercel.app/download/Alun-1.2.0.apk) · [Panduan pemasangan](https://alun-music.vercel.app/download/#pasang) · [Kembali ke Alun](../README.md)
 
 Saat build, tugas Gradle `syncAlun` menyalin antarmuka web dari direktori utama ke aset aplikasi. Edit berkas sumber di direktori utama, lalu buat ulang APK untuk melihat perubahan. Capacitor 7 menghubungkan antarmuka ke layanan pemutar Media3.
 
@@ -31,9 +31,11 @@ APK tersedia di `app/build/outputs/apk/debug/app-debug.apk` dari direktori Andro
 
 Tes jaringan bersifat opsional. Atur `ALUN_LIVE_TEST=1` dan tambahkan `--rerun-tasks` ke perintah Gradle untuk memeriksa status HTTP, tipe media, dan isi respons pada satu rekaman publik.
 
+Jalankan `./gradlew :app:lintDebug` untuk memeriksa proyek. Di PowerShell gunakan `.\gradlew.bat :app:lintDebug`.
+
 ## Sumber audio
 
-Pencarian Spotify dan metadata YouTube menggunakan API Alun di Vercel. Pemutar memuat `audioUrl` jika tersedia. Untuk ID YouTube publik, [AudioSource](app/src/main/java/id/alun/player/AudioSource.kt) menggunakan NewPipeExtractor di perangkat. Audio tidak melewati `/api/stream` di Vercel. Integrasi ini tidak resmi dan akses dapat dibatasi oleh penyedia. Gunakan hanya untuk rekaman yang diizinkan.
+Pencarian Spotify dan metadata YouTube menggunakan API Alun di Vercel. Untuk Alun Originals, pemutar mengutamakan berkas yang sudah diunduh dan diverifikasi. Pemutar memuat `audioUrl` jika tersedia. Untuk ID YouTube publik, [AudioSource](app/src/main/java/id/alun/player/AudioSource.kt) menggunakan NewPipeExtractor di perangkat. Audio tidak melewati `/api/stream` di Vercel. Integrasi ini tidak resmi dan akses dapat dibatasi oleh penyedia. Gunakan hanya untuk rekaman yang diizinkan.
 
 ## Batasan
 

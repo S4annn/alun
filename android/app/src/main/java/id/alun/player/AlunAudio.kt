@@ -15,6 +15,11 @@ import com.getcapacitor.annotation.CapacitorPlugin
 
 @CapacitorPlugin(name="AlunAudio")
 class AlunAudio : Plugin() {
+    @PluginMethod
+    fun downloads(call:PluginCall) {
+        OfflineMusic.update(context,call)
+    }
+
     private val controller by lazy {
         val token = SessionToken(context,ComponentName(context,PlaybackService::class.java))
         MediaController.Builder(context,token).buildAsync()
@@ -104,7 +109,8 @@ class AlunAudio : Plugin() {
                     val song=queue.getJSONObject(i)
                     val id=song.getString("vid")
                     require(id.matches(Regex("[a-zA-Z0-9_-]{11}")))
-                    val direct=song.optString("audioUrl").takeIf { it.startsWith("https://") }
+                    val direct=OfflineMusic.local(context,id)?.let { android.net.Uri.fromFile(it).toString() }
+                        ?: song.optString("audioUrl").takeIf { it.startsWith("https://") }
                     val meta=MediaMetadata.Builder().setTitle(song.getString("title"))
                         .setArtist(song.getString("artist")).build()
                     MediaItem.Builder().setMediaId(id).setUri(direct ?: "alun://track/$id")

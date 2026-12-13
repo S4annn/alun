@@ -9,3 +9,15 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+*.jks
+*.keystore
+*.key
+*.p12
+*.pem
+local.properties
+google-services.json
+client_secret*.json
+*.log
+*.aab
+*.apk
+!download/Alun-*.apk

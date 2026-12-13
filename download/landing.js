@@ -1,5 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const translations={
+  "Apa yang bisa diunduh?": "What can I download?",
+  "Di Koleksi, buka Unduhan untuk menyimpan 10 lagu Alun Originals. Impor Spotify dan YouTube menyimpan daftar lagu saja. Pemutaran lagu dari layanan tersebut membutuhkan internet.": "Open Downloads in your Library to save 10 Alun Originals. Spotify and YouTube imports save track listings only. Playing those tracks requires an internet connection.",
   "Alun — Unduh pemutar musik untuk Android": "Alun — Download the Android music player",
   "Lewati navigasi": "Skip navigation",
   "Fitur": "Features",
@@ -34,13 +36,13 @@ const translations={
   "Tukar kode dengan teman tepercaya. Coba jaringan berbeda jika koneksi langsung tersedia, atau gunakan Wi-Fi yang sama. Biarkan Alun terbuka di kedua perangkat dan pastikan keduanya terhubung ke internet.": "Exchange codes with a trusted friend. Try different networks if a direct connection is possible, or use the same Wi-Fi. Keep Alun open and both devices online.",
   "Pasang": "Install",
   "Bagaimana cara memasangnya?": "How do I install it?",
-  "Unduh dan buka Alun-1.1.1.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.": "Download and open Alun-1.1.1.apk. If prompted, allow installs from your browser. Choose Install or Update. You can turn that permission off afterwards.",
+  "Unduh dan buka Alun-1.2.0.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.": "Download and open Alun-1.2.0.apk. If prompted, allow installs from your browser. Choose Install or Update. You can turn that permission off afterwards.",
   "Bagaimana dengan playlist lama?": "What happens to my playlists?",
   "Perbarui langsung tanpa menghapus Alun. Untuk cadangan, buka Pengaturan, lalu pilih Ekspor playlist dan favorit. Data tamu disimpan di perangkat.": "Update without uninstalling Alun. For a backup, open Settings and export your playlists and favorites. Guest data stays on your device.",
   "Dari mana musiknya?": "Where does the music come from?",
   "Spotify menyediakan peringkat dan informasi katalog. Pemutar Android mencocokkan lagu dengan sumber audio yang tersedia. Versi lagu dapat berbeda. Alun adalah aplikasi independen dan memerlukan koneksi internet.": "Spotify provides charts and catalog information. The Android player matches tracks to available sources, so versions may differ. Alun is independent and needs an internet connection.",
   "Detail file dan verifikasi": "File details and verification",
-  "Alun 1.1.1 · APK debug · id.alun.player · 11.491.446 byte": "Alun 1.1.1 · Debug APK · id.alun.player · 11,491,446 bytes",
+  "Alun 1.2.0 · APK debug · id.alun.player · 11.472.799 byte": "Alun 1.2.0 · Debug APK · id.alun.player · 11,472,799 bytes",
   "Salin SHA-256": "Copy SHA-256",
   "Satu lagu": "One more",
   "lagi?": "song?",
@@ -58,7 +60,7 @@ const translations={
   "Saat terhubung ke internet": "When online",
   "Pencarian dan pemutaran dapat mengirim kata kunci, judul, artis, atau ID lagu ke server Alun dan penyedia seperti Spotify, YouTube, dan LRCLIB. Penyedia hosting dan layanan eksternal seperti Google Fonts dapat menerima alamat IP serta informasi browser saat memuat halaman.": "Search and playback may send queries, titles, artists, or track IDs to Alun servers and providers such as Spotify, YouTube, and LRCLIB. Hosting providers and external services such as Google Fonts may receive your IP address and browser information when loading this page.",
   "Fitur pilihan": "Optional features",
-  "Dengar berdua memakai Google STUN untuk mencari koneksi langsung. Kode sesi dapat memuat alamat IP. Bagikan kode sesi hanya kepada teman tepercaya. Jika sinkronisasi Google Drive tersedia dan kamu mengaktifkannya, playlist dan favorit disimpan di folder aplikasi Drive.": "Listen together uses Google STUN to find a direct connection. Session codes can contain your IP address. Share them only with a trusted friend. When available and enabled, Google Drive sync stores playlists and favorites in the app folder on Drive.",
+  "Dengar berdua memakai Google STUN untuk mencari koneksi langsung. Kode sesi dapat memuat alamat IP. Bagikan kode sesi hanya kepada teman tepercaya. Cadangan koleksi disimpan sebagai file JSON di lokasi pilihanmu.": "Listen together uses Google STUN to find a direct connection. Session codes can contain your IP address. Share them only with a trusted friend. Library backups are saved as JSON files in the location you choose.",
   "Musik dan hak cipta": "Music and copyright",
   "Gunakan Alun untuk konten yang boleh kamu akses dan ikuti ketentuan masing-masing penyedia. Mengunduh aplikasi tidak memberi hak untuk menyalin atau menyebarkan rekaman, gambar, atau lirik.": "Only use Alun for content you may access. Follow each provider’s terms. Downloading the app does not grant rights to copy or distribute recordings, artwork, or lyrics.",
   "Ketersediaan lagu": "Track availability",
@@ -149,7 +151,7 @@ for(const card of document.querySelectorAll('.choices details')){
     for(const other of document.querySelectorAll('.choices details'))if(other!==card)other.open=false;
     const photo=card.dataset.photo;
     $('.sample').classList.toggle('full',['player','home'].includes(photo));
-    $('#featureImage').src=photo+'.png';
+    $('#featureImage').src='/download/'+photo+'.png';
     $('#featureImage').alt=card.querySelector('summary').textContent;
   });
 }

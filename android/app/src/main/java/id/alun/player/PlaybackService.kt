@@ -56,7 +56,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val streams = ResolvingDataSource.Factory(DefaultHttpDataSource.Factory()) { spec ->
+        val streams = ResolvingDataSource.Factory(DefaultDataSource.Factory(this)) { spec ->
             if (spec.uri.scheme != "alun") spec else {
                 val id = spec.uri.lastPathSegment ?: throw IOException("Missing track")
                 val source = try {

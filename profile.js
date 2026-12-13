@@ -10,6 +10,16 @@ if(window.Capacitor?.getPlatform?.()==='android'||location.protocol==='file:'){
 }
 const languageUI=(()=>{
   const en={
+    'Unduhan':'Downloads','Unduh':'Download','Hapus unduhan':'Remove download','Di perangkat ini':'On this device',
+    'Unduhan dihapus':'Download removed','Tersedia offline':'Available offline',
+    'Hanya audio Alun di bawah ini yang bisa diunduh. Lagu Spotify dan YouTube tetap membutuhkan internet.':'Only the Alun recordings below can be downloaded. Spotify and YouTube tracks still need internet access.',
+    'Periksa koneksi dan ruang penyimpanan.':'Check your connection and storage space.',
+    'Spotify tersimpan':'Saved from Spotify','Impor playlist Spotify':'Import Spotify playlist','Playlist diimpor':'Playlist imported','Salinan playlist':'Playlist snapshot',
+    'Gunakan tautan playlist publik dari open.spotify.com.':'Use a public playlist link from open.spotify.com.',
+    'Tempel tautan playlist publik Spotify. Hingga 50 lagu akan disimpan sebagai daftar. Impor ulang untuk memperbarui.':'Paste a public Spotify playlist link. Save up to 50 track listings. Import again to refresh.',
+    'Playlist belum bisa diimpor. Periksa tautan dan akses publiknya.':'Import failed. Check the link and make sure the playlist is public.',
+    'Memuat playlist…':'Loading playlist…',
+    'Isi nama dan tautan playlist YouTube publik dengan ID berawalan PL.':'Enter a name and a public YouTube playlist URL with an ID starting with PL.',
     'Lagu galau':'Heartbreak songs',
     'Dengar berdua · Beta':'Listen together · Beta',
     'Kelola sesi dengar berdua':'Manage listening session',
@@ -335,7 +345,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=28';
+    script.src = 'app.js?v=29';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }

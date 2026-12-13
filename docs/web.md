@@ -21,10 +21,10 @@ Server lokal meneruskan permintaan metadata YouTube ke API Alun di Vercel. Jalur
 Untuk memeriksa tata letak, gambar, dan tombol unduhan secara terpisah, jalankan server statis dari direktori utama.
 
 ```sh
-python -m http.server 8000 --bind 127.0.0.1 --directory download
+python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Buka [127.0.0.1:8000](http://127.0.0.1:8000/). Pratinjau ini hanya menyajikan isi folder `download`. Tautan menuju pemutar di akar situs perlu diuji pada deployment lengkap.
+Buka [127.0.0.1:8000](http://127.0.0.1:8000/download/). Pratinjau statis ini menyajikan folder proyek. Aturan Vercel untuk `/` (halaman unduhan) dan `/app` (pemutar) perlu diuji pada deployment lengkap.
 
 ## Deployment Vercel
 
@@ -51,8 +51,8 @@ Untuk rekaman yang boleh disiarkan, tambahkan `audioUrl` pada entri lagu di [cat
 
 Gunakan URL HTTPS langsung dan durasi rekaman yang sesuai. Server audio perlu mengizinkan CORS dari origin aplikasi dan mendukung permintaan byte range agar pengguna bisa menggeser posisi putar. Kolom `lrc` opsional untuk lirik berpenanda waktu yang boleh digunakan. Seluruh katalog dapat dibaca publik.
 
-## Google Drive opsional
+## Profil dan penyimpanan
 
-Aktifkan Google Drive API, siapkan layar persetujuan OAuth, lalu buat client bertipe **Web application**. Daftarkan origin yang digunakan, termasuk port untuk pengujian lokal, misalnya `http://127.0.0.1:8313`. Isi `ALUN_GOOGLE_CLIENT_ID` di [config.js](../config.js) dengan ID publik. Simpan client secret di luar repositori dan aplikasi browser.
+Halaman awal menggunakan profil tamu. Kode integrasi Drive di [cloud.js](../cloud.js) belum terhubung ke alur masuk. Mengisi client ID saja tidak mengaktifkan sinkronisasi. Untuk berpindah domain, ekspor koleksi di perangkat atau situs lama, lalu impor JSON di Pengaturan pada domain baru.
 
-[cloud.js](../cloud.js) memakai `openid` dan `profile` untuk identitas serta `drive.appdata` untuk koleksi di folder aplikasi Drive. Sinkronisasi meliputi playlist dan favorit. Statistik Alun Recap tetap di perangkat. Jika dua perangkat mengubah playlist yang sama, periksa kedua versi setelah sinkronisasi. Hubungkan kembali dari Pengaturan saat akses kedaluwarsa.
+Daftar Spotify publik disimpan sebagai salinan metadata hingga 50 lagu. Impor ulang tautan yang sama untuk memperbarui daftar. Unduhan Alun Originals menggunakan Cache Storage di web dan direktori internal aplikasi di Android. Berkas audio tidak disertakan dalam cadangan JSON.

@@ -16,6 +16,8 @@ class Alun(handler, SimpleHTTPRequestHandler):
         if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}':
             return self.send_error(400)
         url = urlsplit(self.path)
+        if url.path == '/app':
+            self.path = '/index.html'
         if url.path == '/api/spotify':
             from api.spotify import handler as spotify
             return spotify.do_GET(self)
@@ -23,7 +25,7 @@ class Alun(handler, SimpleHTTPRequestHandler):
             return handler.do_GET(self)
         if url.path == '/api/youtube':
             try:
-                with urlopen('https://alun-jdku.vercel.app/api/youtube?' + url.query, timeout=12) as response:
+                with urlopen('https://alun-music.vercel.app/api/youtube?' + url.query, timeout=12) as response:
                     data = response.read()
             except OSError:
                 return self.send_error(502)
@@ -34,10 +36,10 @@ class Alun(handler, SimpleHTTPRequestHandler):
             if self.command != 'HEAD':
                 self.wfile.write(data)
             return
-        if url.path not in ('/', '/index.html', '/style.css', '/app.js', '/config.js',
+        if url.path not in ('/', '/app', '/index.html', '/style.css', '/app.js', '/config.js',
                              '/profile.js', '/catalog.json', '/cloud.js', '/manifest.webmanifest',
                              '/icon192.png', '/icon512.png', '/sw.js') and not re.fullmatch(
-                                 r'/art/[\w-]+\.jpg', url.path):
+                                 r'/(?:art/[\w-]+\.jpg|audio/[\w-]+\.mp3)', url.path):
             return self.send_error(404)
         if self.command == 'HEAD':
             return SimpleHTTPRequestHandler.do_HEAD(self)
