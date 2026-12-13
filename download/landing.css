@@ -201,3 +201,5 @@ header .web{margin-left:0}
 @media(max-width:370px){header .web svg{display:none}header .web{font-size:13px;padding:0 8px}html[lang=en] .actions{flex-wrap:wrap}}
 html[lang=en] h1{font-size:clamp(50px,8.55vw,128px)}
 @media(max-width:800px){html[lang=en] h1{font-size:clamp(46px,16.5vw,92px)}}
+
+#downloads:not([hidden]){display:block;font-size:14px;margin-top:12px;color:#fbb0bd;font-variant-numeric:tabular-nums}

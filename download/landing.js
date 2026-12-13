@@ -36,13 +36,13 @@ const translations={
   "Tukar kode dengan teman tepercaya. Coba jaringan berbeda jika koneksi langsung tersedia, atau gunakan Wi-Fi yang sama. Biarkan Alun terbuka di kedua perangkat dan pastikan keduanya terhubung ke internet.": "Exchange codes with a trusted friend. Try different networks if a direct connection is possible, or use the same Wi-Fi. Keep Alun open and both devices online.",
   "Pasang": "Install",
   "Bagaimana cara memasangnya?": "How do I install it?",
-  "Unduh dan buka Alun-1.4.0.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.": "Download and open Alun-1.4.0.apk. If prompted, allow installs from your browser. Choose Install or Update. You can turn that permission off afterwards.",
+  "Unduh dan buka Alun-1.5.0.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.": "Download and open Alun-1.5.0.apk. If prompted, allow installs from your browser. Choose Install or Update. You can turn that permission off afterwards.",
   "Bagaimana dengan playlist lama?": "What happens to my playlists?",
   "Perbarui langsung tanpa menghapus Alun. Untuk cadangan, buka Pengaturan, lalu pilih Ekspor playlist dan favorit. Data tamu disimpan di perangkat.": "Update without uninstalling Alun. For a backup, open Settings and export your playlists and favorites. Guest data stays on your device.",
   "Dari mana musiknya?": "Where does the music come from?",
   "Spotify menyediakan peringkat dan informasi katalog. Pemutar Android mencocokkan lagu dengan sumber audio yang tersedia. Versi lagu dapat berbeda. Alun adalah aplikasi independen dan memerlukan koneksi internet.": "Spotify provides charts and catalog information. The Android player matches tracks to available sources, so versions may differ. Alun is independent and needs an internet connection.",
   "Detail file dan verifikasi": "File details and verification",
-  "Alun 1.4.0 · APK debug · id.alun.player · 11.595.865 byte": "Alun 1.4.0 · Debug APK · id.alun.player · 11,595,865 bytes",
+  "Alun 1.5.0 · APK debug · id.alun.player · 11.565.229 byte": "Alun 1.5.0 · Debug APK · id.alun.player · 11,565,229 bytes",
   "Salin SHA-256": "Copy SHA-256",
   "Satu lagu": "One more",
   "lagi?": "song?",
@@ -86,6 +86,7 @@ const translations={
   "Pilih Salin di perangkatmu": "Choose Copy on your device"
 };
 const originals=new Map(Object.entries(translations).map(([key,value])=>[value,key]));
+let downloadCount=0;
 let english=true;
 try{english=localStorage.getItem('alun-site-language')!=='id'}catch{}
 function tr(text){
@@ -117,6 +118,7 @@ $('#locale').onclick=()=>{
     localStorage.setItem('alun-language',english?'en':'id');
   }catch{}
   renderLanguage();
+  renderCount();
   update();
 };
 renderLanguage();
@@ -291,3 +293,19 @@ $('#salin').onclick=async function(){
     this.textContent=tr('Pilih Salin di perangkatmu');
   }
 };
+
+function renderCount(){
+  const node=$('#downloads');
+  node.hidden=!(downloadCount>0);
+  node.textContent=downloadCount.toLocaleString(english?'en-US':'id-ID')+
+    (english?(downloadCount===1?' APK download':' APK downloads'):' unduhan APK')+' · GitHub';
+}
+// Keep direct local links if GitHub is unavailable or publication is pending.
+fetch('/api/downloads').then(r=>r.json()).then(({total,files})=>{
+  for(const a of document.querySelectorAll('a[download][href$=".apk"]')){
+    const name=a.pathname.split('/').pop();
+    const url=files[name];
+    if(url?.startsWith('https://github.com/S4annn/alun/releases/download/')&&url.endsWith('/'+name))a.href=url;
+  }
+  if(Number.isSafeInteger(total)){downloadCount=total;renderCount()}
+}).catch(()=>{});

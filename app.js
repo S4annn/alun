@@ -1804,6 +1804,8 @@ const mobilePlayer=matchMedia('(max-width:760px)');
 function route(){
   const h=location.hash.slice(1)||'beranda';
   if(!C||!C.albums){return}
+  if(h==='replay'&&document.body.dataset.page!=='replay')openYearStory();
+  else if(h!=='replay')$('#yearStory')?.close();
   let html,nav=h;
   if(h!=='putar')returnPage=h;
   document.body.dataset.page=h;
@@ -2344,6 +2346,7 @@ document.addEventListener('click',e=>{
       if(b.dataset.source)$('#listUrl').value=spLink('playlist',b.dataset.source);
       break;
     case 'story': openStory();break;
+    case 'yearStory':openYearStory();break;
     case 'resetReplay':if(confirm(languageUI.text('Hapus statistik tahun ini?'))){delete replay[yearKey()];dirtyReplay=true;resetListening();rerender()}break;
     case 'spotifyLogin':alunCloud.spotifyLogin().catch(()=>toast('Spotify login failed'));break;
     case 'youtubeLists':accountLists('youtube');break;
@@ -2797,6 +2800,91 @@ function trackListening(){
 }
 setInterval(flushReplay,15000);
 addEventListener('pagehide',flushReplay);
+// Recap is a snapshot. Keep the existing detail view available under the story.
+function openYearStory(){
+  if($('#yearStory'))return;
+  flushReplay();
+  const year=yearKey();
+  const tracks=Object.entries(replay[year]||{}).sort((a,b)=>b[1].seconds-a[1].seconds);
+  const total=tracks.reduce((n,[,v])=>n+v.seconds,0);
+  const artists=new Map();
+  for(const [,v] of tracks)artists.set(v.artist,(artists.get(v.artist)||0)+v.seconds);
+  const top=[...artists].sort((a,b)=>b[1]-a[1])[0];
+  const time=n=>Math.floor(n<60?n:n/60).toLocaleString(document.documentElement.lang);
+  const unit=n=>n<60?label('detik','seconds'):label('menit','minutes');
+  const art=id=>cover(TR[id]?.album)||'icon192.png';
+  const images=[...new Set(tracks.map(([id])=>art(id)).filter(src=>src!=='icon192.png'))].slice(0,8);
+  const mosaic=images.length?'<div class="rFilm">'+Array.from({length:15},(_,i)=>'<img alt="" src="'+esc(images[i%images.length])+'">').join('')+'</div>':'<div class="rDisc"></div>';
+  const cards=[{title:label('Tahunmu di Alun','Your year in Alun'),body:'<strong>'+year+'</strong>'+mosaic,caption:profile.name}];
+  if(top){
+    const [id,song]=tracks[0];
+    const artistTrack=tracks.find(([,v])=>v.artist===top[0])[0];
+    cards.push(
+      {title:label('Waktu mendengarkan','Time spent listening'),body:'<div class="rDisc"></div><strong>'+time(total)+'</strong><em>'+unit(total)+'</em>',caption:label('Bersama ','Across ')+tracks.length+label(' lagu',tracks.length===1?' song':' songs')},
+      {title:label('Artis teratas','Your top artist'),body:'<img class="rArt round" alt="" src="'+esc(art(artistTrack))+'"><h3>'+esc(top[0])+'</h3>',caption:time(top[1])+' '+unit(top[1])},
+      {title:label('Lagu teratas','Your top song'),body:'<img class="rArt" alt="" src="'+esc(art(id))+'"><h3>'+esc(song.title)+'</h3>',caption:song.artist+' · '+time(song.seconds)+' '+unit(song.seconds)},
+      {title:label('Paling lama didengar','On repeat'),body:'<ol>'+tracks.slice(0,5).map(([key,v],i)=>'<li>'+(i+1)+'<img alt="" src="'+esc(art(key))+'"><div><b>'+esc(v.title)+'</b><small>'+esc(v.artist)+'</small></div></li>').join('')+'</ol>',caption:time(total)+' '+unit(total)+' · '+artists.size+label(' artis',artists.size===1?' artist':' artists')}
+    );
+  }else cards[0].caption=rememberHistory?label('Putar lagu untuk memulai Recap.','Play a song to start your Recap.'):label('Aktifkan riwayat untuk memulai Recap.','Enable history to start your Recap.');
+  const d=document.createElement('dialog');
+  d.id='yearStory';d.setAttribute('aria-label','Alun Recap '+year);
+  d.innerHTML='<div class="rSteps">'+cards.map(()=>'<i></i>').join('')+'</div>'+
+    '<header><b>alun</b> Recap '+year+'<button data-r="pause"></button><button data-r="close" aria-label="'+label('Tutup','Close')+'">×</button></header>'+
+    '<article aria-live="polite"></article><footer><button data-r="prev" aria-label="'+label('Sebelumnya','Previous')+'">‹</button><button data-r="stats">'+label('Statistik','Stats')+'</button>'+
+    (top?'<button data-r="share">'+label('Bagikan','Share')+'</button>':'')+'<button data-r="next" aria-label="'+label('Berikutnya','Next')+'">›</button></footer>';
+  document.body.append(d);
+  const article=d.querySelector('article'),steps=[...d.querySelectorAll('i')],pause=d.querySelector('[data-r=pause]');
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches||!!prefs.still;
+  pause.hidden=still;
+  let index=0,paused=still,point;
+  function sync(){
+    d.classList.toggle('rHold',paused||document.hidden);
+    pause.textContent=paused?'▶':'Ⅱ';
+    pause.setAttribute('aria-label',paused?label('Lanjut','Resume'):label('Jeda','Pause'));
+  }
+  function show(n){
+    if(n>=cards.length)return d.close();
+    index=Math.max(0,n);
+    d.dataset.card=index;
+    const card=cards[index];
+    article.innerHTML='<h2>'+card.title+'</h2>'+card.body+'<p>'+esc(card.caption)+'</p>';
+    const number=article.querySelector('strong');
+    if(number&&number.textContent.length>5)number.style.fontSize='min(16vw,10vh,74px)';
+    steps.forEach((s,i)=>s.className=i<index?'done':i===index?'run':'');
+    d.querySelector('[data-r=prev]').disabled=index===0;
+    sync();
+  }
+  d.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith('/icon192.png'))e.target.src='icon192.png'},true);
+  d.addEventListener('animationend',e=>{if(e.animationName==='recapTime'&&e.target===steps[index])show(index+1)});
+  d.onkeydown=e=>{
+    if(e.key==='ArrowRight')show(index+1);
+    if(e.key==='ArrowLeft')show(index-1);
+    if(!still&&e.key===' '&&e.target===d){e.preventDefault();paused=!paused;sync()}
+  };
+  article.ontouchstart=e=>point=e.touches[0].clientX;
+  article.ontouchend=e=>{
+    const dx=e.changedTouches[0].clientX-point;
+    if(Math.abs(dx)>42){if(e.cancelable)e.preventDefault();show(index+(dx<0?1:-1))}
+  };
+  d.onclick=async e=>{
+    const action=e.target.closest('button')?.dataset.r;
+    if(action==='pause'&&!still){paused=!paused;sync()}
+    else if(action==='close'||action==='stats')d.close();
+    else if(action==='prev')show(index-1);
+    else if(action==='next')show(index+1);
+    else if(action==='share'){
+      paused=true;sync();
+      const text='Alun Recap '+year+' · '+time(total)+' '+unit(total)+'\n#1 '+tracks[0][1].title+' — '+tracks[0][1].artist+'\nhttps://alun-music.vercel.app/';
+      try{
+        if(navigator.share)await navigator.share({text});
+        else{await navigator.clipboard.writeText(text);e.target.textContent=label('Disalin','Copied')}
+      }catch(err){if(err.name!=='AbortError')prompt(label('Salin Recap','Copy Recap'),text)}
+    }else if(article.contains(e.target))show(index+(e.clientX<innerWidth*.33?-1:1));
+  };
+  document.addEventListener('visibilitychange',sync);
+  d.onclose=()=>{document.removeEventListener('visibilitychange',sync);d.remove()};
+  show(0);d.showModal();
+}
 function replayView(){
   const list=Object.entries(replay[yearKey()]||{}).sort((a,b)=>b[1].seconds-a[1].seconds);
   const total=list.reduce((sum,[,v])=>sum+v.seconds,0);
@@ -2811,7 +2899,7 @@ function replayView(){
   const ranking=(name,map)=>map.size?'<h2>'+name+'</h2>'+[...map].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,t])=>'<p>'+esc(n)+' · '+fmt(t)+'</p>').join(''):'';
   const ids=list.map(([id])=>id).filter(playable);
   const duration=total<60?Math.floor(total)+' detik':Math.floor(total/60).toLocaleString('id-ID')+' menit';
-  return `<section class="replay"><p>ALUN RECAP · ${yearKey()}</p>
+  return `<section class="replay"><button class="btn" data-act="yearStory">▶ ${label("Lihat Recap","Watch Recap")}</button><p>ALUN RECAP · ${yearKey()}</p>
     <h1>${duration}</h1>
     <p>${top?'Artis teratas · '+esc(top[0])+' · '+list.length+' lagu':rememberHistory?'Mulai putar lagu untuk mengisi Recap.':'Aktifkan riwayat untuk mencatat Recap.'}</p>
     ${ids.length?bigPlay(ids,'replay','Putar lagu teratas'):''}</section>
