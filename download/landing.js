@@ -157,3 +157,16 @@ function playback(){
 song.addEventListener('play',playback);song.addEventListener('pause',playback);
 song.addEventListener('ended',()=>{if(loop){song.currentTime=+a.value;song.play().catch(playback)}});
 update();
+
+for(const link of document.querySelectorAll('[data-panel]')){
+  link.onclick=()=>document.getElementById(link.dataset.panel).showModal();
+}
+$('#salin').onclick=async function(){
+  try{
+    await navigator.clipboard.writeText($('#checksum').textContent);
+    this.textContent='SHA-256 tersalin';
+  }catch{
+    window.getSelection().selectAllChildren($('#checksum'));
+    this.textContent='Pilih Salin di perangkatmu';
+  }
+};
