@@ -18,3 +18,9 @@ Mode Lokal memutar instrumental di folder audio dan berkas yang ditambahkan dari
 Untuk mencocokkan lagu lokal dengan katalog, gunakan nama berkas seperti `Artis - Judul.mp3`. Alun menyimpan audio di browser. Jika nama cocok, Alun mengambil sampul dari URL katalog dan mengirim judul serta artis ke LRCLIB untuk mencari lirik.
 
 Tema Kaca mengikuti warna sampul. Pilih Kaca, Gelap, atau Terang di Pengaturan.
+
+## Pemutar di komputer
+
+Pasang dependensi dengan `python -m pip install -r requirements.txt`, lalu jalankan `python local_player.py` dan buka http://127.0.0.1:8313/. Server hanya mendengarkan di loopback. Pencarian dan tangga lagu memakai endpoint publik Alun. Profil, playlist, dan file di browser terpisah untuk setiap alamat situs.
+
+Sumber awal di localhost adalah Streaming. Di hosting publik sumber awal adalah Lokal karena permintaan audio dari server hosting dapat ditolak. Alun tidak mengirim kredensial pengguna ke layanan streaming. Jika lagu memerlukan login, pengguna dapat memilih tautan YouTube Music secara manual.

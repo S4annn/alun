@@ -10,7 +10,7 @@ const el=$('#audio'),view=$('#view'),main=$('#main');
 el.crossOrigin='anonymous';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let streamMode=store.get('streamModeV1',true)===true;
+let streamMode=store.get('streamModeV1',location.hostname==='127.0.0.1'||location.hostname==='localhost')===true;
 let streamCatalog,audioCatalog;
 const playable=id=>TR[id]&&(streamMode||!TR[id].yt);
 const audio=el;
@@ -1243,7 +1243,12 @@ audio.addEventListener('error',()=>{
   if(!audio.getAttribute('src'))return;
   setLoading(false);
   updatePlay();
-  toast('Audio belum tersedia untuk '+(cur()?.title||'lagu ini'),{label:'Lewati',fn:()=>next(false)});
+  const track=cur();
+  if(track?.yt){
+    toast('Audio tidak tersedia di server ini.',{label:'YouTube Music',fn:()=>{
+      location.assign('https://music.youtube.com/watch?v='+encodeURIComponent(track.vid));
+    }});
+  }else toast('Audio belum tersedia untuk '+(track?.title||'lagu ini'),{label:'Lewati',fn:()=>next(false)});
 });
 if('mediaSession' in navigator){const ms=navigator.mediaSession;
   [['play',()=>togglePlay()],['pause',()=>audio.pause()],['nexttrack',()=>next(false)],['previoustrack',prev],['seekto',d=>{audio.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
