@@ -5,6 +5,9 @@ if(location.origin==='http://127.0.0.1:8357'){
   setInterval(heartbeat,25000);
 }
 // Indonesian is the source language. Keep the original labels for instant switching.
+if(window.Capacitor?.getPlatform?.()==='android'||location.protocol==='file:'){
+  document.querySelectorAll('.apkWelcome').forEach(el=>el.remove());
+}
 const languageUI=(()=>{
   const en={
     'Kamu masuk sebagai tamu. Koleksimu tersimpan di perangkat ini.':'You are listening as a guest. Your library stays on this device.',
@@ -76,7 +79,7 @@ const languageUI=(()=>{
     'Datar':'Flat','Bas':'Bass','Vokal':'Vocals','Jernih':'Clear','Hangat':'Warm','Kecepatan putar':'Playback speed','Timer tidur':'Sleep timer',
     'Nada tetap sama saat dipercepat.':'Pitch stays the same at higher speeds.','Musik berhenti sendiri sesuai pilihanmu.':'Music stops at your chosen time.',
     'Akhir lagu':'End of song','Otomatis · 2–8 dtk':'Automatic · 2–8 sec','Paling lama didengarkan':'Most listened to',
-    'Mulai putar lagu untuk mengisi Replay.':'Start listening to build your Replay.','Aktifkan riwayat untuk mencatat Replay.':'Enable history to start tracking Replay.',
+    'Mulai putar lagu untuk mengisi Recap.':'Start listening to build your Recap.','Aktifkan riwayat untuk mencatat Recap.':'Enable history to start tracking Recap.',
     'Hapus statistik tahun ini':'Clear this year’s stats','Pemutaran dihitung setelah 5 detik. Statistik tersimpan di perangkat ini.':'Plays count after 5 seconds. Stats are stored on this device.',
     'Masuk':'Sign in','Masuk dengan Google':'Sign in with Google','Daftar':'Sign up','Buat akun lokal':'Create local account','Buat akun Alun':'Create an Alun account',
     'Gunakan mode tamu':'Continue as guest','Selamat datang kembali':'Welcome back','Mau dipanggil siapa?':'What should we call you?',
@@ -103,10 +106,116 @@ const languageUI=(()=>{
     [/^Mencari lirik /,'Looking up lyrics for '],[/^Sukai /,'Like '],[/^Putar /,'Play '],
     [/^(.+) · (\d+) kali$/,'$1 · $2 plays'],[/^(.+) masuk antrean$/,'$1 added to queue'],[/^(.+) dibuat$/,'$1 created']
   ];
+  const languages=['id','en','ms','es','ja','ko'];
+  const words={en,ms:{},es:{},ja:{},ko:{}};
+  const labels=`Beranda|Home|Utama|Inicio|ホーム|홈
+Jelajah|Explore|Teroka|Explorar|見つける|둘러보기
+Koleksi|Library|Pustaka|Biblioteca|ライブラリ|보관함
+Cari|Search|Cari|Buscar|検索|검색
+Radio|Radio|Radio|Radio|ラジオ|라디오
+Bahasa|Language|Bahasa|Idioma|言語|언어
+Populer|Popular|Popular|Popular|人気|인기
+Riwayat|History|Sejarah|Historial|履歴|기록
+Pengaturan|Settings|Tetapan|Ajustes|設定|설정
+Cari pengaturan|Search settings|Cari tetapan|Buscar ajustes|設定を検索|설정 검색
+Cari lagu atau artis|Search songs or artists|Cari lagu atau artis|Buscar canción o artista|曲やアーティストを検索|곡 또는 아티스트 검색
+Hai|Hi|Hai|Hola|こんにちは|안녕하세요
+Sorotan album|Featured album|Album pilihan|Álbum destacado|注目のアルバム|추천 앨범
+Putar|Play|Main|Reproducir|再生|재생
+Jeda|Pause|Jeda|Pausa|一時停止|일시정지
+Tutup|Close|Tutup|Cerrar|閉じる|닫기
+Lagu populer|Popular songs|Lagu popular|Éxitos|人気曲|인기곡
+Lihat semua|See all|Lihat semua|Ver todo|すべて見る|모두 보기
+Disukai|Liked|Disukai|Favoritos|お気に入り|좋아요
+Lagu disukai|Liked songs|Lagu disukai|Canciones favoritas|お気に入りの曲|좋아요 표시한 곡
+Dibuat untukmu|Made for you|Untuk anda|Para ti|あなたにおすすめ|맞춤 추천
+Pilihan album|Featured albums|Album pilihan|Álbumes destacados|おすすめアルバム|추천 앨범
+Pilih suasana|Pick a mood|Pilih suasana|Elige tu ambiente|気分で選ぶ|분위기 선택
+Suasana & aktivitas|Moods & activities|Suasana dan aktiviti|Ambientes y actividades|気分とアクティビティ|분위기 및 활동
+Kenali artis|Discover artists|Kenali artis|Descubre artistas|アーティストを探す|아티스트 찾기
+Putar cepat|Quick picks|Pilihan pantas|Selección rápida|クイック選曲|빠른 선곡
+Putar lagi|Play again|Main lagi|Volver a escuchar|もう一度聴く|다시 듣기
+Terakhir diputar|Recently played|Baru dimainkan|Escuchado recientemente|最近再生した曲|최근 재생
+Acak semua|Shuffle all|Rawak semua|Mezclar todo|すべてシャッフル|모두 셔플
+Playlist Spotify|Spotify playlists|Senarai main Spotify|Listas de Spotify|Spotify プレイリスト|Spotify 플레이리스트
+Album & single|Albums & singles|Album dan single|Álbumes y sencillos|アルバムとシングル|앨범 및 싱글
+Album pilihan|Selected albums|Album pilihan|Selección de álbumes|厳選アルバム|엄선한 앨범
+Profil|Profile|Profil|Perfil|プロフィール|프로필
+Tampilan|Appearance|Paparan|Apariencia|外観|화면 설정
+Pengalaman mendengarkan|Listening|Pendengaran|Reproducción|再生設定|재생 설정
+Atur Beranda|Customize home|Sesuaikan halaman utama|Personalizar inicio|ホームを編集|홈 맞춤설정
+Atur beranda|Customize home|Sesuaikan halaman utama|Personalizar inicio|ホームを編集|홈 맞춤설정
+Bagian teratas|First section|Bahagian pertama|Primera sección|最初のセクション|첫 번째 섹션
+Otomatis|Automatic|Automatik|Automático|自動|자동
+Font sistem|System font|Fon sistem|Fuente del sistema|システムフォント|시스템 글꼴
+Perbesar tulisan lagu|Larger song text|Besarkan teks lagu|Texto más grande|曲名を拡大|곡 이름 크게
+Kurangi animasi|Reduce motion|Kurangkan animasi|Reducir movimiento|動きを減らす|동작 줄이기
+Kurangi efek kaca|Reduce transparency|Kurangkan ketelusan|Reducir transparencia|透明度を下げる|투명도 줄이기
+Nonaktifkan warna sampul di lirik|Disable artwork tint in lyrics|Matikan warna kulit album pada lirik|Quitar color de carátula en letras|歌詞の背景色をオフ|가사 배경색 끄기
+Sampul persegi di pemutar|Square player artwork|Kulit album segi empat|Portada cuadrada|正方形のジャケット|정사각형 앨범 커버
+Gambar persegi di Putar cepat|Square quick picks|Imej segi empat|Miniaturas cuadradas|正方形のサムネイル|정사각형 썸네일
+Tampilkan durasi total di pemutar|Show total duration|Tunjuk tempoh penuh|Mostrar duración total|合計時間を表示|총 재생 시간 표시
+Kembalikan tampilan awal|Reset appearance|Tetapkan semula paparan|Restablecer apariencia|外観をリセット|화면 설정 초기화
+Ganti nama panggilan|Change nickname|Tukar nama panggilan|Cambiar apodo|ニックネームを変更|닉네임 변경
+Mode terang|Light mode|Mod cerah|Modo claro|ライトモード|라이트 모드
+Negara tangga lagu|Chart region|Wilayah carta|Región de listas|チャートの地域|차트 지역
+Tangga lagu|Charts|Carta|Listas|チャート|차트
+Simpan riwayat|Save history|Simpan sejarah|Guardar historial|履歴を保存|기록 저장
+Kosongkan riwayat|Clear history|Padam sejarah|Borrar historial|履歴を消去|기록 지우기
+Koleksi dan penyimpanan|Library and storage|Pustaka dan storan|Biblioteca y almacenamiento|ライブラリとストレージ|보관함 및 저장공간
+Ekspor playlist dan favorit|Export library|Eksport pustaka|Exportar biblioteca|ライブラリを書き出す|보관함 내보내기
+Impor cadangan Alun|Import Alun backup|Import sandaran Alun|Importar copia de Alun|バックアップを読み込む|백업 가져오기
+Mix durasi|Timed mix|Mix mengikut masa|Mix por duración|時間指定ミックス|시간 맞춤 믹스
+Dengar berdua|Listen together|Dengar bersama|Escuchar juntos|一緒に聴く|함께 듣기
+Sumber|Source|Sumber|Fuente|ソース|소스
+Target|Target|Sasaran|Objetivo|目標|목표
+Acak|Shuffle|Rawak|Aleatorio|シャッフル|셔플
+Simpan playlist|Save playlist|Simpan senarai|Guardar lista|リストを保存|목록 저장
+Pilihan Alun|Alun picks|Pilihan Alun|Selección de Alun|Alun セレクト|Alun 추천
+Ulang bagian A–B|Loop A–B|Ulang A–B|Repetir A–B|A–B リピート|A–B 반복
+Ulangi|Repeat|Ulang|Repetir|リピート|반복
+Matikan|Turn off|Matikan|Desactivar|オフ|끄기
+Lirik|Lyrics|Lirik|Letra|歌詞|가사
+Lihat lirik|View lyrics|Lihat lirik|Ver letra|歌詞を見る|가사 보기
+Antrean|Queue|Giliran|Cola|再生待ち|대기열
+Sedang diputar|Now playing|Sedang dimainkan|En reproducción|再生中|지금 재생 중
+Bagikan lirik|Share lyrics|Kongsi lirik|Compartir letra|歌詞を共有|가사 공유
+Timer tidur|Sleep timer|Pemasa tidur|Temporizador|スリープタイマー|수면 타이머
+Equalizer dan kecepatan|Equalizer and speed|Penyama dan kelajuan|Ecualizador y velocidad|音質と速度|이퀄라이저 및 속도
+Kecepatan putar|Playback speed|Kelajuan main balik|Velocidad|再生速度|재생 속도
+Menu lagu|Song menu|Menu lagu|Menú de canción|曲のメニュー|곡 메뉴
+Putar berikutnya|Play next|Main seterusnya|Reproducir después|次に再生|다음에 재생
+Tambah ke antrean|Add to queue|Tambah ke giliran|Añadir a la cola|キューに追加|대기열에 추가
+Tambah ke playlist|Add to playlist|Tambah ke senarai|Añadir a lista|リストに追加|목록에 추가
+Mulai radio lagu|Start song radio|Mulakan radio|Iniciar radio|ラジオを開始|라디오 시작
+Salin tautan lagu|Copy song link|Salin pautan lagu|Copiar enlace|リンクをコピー|링크 복사
+Waktu lirik|Lyrics timing|Masa lirik|Sincronización|歌詞のタイミング|가사 타이밍
+Lebih awal|Earlier|Lebih awal|Antes|早く|앞으로
+Lebih lambat|Later|Lebih lewat|Después|遅く|뒤로
+Buat playlist|Create playlist|Buat senarai|Crear lista|リストを作成|목록 만들기
+Buat sesi|Create session|Buat sesi|Crear sesión|セッションを作成|세션 시작
+Gabung|Join|Sertai|Unirme|参加|참여
+Akhiri sesi|End session|Tamatkan sesi|Finalizar sesión|終了|세션 종료
+Mau dipanggil siapa?|What should we call you?|Nak dipanggil apa?|¿Cómo te llamamos?|お名前は？|어떻게 불러드릴까요?
+Nama panggilan|Nickname|Nama panggilan|Apodo|ニックネーム|닉네임
+Nama kamu|Your name|Nama anda|Tu nombre|名前|이름
+Mulai mendengarkan|Start listening|Mula mendengar|Empezar a escuchar|聴き始める|듣기 시작
+lagu|songs|lagu|canciones|曲|곡
+menit|min|minit|min|分|분`;
+  for(const line of labels.split('\n')){
+    const [key,...values]=line.split('|');
+    values.forEach((v,i)=>words[languages[i+1]][key]=v);
+  }
   function translate(value){
     const text=value.trim();
     if(!text)return value;
-    let output=Object.hasOwn(en,text)?en[text]:text;
+    if(locale!=='en'){
+      const dict=words[locale];
+      let out=Object.prototype.hasOwnProperty.call(dict,text)?dict[text]:text;
+      if(out===text)out=text.replace(/^Hai, /,dict.Hai+', ').replace(/(\d+) lagu( pilihan)?/g,'$1 '+dict.lagu).replace(/(\d+) menit/g,'$1 '+dict.menit);
+      return value.replace(text,()=>out);
+    }
+    let output=Object.prototype.hasOwnProperty.call(en,text)?en[text]:text;
     if(output===text)for(const [pattern,replacement] of rules){
       if(pattern.test(text)){output=text.replace(pattern,replacement);break}
     }
@@ -114,19 +223,19 @@ const languageUI=(()=>{
   }
 
   let locale='id';
-  try{if(localStorage.getItem('alun-language')==='en')locale='en'}catch{}
+  try{const saved=localStorage.getItem('alun-language');if(languages.includes(saved))locale=saved}catch{}
   const attributes=['aria-label','title','placeholder'];
   const originals=new WeakMap();
-  const ignore='script,style,svg,.lyrics,[data-original-lyrics],#lineChoice,#pTitle,#pArtist,#playingFrom,#profileLabel,#profileBtn,.tp,.song-meta,.card,.by,.np-t b,.video-strip b,.npv-art h1,.phead h1,.pl-list a[href^="#daftar-"],#addList,#addWhat,#tCur,#remaining,#tDur';
+  const ignore='script,style,svg,[data-language],.hit,.sp-row,.suggest span,#mixTracks,#sheetTitle,.artistsRow,.lyrics,[data-original-lyrics],#lineChoice,#pTitle,#pArtist,#playingFrom,#profileLabel,#profileBtn,.tp,.song-meta,.card,.by,.np-t b,.video-strip b,.npv-art h1,.phead h1,.pl-list a[href^="#daftar-"],#addList,#addWhat,#tCur,#remaining,#tDur';
   function update(node,field){
     const isText=field==='text';
     const current=isText?node.data:node.getAttribute(field);
     if(!current)return;
     const saved=originals.get(node)||{};
     const original=saved[field]?.output===current?saved[field].original:current;
-    const output=locale==='en'?translate(original):original;
+    const output=locale!=='id'?translate(original):original;
     if(current===output)return;
-    if(locale==='en')saved[field]={original,output};
+    if(locale!=='id')saved[field]={original,output};
     else delete saved[field];
     originals.set(node,saved);
     if(isText)node.data=output;else node.setAttribute(field,output);
@@ -154,18 +263,18 @@ const languageUI=(()=>{
     document.querySelector('.language-code').textContent=locale.toUpperCase();
     visit(document.body);
     document.querySelectorAll('[data-language]').forEach(select=>select.value=locale);
-    if(locale==='en')observer.observe(document.body,{subtree:true,childList:true,attributeFilter:attributes});
+    if(locale!=='id')observer.observe(document.body,{subtree:true,childList:true,attributeFilter:attributes});
   }
   document.addEventListener('change',event=>{
     if(!event.target.matches('[data-language]'))return;
-    locale=event.target.value==='en'?'en':'id';
+    locale=languages.includes(event.target.value)?event.target.value:'id';
     try{localStorage.setItem('alun-language',locale)}catch{}
     apply();
     const filter=document.querySelector('#findSetting');
     if(filter){filter.value='';filter.dispatchEvent(new Event('input',{bubbles:true}))}
   });
   apply();
-  return {text:value=>locale==='en'?translate(value):value};
+  return {text:value=>locale!=='id'?translate(value):value};
 })();
 
 
@@ -199,7 +308,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=26';
+    script.src = 'app.js?v=27';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }

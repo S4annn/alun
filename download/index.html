@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alun — Unduh pemutar musik untuk Android</title>
+<meta name="description" content="Temukan lagu dari Spotify Top 50, buat mix sesuai waktu, dan ikuti lirik di Alun. Unduh APK Android atau buka Alun di web.">
+<meta name="theme-color" content="#100d10"><link rel="icon" href="/icon192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="waves" viewBox="0 0 36 30"><path d="M2 12v6M10 6v18M18 2v26M26 8v14M34 12v6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
+<header><a class="brand" href="./"><svg><use href="#waves"/></svg>alun</a>
+<nav><a href="#fitur">Fitur</a><a href="#pasang">Cara pasang</a><a href="https://github.com/S4annn/alun">GitHub ↗</a></nav>
+<a class="web" href="/#beranda">Buka web ↗</a></header>
+<main>
+<section class="hero">
+<div class="copy">
+<div class="eyebrow"><i></i> ALUN UNTUK ANDROID</div>
+<h1>Musikmu,<br><em>sesukamu.</em></h1>
+<p>Bikin mix sesuai waktu perjalananmu, ulang bagian favorit, atau dengarkan lagu berdua lewat Wi-Fi.</p>
+<a class="cta" download href="/download/Alun-1.1.0.apk"><svg><use href="#down"/></svg>Unduh APK <span>v1.1.0</span></a>
+<small>Android 8.0+ &nbsp; · &nbsp; 11,5 MB &nbsp; · &nbsp; Versi uji</small>
+</div>
+<div class="art">
+<div class="vinyl" aria-hidden="true"><div><svg><use href="#waves"/></svg></div></div>
+<div class="phone"><img id="screen" src="player.png" width="600" height="1280" alt="Pemutar layar penuh Alun menampilkan Backburner dari NIKI" fetchpriority="high"></div>
+<div class="switcher" aria-label="Pilih pratinjau"><button aria-pressed="true" data-screen="player">Pemutar</button><button aria-pressed="false" data-screen="home">Beranda</button></div>
+</div></section>
+<section id="fitur">
+<div class="eyebrow">DI DALAM ALUN</div><h2>Lebih dari tombol putar.</h2>
+<div class="pair">
+<article><div><h3>Mix durasi</h3><p>Punya 15 menit? Pilih sumber dan target waktu. Alun menyusun lagu utuh yang paling pas, lalu kamu bisa menyimpannya sebagai playlist.</p></div><div class="crop"><img loading="lazy" src="mix.png" width="600" height="1280" alt="Mix durasi selama 15 menit"></div></article>
+<article><div><h3>Putar ulang A–B</h3><p>Tandai awal dan akhir bagian lagu untuk mendengar solo gitar atau melatih pengucapan satu bait. Di Android, pengulangan tetap jalan saat layar terkunci.</p></div><div class="crop"><img loading="lazy" src="loop.png" width="600" height="1280" alt="Pilihan awal dan akhir bagian lagu"></div></article>
+</div>
+<div class="notes">
+<div><h3>Temukan lagu</h3><p>Jelajahi Spotify Top 50 di enam wilayah dan simpan album, artis, atau playlist ke Koleksi.</p></div>
+<div><h3>Fokus lirik</h3><p>Ikuti baris yang sedang dinyanyikan. Sesuaikan waktu lirik untuk tiap lagu yang mendukungnya.</p></div>
+<div><h3>Dengar berdua <sup>Beta</sup></h3><p>Tukar kode dengan teman tepercaya di Wi-Fi yang sama. Kedua perangkat perlu membuka Alun dan terhubung ke internet.</p></div>
+</div></section>
+<section id="pasang"><div><div class="eyebrow">ANDROID 8.0+</div><h2>Pasang Alun.</h2>
+<a class="cta" download href="/download/Alun-1.1.0.apk"><svg><use href="#down"/></svg>Unduh APK <span>v1.1.0</span></a></div>
+<div class="faq">
+<details open><summary>Bagaimana cara memasangnya?</summary><p>Unduh dan buka Alun-1.1.0.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.</p></details>
+<details><summary>Bagaimana dengan playlist lama?</summary><p>Perbarui langsung tanpa menghapus Alun. Untuk cadangan, buka Pengaturan, lalu pilih Ekspor playlist dan favorit. Data tamu disimpan di perangkat.</p></details>
+<details><summary>Dari mana musiknya?</summary><p>Spotify menyediakan peringkat dan informasi katalog. Pemutar Android mencocokkan lagu dengan sumber audio yang tersedia. Versi lagu dapat berbeda. Alun adalah aplikasi independen dan memerlukan koneksi internet.</p></details>
+<details><summary>Detail file dan verifikasi</summary><p>Alun 1.1.0 · APK debug · id.alun.player · 11.521.384 byte</p><p>SHA-256</p><code>1693c4e0ec5c4144d5942a9aa7edc4a84c28f61dea88c69ce110895f33a07ad4</code></details>
+</div></section>
+</main>
+<footer><a class="brand" href="./"><svg><use href="#waves"/></svg>alun</a><small>Developed by Sandy</small><a href="https://github.com/S4annn/alun">GitHub ↗</a></footer>
+<script>
+for(const button of document.querySelectorAll('[data-screen]')){
+  button.onclick=()=>{
+    const screen=document.querySelector('#screen');
+    screen.src=button.dataset.screen+'.png';
+    screen.alt=button.dataset.screen==='home'?'Beranda Alun dengan Spotify Top 50':'Pemutar Alun dengan lagu Backburner';
+    for(const b of document.querySelectorAll('[data-screen]'))b.setAttribute('aria-pressed',b===button);
+  };
+}
+</script></body></html>

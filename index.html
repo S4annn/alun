@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -21,6 +21,7 @@
   <div class="arrival">
     <div class="arrival-photo"><div class="brand"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>alun</div></div>
     <form id="welcomeForm">
+      <a class="apkWelcome" href="/download/">Unduh aplikasi Android ↗</a>
       <h1 id="welcomeTitle">Mau dipanggil siapa?</h1>
       <p id="welcomeNote">Kamu masuk sebagai tamu. Koleksimu tersimpan di perangkat ini.</p>
       <label>Nama panggilan<input name="nickname" class="field" autocomplete="nickname" placeholder="Nama kamu" maxlength="32" required></label>
@@ -49,7 +50,7 @@
     </div>
     <div class="side-foot">
       <label class="sbtn language"><svg aria-hidden="true"><use href="#i-globe"/></svg><span>Bahasa</span>
-        <span class="language-code" aria-hidden="true">ID</span><select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
+        <span class="language-code" aria-hidden="true">ID</span><select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="es">Español</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
       </label>
       <button class="sbtn" id="keysBtn"><svg aria-hidden="true"><use href="#i-key"/></svg><span>Pintasan keyboard</span></button>
     </div>
@@ -68,15 +69,14 @@
         <svg aria-hidden="true"><use href="#i-search"/></svg>
         <input id="qInput" type="search" placeholder="Cari lagu atau artis" autocomplete="off">
       <kbd>/</kbd></form>
-      <button class="ibtn" id="quickQueue" aria-label="Buka antrean"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
-      <a class="ibtn nav-history" href="#riwayat" aria-label="Riwayat" title="Riwayat"><svg aria-hidden="true"><use href="#i-history"/></svg></a>
       <button class="ibtn" id="themeBtnM" role="switch" aria-checked="false" aria-label="Mode terang"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
       <button class="ibtn nav-avatar" id="profileBtn" aria-label="Profil dan pengaturan" aria-expanded="false" aria-controls="profilePanel"></button>
       <div id="profilePanel" hidden>
         <strong id="profileLabel"></strong>
+        <a class="apkWelcome" href="/download/">Unduh aplikasi Android ↗</a>
         <a class="settings-link" href="#pengaturan"><svg aria-hidden="true"><use href="#i-settings"/></svg>Pengaturan</a>
         <button id="quickSound"><svg aria-hidden="true"><use href="#i-eq"/></svg>Equalizer dan kecepatan</button>
-        <a href="#replay"><svg aria-hidden="true"><use href="#i-chart"/></svg>Alun Replay</a>
+        <a href="#replay"><svg aria-hidden="true"><use href="#i-chart"/></svg>Alun Recap</a>
       </div>
     </header>
   <button id="collapsePlayer" class="expanded-only" aria-label="Kecilkan pemutar"><span id="playingFrom"></span></button>
@@ -95,9 +95,12 @@
   </aside>
 
   <footer class="player glass" aria-label="Pemutar">
+    <div class="miniLine" aria-hidden="true"><i></i></div>
     <div class="p-now">
       <button class="p-cover" id="pCover" aria-label="Buka tampilan Now Playing"><img id="pImg" alt="" width="52" height="52"></button>
-      <div class="p-meta"><button class="p-title" id="pTitle">Belum ada lagu</button><span class="p-artist" id="pArtist">Pilih lagu untuk mulai</span></div>
+      <div class="p-meta"><button class="p-title" id="pTitle">Belum ada lagu</button><span class="miniArtist"><i class="miniBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i><span class="p-artist" id="pArtist">Pilih lagu untuk mulai</span></span></div>
+      <button id="partyBadge" hidden data-act="together" aria-label="Kelola sesi dengar berdua"><svg><use href="#i-radio"/></svg></button>
+      <button hidden data-act="ab" id="loopActive" aria-label="Ubah pengulangan bagian">A–B</button>
       <button class="expanded-only ibtn" id="saveTrack" data-act="songMenu" aria-label="Menu lagu">•••</button>
       <button class="ibtn sm heart" id="pLike" aria-label="Sukai lagu" aria-pressed="false" disabled><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
     </div>
@@ -145,6 +148,16 @@
   <p class="small" id="storyStatus" role="status"></p>
 </dialog>
 <dialog class="dlg" id="songSheet" aria-labelledby="sheetTitle"></dialog>
+<dialog id="together" class="dlg" aria-labelledby="togetherTitle">
+  <div class="dlg-h"><h2 id="togetherTitle">Dengar berdua · Beta</h2><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
+  <p class="small">Dua perangkat di Wi-Fi yang sama. Biarkan Alun terbuka. Setiap perangkat memutar audionya sendiri.</p>
+  <p id="peerStatus" role="status">Tukar kode hanya dengan teman tepercaya. Kode berisi informasi koneksi jaringan.</p>
+  <div id="offerActions"><button class="btn acc" id="makeOffer">Buat sesi</button><button class="btn" id="joinOffer">Gabung</button></div>
+  <div id="localInvite" hidden><label for="localCode">Kode untuk teman</label><textarea id="localCode" readonly rows="2" class="field"></textarea><button id="copyCode" class="chip">Salin kode</button></div>
+  <div id="remoteInvite" hidden><label for="remoteCode">Kode dari teman</label><textarea id="remoteCode" rows="2" maxlength="16384" class="field"></textarea><button class="btn acc" id="acceptCode">Hubungkan</button></div>
+  <button id="leaveParty" class="btn" hidden>Akhiri sesi</button>
+</dialog>
+<dialog id="studio" class="dlg" aria-labelledby="studioTitle"></dialog>
 <dialog class="dlg" id="dlgTimer" aria-labelledby="timerTitle">
   <div class="dlg-h"><h2 id="timerTitle">Timer tidur</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <p id="sleepHint" class="hint"></p>
@@ -264,6 +277,6 @@
 </svg>
 <script src="config.js?v=12" defer></script>
 <script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=26" defer></script>
+<script src="profile.js?v=27" defer></script>
 </body>
 </html>

@@ -1,5 +1,9 @@
 package id.alun.player
 
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.result.ActivityResult
+import com.getcapacitor.annotation.ActivityCallback
 import android.content.ComponentName
 import android.media.AudioManager
 import androidx.core.content.ContextCompat
@@ -23,6 +27,44 @@ class AlunAudio : Plugin() {
                 try { action(controller.get()) }
                 catch (e:Exception) { call.reject("Playback unavailable",e) }
             },ContextCompat.getMainExecutor(context))
+        }
+    }
+
+    @PluginMethod
+    fun saveLibrary(call: PluginCall) {
+        val content = call.getString("content")
+        if (content == null || content.toByteArray().size > 5_000_000) {
+            call.reject("Invalid backup size")
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, "koleksi-alun.json")
+        }
+        startActivityForResult(call, intent, "writeLibrary")
+    }
+
+    @ActivityCallback
+    private fun writeLibrary(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            call.resolve()
+            return
+        }
+        bridge.execute {
+            try {
+                val content = requireNotNull(call.getString("content"))
+                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
+                    it.write(content.toByteArray())
+                }
+                val state = JSObject()
+                state.put("saved", true)
+                call.resolve(state)
+            } catch (e: Exception) {
+                call.reject("Cannot save backup", e)
+            }
         }
     }
 
@@ -53,6 +95,7 @@ class AlunAudio : Plugin() {
     fun command(call:PluginCall)=run(call){ p ->
         val value=call.getDouble("value") ?: 0.0
         when(call.getString("action")){
+            "section" -> PlaybackService.setSection(call.getString("vid"), value.toLong(), call.getInt("end")?.toLong() ?: 0)
             "timer" -> PlaybackService.timer(value.toLong(),call.getString("mode") ?: "off")
             "warm" -> AudioSource.warm(call.getString("vid").orEmpty())
             "load","edit" -> {

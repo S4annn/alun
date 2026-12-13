@@ -17,6 +17,23 @@ class PlaybackService : MediaSessionService() {
     companion object {
         private val clock=android.os.Handler(android.os.Looper.getMainLooper())
         private var active:Player?=null
+        private var sectionStart=0L
+        private var sectionEnd=0L
+        private val sectionTick=object:Runnable {
+            override fun run(){
+                val p=active ?: return
+                if(sectionEnd==0L)return
+                if(p.isPlaying && p.currentPosition>=sectionEnd)p.seekTo(sectionStart)
+                clock.postDelayed(this,if(p.isPlaying)100L else 500L)
+            }
+        }
+        fun setSection(vid:String?=null,start:Long=0,end:Long=0){
+            if(end>0)require(active?.currentMediaItem?.mediaId==vid && start>=0 && end-start>=2000)
+            clock.removeCallbacks(sectionTick)
+            sectionStart=start
+            sectionEnd=end
+            if(end>0)clock.post(sectionTick)
+        }
         var timerEnd=0L
             private set
         var timerMode="off"
@@ -71,6 +88,7 @@ class PlaybackService : MediaSessionService() {
                 SessionEqualizer.attach(audioSessionId)
             }
             override fun onMediaItemTransition(item: MediaItem?,reason: Int) {
+                setSection()
                 refreshed=false
             }
             override fun onPlayerError(error: PlaybackException) {
@@ -93,6 +111,7 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo:MediaSession.ControllerInfo)=session
     override fun onDestroy() {
         timer(0,"off")
+        setSection()
         active=null
         SessionEqualizer.attach(0)
         session.player.release()
