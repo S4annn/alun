@@ -1,4 +1,4 @@
-# Alun 1.5.0 · Cakupan fitur
+# Alun 1.5.1 · Cakupan fitur
 
 Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. Setiap baris memisahkan kemampuan yang tersedia, keterbatasan, dan pekerjaan tersisa. Fitur Android yang tercantum sudah masuk kode APK. Pengujian perangkat fisik masih diperlukan. Fitur bertanda **Konfigurasi** tidak tampil pada instalasi publik tanpa layanan terkait.
 
@@ -32,6 +32,13 @@ Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. S
 | 26 | Cari | Katalog lagu dan artis, koleksi termasuk playlist Spotify tersimpan, serta baris lirik berwaktu yang sudah dimuat. Ketuk hasil lirik untuk lompat ke waktunya. | Belum ada tab addon atau indeks lirik global. |
 | 27 | Aktivitas dan genre | Workout, Afrobeats, Arab, blues, Bollywood, klasik, country dan Americana, dance, elektronik, dangdut, dekade 80-an, 90-an dan 2000-an. | Afrobeats dan Bollywood hanya mewakili sebagian ragam musik Afrika dan India. |
 | 28 | Genre lanjutan | Hip-hop, indie, alternatif, pop dan rock Indonesia, J-pop, jazz, K-pop, Latin, Mandopop, Cantopop, metal, pop, R&B, soul, reggae, Karibia dan rock. | Pintasan membuka hasil pencarian katalog. Hasil bergantung layanan pencarian. |
+
+## Perubahan 1.5.1
+
+- Pencocokan Spotify mempertimbangkan kanal artis, penanda versi dan durasi. Karaoke, instrumental, cover dan remix tidak dipilih otomatis kecuali diminta dalam metadata. Hasil bergantung pada judul dan deskripsi kanal. Alun tidak mendeteksi vokal lewat analisis gelombang audio.
+- Menu lagu menyediakan pilihan rekaman lain untuk sesi pemutaran. File lama dan playlist tersimpan tidak diganti otomatis.
+- Pencarian lirik mencoba nama penyanyi utama dan nama kolaborasi. Panel lirik menyediakan tombol coba lagi saat pencarian gagal.
+- Tombol Kembali di Android menutup dialog atau panel sebelum berpindah halaman.
 
 ## Prioritas pengujian
 

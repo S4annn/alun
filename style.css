@@ -1098,6 +1098,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 .topListen svg{width:24px}
 #songSheet{border-radius:26px;background:light-dark(#fffffff5,#201e24f5);padding:18px 20px;max-height:88dvh}
 .sheetIntro{gap:14px;overflow-wrap:anywhere}
+.sheetIntro small{white-space:normal;line-height:1.4}
 .sheetGroup,.shift{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
 .sheetGroup :is(a,button){display:flex;align-items:center;min-height:45px;gap:16px;text-decoration:none;width:100%;font-size:16px;overflow-wrap:anywhere}
 .sheetGroup svg{width:21px;height:21px;flex:none}
@@ -1478,3 +1479,8 @@ body:not(.full-player) .app :is(.top,.player,.tabbar){background:var(--mist);bor
 #yearStory.rHold *,#yearStory.rHold .run:after{animation-play-state:paused!important}
 #yearStory.rHold :is(h2,h3,strong,em,li){animation:none}
 @media(max-height:530px){#yearStory{padding-block:8px;overflow:auto}#yearStory article{min-height:260px}#yearStory .rFilm{grid-template-rows:repeat(2,48px);overflow:hidden;height:106px}#yearStory .rArt{width:24vh}#yearStory li{grid-template-columns:16px 32px minmax(0,1fr)}#yearStory ol{gap:3px}}
+
+.recordings section button{display:block;background:none;text-align:left;width:100%;padding:14px 0;font:inherit;color:inherit;border:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.recordings section small{display:block;color:var(--muted);margin-top:5px}
+.recordings section button:hover{color:var(--acc)}
+.recordings .dlg-h{position:sticky;top:0;background:var(--raised)}

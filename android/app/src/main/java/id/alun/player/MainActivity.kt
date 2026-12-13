@@ -13,6 +13,16 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(state: Bundle?) {
         registerPlugin(AlunAudio::class.java)
         super.onCreate(state)
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val web = bridge.webView
+                web.evaluateJavascript("window.alunBack?.()") { handled ->
+                    if (handled != "true" && !isFinishing && !isDestroyed) {
+                        moveTaskToBack(true)
+                    }
+                }
+            }
+        })
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         val content = findViewById<android.view.View>(android.R.id.content)
         ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
