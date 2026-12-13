@@ -855,14 +855,10 @@ kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 
  }
  body:not(.full-player) .main{scroll-padding-bottom:var(--dock);scrollbar-width:none}
  body:not(.full-player) .view{padding-bottom:var(--dock)}
- body:not(.full-player) .app::after{
-   content:"";position:absolute;inset:auto 0 0;height:var(--dock);z-index:6;pointer-events:none;
-   background:linear-gradient(transparent,#05050926 38%,#050509b8)
- }
  body:not(.full-player) :is(.player,.tabbar){
    position:absolute;inset-inline:var(--edge-gap);z-index:7;margin:0;
    border:1px solid #ffffff16;border-radius:40px;
-   background:#17171be8;box-shadow:0 4px 16px #0003,inset 0 1px #ffffff08;
+   background:#17171bd9;box-shadow:inset 0 1px #ffffff08;
    backdrop-filter:none;-webkit-backdrop-filter:none
  }
  body:not(.full-player) .tabbar{bottom:var(--safe);height:64px;padding:4px}
@@ -870,7 +866,7 @@ kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 
  body:not(.full-player) .tabbar svg{width:23px;height:23px}
  body:not(.full-player) .tabbar a[aria-current=page]{color:white;background:#ffffff24;box-shadow:inset 0 1px #ffffff12}
  body:not(.full-player) .player{height:60px;bottom:calc(var(--safe) + 72px);padding:7px 12px 7px 10px}
- body:not(.full-player) .player::before{opacity:.22;filter:blur(16px);inset:-16px}
+ body:not(.full-player) .player::before{opacity:.14;filter:blur(16px);inset:-16px}
  body:not(.full-player) .player .p-cover{border-radius:13px}
  body:not(.full-player) .player .p-meta{line-height:1.36;gap:2px}
  body:not(.full-player) .player .p-title{font-size:15px}
@@ -882,7 +878,7 @@ kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 
  [data-theme=glass] body:not(.full-player) .main{background:#070709}
  [data-theme=glass] body:not(.full-player) .top::before{background:#070709}
  [data-theme=glass] body:not(.full-player) :is(.tabbar,.player){
-   background:#151518dc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
+   background:#111116ad;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
  }
 }
 @media(max-width:360px){
