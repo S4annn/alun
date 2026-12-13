@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alun</title>
+<meta name="claude:search" content="Alun is a music streaming web app that plays full songs from the Audius music API, with lyrics from LRCLIB, beside a library of original instrumental sample songs. Listeners browse trending tracks by genre, playlists, albums and moods, search, build playlists, and play tracks with a queue, synced lyrics, a six-band equalizer, playback speed and a sleep timer. Floating panels sit over a blurred glow taken from the current album cover, with a waveform scrubber in a bar at the bottom. It resembles a Spotify-style music player.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
+
+<div class="app" id="app">
+  <aside class="side glass" aria-label="Navigasi utama">
+    <a class="brand" href="#beranda" aria-label="Alun, ke beranda">alun<span class="brand-dot" aria-hidden="true"></span></a>
+    <nav class="nav" aria-label="Menu">
+      <a href="#beranda" data-nav="beranda"><svg aria-hidden="true"><use href="#i-home"/></svg>Beranda</a>
+      <a href="#cari" data-nav="cari"><svg aria-hidden="true"><use href="#i-search"/></svg>Cari</a>
+      <a href="#koleksi" data-nav="koleksi"><svg aria-hidden="true"><use href="#i-lib"/></svg>Koleksi</a>
+    </nav>
+    <div class="side-sec">
+      <div class="side-head"><h2>Playlist kamu</h2><button class="ibtn sm" id="newPl" aria-label="Buat playlist baru"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+      <ul class="pl-list" id="sidePl"></ul>
+    </div>
+    <div class="side-foot">
+      <button class="sbtn" id="themeBtn"><svg aria-hidden="true"><use href="#i-moon"/></svg><span>Tema gelap</span></button>
+      <button class="sbtn" id="keysBtn"><svg aria-hidden="true"><use href="#i-key"/></svg><span>Pintasan keyboard</span></button>
+    </div>
+  </aside>
+
+  <main class="main" id="main" tabindex="-1">
+    <header class="top">
+      <button class="ibtn" id="backBtn" aria-label="Kembali"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+      <a class="brand brand-m" href="#beranda" aria-label="Alun, ke beranda">alun<span class="brand-dot" aria-hidden="true"></span></a>
+      <form class="qsearch" id="qsearch" role="search">
+        <label for="qInput" class="sr">Cari lagu, album, atau artis</label>
+        <svg aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="qInput" type="search" placeholder="Cari lagu atau tempel tautan YouTube" autocomplete="off">
+      </form>
+      <button class="ibtn" id="themeBtnM" aria-label="Ganti tema"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+    </header>
+    <div id="view" class="view" aria-live="polite"></div>
+  </main>
+
+  <aside class="np" id="np" aria-label="Sedang diputar">
+    <div class="np-head"><h2>Sedang diputar</h2><button class="ibtn sm np-close" id="npClose" aria-label="Tutup panel"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div id="npBody"></div>
+    <div class="tabs" role="tablist" aria-label="Panel">
+      <button role="tab" id="tabQ" aria-selected="true" aria-controls="paneQ">Antrean</button>
+      <button role="tab" id="tabL" aria-selected="false" aria-controls="paneL">Lirik</button>
+    </div>
+    <div class="pane" id="paneQ" role="tabpanel" aria-labelledby="tabQ"></div>
+    <div class="pane lyr-mini" id="paneL" role="tabpanel" aria-labelledby="tabL" hidden></div>
+  </aside>
+
+  <footer class="player glass" aria-label="Pemutar">
+    <div class="p-now">
+      <button class="p-cover" id="pCover" aria-label="Buka tampilan Now Playing"><img id="pImg" alt="" width="52" height="52"></button>
+      <div class="p-meta"><button class="p-title" id="pTitle">Belum ada lagu</button><span class="p-artist" id="pArtist">Pilih lagu untuk mulai</span></div>
+      <button class="ibtn sm heart" id="pLike" aria-label="Sukai lagu" aria-pressed="false" disabled><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
+    </div>
+    <div class="p-center">
+      <div class="p-ctrl">
+        <button class="ibtn" id="bShuf" aria-label="Acak" aria-pressed="false"><svg aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+        <button class="ibtn" id="bPrev" aria-label="Lagu sebelumnya"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <button class="play" id="bPlay" aria-label="Putar"><svg aria-hidden="true"><use href="#i-play" id="playUse"/></svg><span class="spin" aria-hidden="true"></span></button>
+        <button class="ibtn" id="bNext" aria-label="Lagu berikutnya"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+        <button class="ibtn" id="bRep" aria-label="Ulangi: mati"><svg aria-hidden="true"><use href="#i-repeat" id="repUse"/></svg></button>
+      </div>
+      <div class="p-seek">
+        <span class="t" id="tCur">0:00</span>
+        <div class="wave"><canvas id="waveC" width="10" height="10" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu"></div>
+        <span class="t" id="tDur">0:00</span>
+      </div>
+    </div>
+    <div class="p-right">
+      <span class="sleep-chip" id="sleepChip" hidden></span>
+      <button class="ibtn txt" id="bSpeed" aria-label="Kecepatan putar 1 kali">1×</button>
+      <button class="ibtn" id="bLyr" aria-label="Tampilan lirik"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
+      <button class="ibtn" id="bQueue" aria-label="Antrean" aria-pressed="false"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
+      <button class="ibtn" id="bEq" aria-label="Equalizer dan timer"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
+      <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"></div>
+    </div>
+  </footer>
+
+  <nav class="tabbar glass" aria-label="Menu bawah">
+    <a href="#beranda" data-nav="beranda"><svg aria-hidden="true"><use href="#i-home"/></svg>Beranda</a>
+    <a href="#cari" data-nav="cari"><svg aria-hidden="true"><use href="#i-search"/></svg>Cari</a>
+    <a href="#koleksi" data-nav="koleksi"><svg aria-hidden="true"><use href="#i-lib"/></svg>Koleksi</a>
+    <a href="#putar" data-nav="putar"><svg aria-hidden="true"><use href="#i-mic"/></svg>Diputar</a>
+  </nav>
+</div>
+
+<dialog id="dlgSound" class="dlg wide" aria-labelledby="dsT">
+  <div class="dlg-h"><h2 id="dsT">Atur suara</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <section class="snd">
+    <h3>Equalizer</h3>
+    <div class="presets" id="eqPresets" role="group" aria-label="Preset equalizer"></div>
+    <div class="eq-wrap"><canvas id="eqCurve" width="10" height="10" aria-hidden="true"></canvas><div class="eq" id="eqBands"></div></div>
+  </section>
+  <section class="snd two">
+    <div><h3>Kecepatan putar</h3><div class="seg" id="speedSeg" role="group" aria-label="Kecepatan"></div><p class="hint">Nada tetap sama saat dipercepat.</p></div>
+    <div><h3>Timer tidur</h3><div class="seg" id="sleepSeg" role="group" aria-label="Timer tidur"></div><p class="hint" id="sleepHint">Musik berhenti sendiri sesuai pilihanmu.</p></div>
+  </section>
+</dialog>
+
+<dialog id="dlgPl" class="dlg" aria-labelledby="dpT">
+  <form method="dialog" id="plForm">
+    <div class="dlg-h"><h2 id="dpT">Playlist baru</h2><button type="button" class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <label for="plName" class="lbl">Nama playlist</label>
+    <input id="plName" class="field" maxlength="40" required>
+    <p class="err" id="plErr" hidden>Nama tidak boleh kosong.</p>
+    <div class="dlg-a"><button type="button" class="btn ghost" data-close>Batal</button><button class="btn" id="plSave">Simpan playlist</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgAdd" class="dlg" aria-labelledby="daT">
+  <div class="dlg-h"><h2 id="daT">Tambah ke playlist</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <p class="hint" id="addWhat"></p>
+  <ul class="add-list" id="addList"></ul>
+  <div class="dlg-a"><button class="btn ghost" id="addNew">Playlist baru</button></div>
+</dialog>
+
+<dialog id="dlgConfirm" class="dlg" aria-labelledby="dcT">
+  <h2 id="dcT">Hapus playlist?</h2>
+  <p id="dcMsg"></p>
+  <div class="dlg-a"><button class="btn ghost" data-close>Batal</button><button class="btn danger" id="dcOk">Hapus</button></div>
+</dialog>
+
+<dialog id="dlgKeys" class="dlg" aria-labelledby="dkT">
+  <div class="dlg-h"><h2 id="dkT">Pintasan keyboard</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <dl class="keys">
+    <dt><kbd>Spasi</kbd></dt><dd>Putar atau jeda</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Mundur atau maju 5 detik</dd>
+    <dt><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt><dd>Lagu sebelumnya atau berikutnya</dd>
+    <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Volume naik atau turun</dd>
+    <dt><kbd>M</kbd></dt><dd>Bisukan</dd>
+    <dt><kbd>L</kbd></dt><dd>Buka lirik</dd>
+    <dt><kbd>S</kbd></dt><dd>Acak</dd>
+    <dt><kbd>/</kbd></dt><dd>Cari</dd>
+    <dt><kbd>?</kbd></dt><dd>Daftar pintasan ini</dd>
+  </dl>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<audio id="audio" preload="auto"></audio>
+<div class="ytwin" id="ytWin" hidden><div class="ytwin-h">Diputar lewat YouTube</div><div class="ytwin-v"><div id="ytFrame"></div></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.6 4.6-1.6 1.6-4.6-4.6A7.5 7.5 0 1 1 10.5 3zm0 2.3a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4z"/></symbol>
+  <symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 3h3v18H4zM9 3h3v18H9zm5.2 1.3 2.9-.8 4.6 17.4-2.9.8z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M10.8 4h2.4v6.8H20v2.4h-6.8V20h-2.4v-6.8H4v-2.4h6.8z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M14.5 2.5A9.5 9.5 0 1 0 21.5 15 7.5 7.5 0 0 1 14.5 2.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM4.2 2.8l2.8 2.8-1.4 1.4-2.8-2.8zm14.2 14.2 2.8 2.8-1.4 1.4-2.8-2.8zM2.8 19.8l2.8-2.8 1.4 1.4-2.8 2.8zM17 5.6l2.8-2.8 1.4 1.4-2.8 2.8z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm2 3v2h2V9zm4 0v2h2V9zm4 0v2h2V9zm4 0v2h2V9zM7 14v2h10v-2z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15.4 4 17 5.6 10.6 12l6.4 6.4-1.6 1.6-8-8z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m5.6 4 6.4 6.4L18.4 4 20 5.6 13.6 12l6.4 6.4-1.6 1.6-6.4-6.4L5.6 20 4 18.4l6.4-6.4L4 5.6z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.2v15.6a.8.8 0 0 0 1.2.7l12.3-7.8a.8.8 0 0 0 0-1.4L8.2 3.5A.8.8 0 0 0 7 4.2z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1.2"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.2"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M5 4h2.4v16H5zm15 .9v14.2a.8.8 0 0 1-1.2.7L8.6 12.7a.8.8 0 0 1 0-1.4L18.8 4.2a.8.8 0 0 1 1.2.7z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M16.6 4H19v16h-2.4zM4 4.9v14.2a.8.8 0 0 0 1.2.7l10.2-7.1a.8.8 0 0 0 0-1.4L5.2 4.2A.8.8 0 0 0 4 4.9z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3.5 21 7l-5 3.5V8h-1.3a3 3 0 0 0-2.5 1.4l-4.4 6.8A5.4 5.4 0 0 1 3.3 18.6H2v-2.4h1.3a3 3 0 0 0 2.5-1.4l4.4-6.8a5.4 5.4 0 0 1 4.5-2.4H16zM2 5.6h1.3c1.5 0 2.9.6 3.9 1.7L6 9.4a3 3 0 0 0-2.7-1.4H2zm14 7.9 5 3.5-5 3.5V18h-1.3a5.4 5.4 0 0 1-3.9-1.7l1.2-2a3 3 0 0 0 2.7 1.3H16z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2.5 21 6l-4 3.5V7.2H7a2.8 2.8 0 0 0-2.8 2.8v1.5H1.8V10A5.2 5.2 0 0 1 7 4.8h10zM7 21.5 3 18l4-3.5v2.3h10a2.8 2.8 0 0 0 2.8-2.8v-1.5h2.4V14a5.2 5.2 0 0 1-5.2 5.2H7z"/></symbol>
+  <symbol id="i-repeat1" viewBox="0 0 24 24"><path d="M17 2.5 21 6l-4 3.5V7.2H7a2.8 2.8 0 0 0-2.8 2.8v1.5H1.8V10A5.2 5.2 0 0 1 7 4.8h10zM7 21.5 3 18l4-3.5v2.3h10a2.8 2.8 0 0 0 2.8-2.8v-1.5h2.4V14a5.2 5.2 0 0 1-5.2 5.2H7zM11 9.5h2.2v5.5H11v-3.3l-1 .6v-1.6z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.7 4 13a5.1 5.1 0 0 1 7.2-7.3l.8.8.8-.8A5.1 5.1 0 0 1 20 13z"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 5h13v2.4H3zm0 5.3h13v2.4H3zm0 5.3h8v2.4H3zm11 0v-4l6 3.2-6 3.2z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M15 2.5a5 5 0 0 1 3.5 8.6L9.8 19.9a2 2 0 0 1-2.8 0L4.1 17a2 2 0 0 1 0-2.8l8.8-8.7A5 5 0 0 1 15 2.5zm-3.4 6.1-5.8 5.8 3.8 3.8 5.8-5.8a5 5 0 0 1-3.8-3.8z"/></symbol>
+  <symbol id="i-eq" viewBox="0 0 24 24"><path d="M5 3h2.4v8H9v2.4H3V11h2zm0 12.6h2.4V21H5zM10.8 3h2.4v3H15v2.4H9V6h1.8zm0 7.6h2.4V21h-2.4zM16.6 3H19v10h1.8v2.4h-6V13h1.8zm0 14.6H19V21h-2.4z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zm12.3-1.6a6 6 0 0 1 0 9.2l-1.6-1.7a3.6 3.6 0 0 0 0-5.8zm2.6-3a10 10 0 0 1 0 15.2l-1.6-1.8a7.6 7.6 0 0 0 0-11.6z"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zm12.6.1 2.4 2.4 2.4-2.4 1.6 1.6-2.4 2.4 2.4 2.4-1.6 1.6-2.4-2.4-2.4 2.4-1.6-1.6 2.4-2.4-2.4-2.4z"/></symbol>
+  <symbol id="i-addq" viewBox="0 0 24 24"><path d="M3 5h13v2.4H3zm0 5.3h9v2.4H3zm0 5.3h7v2.4H3zm14-3.6h2.4v3h3v2.4h-3v3H17v-3h-3V15.6h3z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h18v2.4H3zm0 5.3h12v2.4H3zm0 5.3h8v2.4H3zm14-1.6h2.4v2.5H22v2.4h-2.6v2.5H17v-2.5h-2.5v-2.4H17z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m12 6 7 7-1.6 1.6L12 9.2l-5.4 5.4L5 13z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m12 18-7-7 1.6-1.6 5.4 5.4 5.4-5.4L19 11z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 2h6l1 2h4v2.4H4V4h4zM5.5 8h13l-1 13a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15.6 3.4 5 5L9 20H4v-5zM4 21.5h16V24H4z"/></symbol>
+</svg>
+<script src="config.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
