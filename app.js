@@ -54,7 +54,7 @@ class EmbeddedDeck extends EventTarget{
       clearTimeout(this.timeout);
       this.player=new window.YT.Player('videoHost',{
         width:'100%',height:'100%',
-        playerVars:{playsinline:1,origin:location.origin,controls:1},
+        playerVars:{playsinline:1,origin:location.origin,controls:0},
         events:{
           onReady:()=>{clearTimeout(this.timeout);this.ready=true;if(this.requested)this.start()},
           onStateChange:e=>this.change(e.data),
@@ -92,7 +92,7 @@ class EmbeddedDeck extends EventTarget{
     this.emit('progress');this.emit('timeupdate');
   }
   change(state){
-    if(!this.ready)return;
+    if(!this.ready||audio!==this)return;
     const videoId=this.player.getVideoData()?.video_id;
     if(videoId&&videoId!==this.src)return;
     if(state===3){this.emit('waiting');return}
@@ -109,7 +109,27 @@ class EmbeddedDeck extends EventTarget{
   }
 }
 const embedded=!['127.0.0.1','localhost','[::1]'].includes(location.hostname);
-let audio=embedded?new EmbeddedDeck():el;
+const videoDeck=new EmbeddedDeck();
+let audio=embedded?videoDeck:el;
+function chooseDeck(track){
+  const nextDeck=track.audioUrl?el:embedded?videoDeck:el;
+  if(nextDeck===audio||(!embedded&&!track.audioUrl))return;
+  const muted=audio.muted;
+  audio.pause();
+  if(audio===videoDeck){
+    clearInterval(videoDeck.clock);
+    clearTimeout(videoDeck.timeout);
+    videoDeck.player?.destroy();
+    videoDeck.player=null;videoDeck.ready=false;videoDeck.src='';
+    videoDeck.script?.remove();videoDeck.script=null;
+    window.onYouTubeIframeAPIReady=()=>{};
+    $('#videoFrame').innerHTML='<div id="videoHost"></div>';
+    $('#videoStage').hidden=true;
+  }
+  audio=nextDeck;
+  audio.volume=S.vol;audio.muted=muted;
+  $('#dlgSound .snd').hidden=audio===videoDeck;
+}
 if(embedded){
   $('#dlgSound .snd').hidden=true;
   $('#quickSound').lastChild.textContent='Kecepatan dan timer';
@@ -121,7 +141,7 @@ const deckB=new Audio();
 deckB.crossOrigin='anonymous';
 document.body.append(deckB);
 function playAudio(){
-  if(!embedded)activateEqualizer();
+  if(audio!==videoDeck)activateEqualizer();
   return audio.play();
 }
 
@@ -347,6 +367,16 @@ function loadCatalog(albums){
         duration:isoDur(song.duration),no:album.tracks.length+1,remote:true,yt:true,curated:true,
         link:'https://www.youtube.com/watch?v='+song.vid,peaks:new Array(120).fill(.18)
       };
+      // The trusted album catalog can supply a licensed browser-playable recording.
+      const recording=https(song.audioUrl);
+      if(recording){
+        track.audioUrl=recording;
+        track.link='';
+        if(typeof song.lrc==='string'&&song.lrc.trim()){
+          const lines=parseLRC(song.lrc);
+          if(lines.length){track.lyrics=lines;track.catalogLyrics=true}
+        }
+      }
       TR[track.id]=track;
       album.tracks.push(track.id);
       C.tracks.push(track);
@@ -595,7 +625,7 @@ function lyricsHTML(t,big){
     if(t.lyrics===undefined)return `<p class="lyr-note">Mencari lirik ${esc(t.title)}…</p>`;
     if(!t.lyrics)return `<div class="instr"><b>${t.lyrErr?'Lirik gagal dimuat':t.lyrMiss?'Lirik belum tersedia':'Lagu instrumental'}</b><p class="lyr-note" style="margin:0">${t.lyrErr?'LRCLIB tidak bisa dihubungi saat ini.':t.lyrMiss?`Lirik ${esc(t.title)} belum ada di LRCLIB, basis data lirik terbuka.`:`LRCLIB mencatat ${esc(t.title)} sebagai lagu tanpa lirik.`}</p></div>`;
     if(t.plain)return `<div class="lyrics plain">${t.lyrics.map(l=>`<p>${esc(l.text)}</p>`).join('')}</div><p class="lyr-note">Lirik ini tanpa penanda waktu, jadi tidak berjalan mengikuti lagu. Sumber: LRCLIB.</p>`;
-    return `<div class="lyrics">${t.lyrics.map((l,i)=>`<button data-act="seek" data-t="${l.t}" data-i="${i}">${esc(l.text)}</button>`).join('')}</div><p class="lyr-note">${big?'Ketuk baris lirik untuk lompat ke bagian itu. ':''}Sumber lirik: LRCLIB.</p>`}
+    return `<div class="lyrics">${t.lyrics.map((l,i)=>`<button data-act="seek" data-t="${l.t}" data-i="${i}">${esc(l.text)}</button>`).join('')}</div><p class="lyr-note">${big?'Ketuk baris lirik untuk lompat ke bagian itu. ':''}Sumber lirik: ${t.catalogLyrics?'Alun':'LRCLIB'}.</p>`}
   if(!t.lyrics)return `<div class="instr"><b>Lagu instrumental</b><p class="lyr-note" style="margin:0">${esc(t.title)} tidak punya lirik. ${big?'Visualizer di sebelah kiri mengikuti suaranya.':'Buka tampilan penuh untuk melihat visualizer.'}</p></div>`;
   return `<div class="lyrics">${t.lyrics.map((l,i)=>`<button data-act="seek" data-t="${l.t}" data-i="${i}">${esc(l.text)}</button>`).join('')}</div>${big?'<p class="lyr-note">Ketuk baris lirik untuk lompat ke bagian itu.</p>':''}`}
 function vNow(){
@@ -964,21 +994,19 @@ $('#eqPresets').onclick=event=>{
 function setLoading(v){S.loading=v;$('#bPlay').classList.toggle('loading',v)}
 async function loadIndex(i,auto=true,at=0){
   const id=S.queue[i];if(!playable(id))return;S.qi=i;const t=TR[id];
-  matchRequest++;hideFailure();S.resumeAt=at;cancelMix();resetListening();setLoading(true);
+  matchRequest++;hideFailure();S.resumeAt=at;cancelMix();chooseDeck(t);resetListening();setLoading(true);
   seeking=false;
   seek.value=t.duration?Math.round(at/t.duration*1000):0;
   $('#tCur').textContent=fmt(at);
   wave.style.setProperty('--loaded','0%');
   renderNow();updatePlay();
-  if(embedded){
-    $('#stageTitle').textContent=t.title;
-    $('#stageArtist').textContent=AR[t.artist].name;
+  if(audio===videoDeck){
     audio.load(t.vid,at);
     updatePlay();
     if(onHash('#putar'))route();
     saveRemoteSoon();saveSession();return;
   }
-  audio.src='/api/stream?id='+encodeURIComponent(t.vid);
+  audio.src=t.audioUrl||'/api/stream?id='+encodeURIComponent(t.vid);
   if(onHash('#putar'))route();
   audio.playbackRate=S.speed;audio.preservesPitch=true;
   if(at)audio.addEventListener('loadedmetadata',()=>{if(cur()?.id===id)audio.currentTime=at},{once:true});
@@ -1409,6 +1437,7 @@ onDeck('error',async()=>{
   if(version!==failureVersion||cur()!==track||!audio.error)return;
   const permanent=[403,404,422].includes(status);
   const reason=!navigator.onLine?'Koneksi terputus. Periksa internet lalu coba lagi.':
+    status===403&&track.audioUrl?'Akses ke rekaman ini ditolak.':
     status===403?'YouTube meminta login untuk pemutaran dari server ini.':
     status===404?'Lagu ini tidak tersedia atau bersifat pribadi.':
     status===422?'Format atau durasi lagu ini belum didukung.':
@@ -1598,7 +1627,7 @@ queuePane.addEventListener('touchend',e=>{
 
 /* Both decks feed the same EQ. Preload only near the end when enabled. */
 function onDeck(name,listener){
-  for(const deck of (embedded?[audio]:[el,deckB]))deck.addEventListener(name,event=>{
+  for(const deck of [videoDeck,el,deckB])deck.addEventListener(name,event=>{
     if(deck===audio)listener(event);
   });
 }
@@ -1617,7 +1646,7 @@ function cancelMix(){
   deck.pause();deck.removeAttribute('src');deck.load();audio.volume=S.vol;
 }
 function checkMix(){
-  if(embedded||audio.ended)return;
+  if(embedded||audio.ended||cur()?.audioUrl||TR[S.queue[S.qi+1]]?.audioUrl)return;
   const id=S.queue[S.qi+1],remaining=audio.duration-audio.currentTime;
   if(!id||audio.paused||S.repeat==='one'||S.sleepAtEnd||(!autoMix&&!fadeSeconds)||!Number.isFinite(remaining))return cancelMix();
   const seconds=autoMix?Math.max(2,Math.min(8,Math.round(Math.min(audio.duration,TR[id].duration||180)/35))):fadeSeconds;

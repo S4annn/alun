@@ -9,11 +9,21 @@ Versi ini dibuat dari file publik yang digunakan di situs Alun. Berkas `index.ht
 3. Tambahkan `YOUTUBE_API_KEY` di **Settings → Environment Variables** pada proyek Vercel. Pilih environment tempat situs akan digunakan, lalu deploy ulang. Simpan key server di pengaturan Vercel.
 4. Di halaman **Cari**, ketik judul atau artis, lalu pilih lagu. Coba juga menempel tautan `youtube.com`, `youtu.be`, atau `music.youtube.com` ke kolom pencarian. Tautan video dapat diputar tanpa konfigurasi API, selama YouTube mengizinkan video itu diputar di situs lain.
 
-Beranda menampilkan lagu populer dari YouTube menurut negara. Katalog di `catalog.json` berisi pilihan video dari tiap album. Pemutaran memakai elemen audio browser. Lirik bersumber dari LRCLIB.
+Beranda menampilkan lagu populer dari YouTube menurut negara. Katalog di `catalog.json` berisi pilihan video dari tiap album. Pada situs publik, Alun memutar video melalui YouTube IFrame Player di dalam halaman. Pemutaran tergantung izin pemilik video. Lirik bersumber dari LRCLIB jika tersedia.
+
+### Pemutaran audio tanpa video
+
+Untuk rekaman yang boleh disiarkan di Alun, tambahkan properti opsional `audioUrl` ke entri lagu di `catalog.json`. Gunakan URL HTTPS langsung ke audio yang didukung browser. Server audio harus mengizinkan CORS dari domain Alun dan mendukung permintaan byte range untuk geser waktu. Sesuaikan `duration` dengan rekaman tersebut. Untuk lirik yang sudah dilisensikan, properti `lrc` dapat berisi teks LRC dengan penanda waktu. Contoh entri uji dengan data fiktif
+
+```json
+{"vid":"example0001","title":"Contoh","duration":"PT3M","audioUrl":"https://media.example.org/song.mp3","lrc":"[00:01.00]Baris pertama"}
+```
+
+Alun memilih rekaman ini secara otomatis. Pemutar YouTube dilepas ketika beralih ke audio langsung. Jangan simpan kredensial atau tautan privat di katalog publik.
 
 ## Audio dan tampilan
 
-Alun memakai fungsi Python api/stream.py dan yt-dlp untuk meminta audio publik berdurasi hingga 20 menit. Integrasi tidak resmi ini dapat berhenti bekerja atau ditolak oleh penyedia, termasuk dari jaringan hosting. Permintaan audio memakai bandwidth dan waktu komputasi server. Pastikan penggunaan sesuai hak atas konten dan ketentuan penyedia.
+Server lokal memakai fungsi Python api/stream.py dan yt-dlp untuk meminta audio publik berdurasi hingga 20 menit. Integrasi tidak resmi ini dapat berhenti bekerja atau ditolak oleh penyedia, termasuk dari jaringan hosting. Permintaan audio memakai bandwidth dan waktu komputasi server. Pastikan penggunaan sesuai hak atas konten dan ketentuan penyedia.
 
 Tampilan kaca berlaku di kedua mode. Sakelar Mode terang berada di sidebar desktop dan Pengaturan. Preferensi awal mengikuti sistem. Profil dengan tema Kaca lama dibuka dalam mode gelap.
 

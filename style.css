@@ -1031,12 +1031,10 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 }
 
 #videoFrame{width:100%;height:100%}
-#stageMeta{display:none}
-@media(min-width:1050px) and (min-height:560px){
- #videoStage{margin:16px var(--gutter,3.1vw) 0;width:auto;background:var(--paper2);border-radius:18px;align-items:center;justify-content:start}
- #videoFrame{width:min(65%,max(356px,53.333dvh));flex:none}
- #stageMeta{display:grid;min-width:0;padding-inline:clamp(18px,3vw,60px);gap:6px}
- #stageMeta small,#stageArtist{color:var(--muted)}
- #stageTitle{font-size:clamp(20px,2vw,34px);line-height:1.16;letter-spacing:-.035em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
- #stageArtist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:761px){
+ .workspace{display:contents}
+ .app>.side{grid-area:1/1}
+ .workspace>.main{grid-area:1/2}
+ .app:has(#videoStage:not([hidden]))>.side{margin-bottom:216px}
+ #videoStage{grid-area:1/1;align-self:end;width:auto;height:200px;margin:0 9px 9px}
 }
