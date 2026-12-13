@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/",
-      "destination": "/download/index.html"
-    },
-    {
       "source": "/app",
       "destination": "/index.html"
     }
@@ -39,6 +35,13 @@
           "value": "attachment"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/download/",
+      "permanent": false
     }
   ]
 }
