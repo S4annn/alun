@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -54,7 +54,9 @@
       <ul class="pl-list" id="sidePl"></ul>
     </div>
     <div class="side-foot">
-      <button class="sbtn" id="themeBtn" role="switch" aria-checked="false"><svg aria-hidden="true"><use href="#i-moon"/></svg><span>Mode terang</span><i class="switch" aria-hidden="true"></i></button>
+      <label class="sbtn language"><svg aria-hidden="true"><use href="#i-globe"/></svg><span>Bahasa</span>
+        <span class="language-code" aria-hidden="true">ID</span><select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
+      </label>
       <button class="sbtn" id="keysBtn"><svg aria-hidden="true"><use href="#i-key"/></svg><span>Pintasan keyboard</span></button>
     </div>
   </aside>
@@ -220,6 +222,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.6 4.6-1.6 1.6-4.6-4.6A7.5 7.5 0 1 1 10.5 3zm0 2.3a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4z"/></symbol>
   <symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 3h3v18H4zM9 3h3v18H9zm5.2 1.3 2.9-.8 4.6 17.4-2.9.8z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M10.8 4h2.4v6.8H20v2.4h-6.8V20h-2.4v-6.8H4v-2.4h6.8z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.3"/><ellipse cx="12" cy="12" rx="4.3" ry="9.3"/><path d="M3 12h18"/></g></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6m3-4v6l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M14.5 2.5A9.5 9.5 0 1 0 21.5 15 7.5 7.5 0 0 1 14.5 2.5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM4.2 2.8l2.8 2.8-1.4 1.4-2.8-2.8zm14.2 14.2 2.8 2.8-1.4 1.4-2.8-2.8zM2.8 19.8l2.8-2.8 1.4 1.4-2.8 2.8zM17 5.6l2.8-2.8 1.4 1.4-2.8 2.8z"/></symbol>
@@ -252,6 +255,6 @@
 </svg>
 <script src="config.js?v=12" defer></script>
 <script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=13" defer></script>
+<script src="profile.js?v=14" defer></script>
 </body>
 </html>

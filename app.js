@@ -487,6 +487,7 @@ function settingsView(){
     <section><h2>Pengalaman mendengarkan</h2>
       <button data-act="playback">${icon('play')} Equalizer, kecepatan dan timer <small>${S.speed}×</small></button>
       <label>${icon('chart')} Negara tangga lagu<select id="region" aria-label="Negara tangga lagu">${YT_REGIONS.map(r=>`<option value="${r.id}" ${r.id===YT.region?'selected':''}>${r.l}</option>`).join('')}</select></label>
+      <label>${icon('globe')} Bahasa<select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
       <button id="themeChoice" role="switch" aria-checked="${S.theme==='light'}" data-act="theme">${icon(S.theme==='light'?'sun':'moon')}Mode terang<i class="switch" aria-hidden="true"></i></button>
       <button data-act="install" id="installApp">${icon('plus')} Pasang Alun</button>
       <p class="small" id="installHint" hidden></p>
@@ -660,6 +661,7 @@ function renderNow(){
   const a=AL[t.album];
   $('#app').style.setProperty('--art','url('+JSON.stringify(cover(a.id))+')');
   $('#playingFrom').textContent=a.title||t.title;
+  $('#lyricLine').removeAttribute('data-original-lyrics');
   $('#lyricLine').textContent='Lihat lirik';
   $('#tDur').textContent=fmt(t.duration);$('#pImg').src=coverS(a.id);$('#pTitle').textContent=t.title;$('#pArtist').textContent=AR[t.artist].name;
   $('#pLike').setAttribute('aria-pressed',S.liked.has(t.id));$('#pLike').dataset.like=t.id;$('#pLike').setAttribute('aria-label','Sukai '+t.title);
@@ -843,7 +845,7 @@ function syncLyrics(force){
   const ct=audio.currentTime;let i=0;
   for(let k=0;k<t.lyrics.length;k++)if(t.lyrics[k].t<=ct+.15)i=k;
   if(i===lastLyr&&!force)return;lastLyr=i;
-  $('#lyricLine').textContent=t.lyrics[i]?.text||'Lihat lirik';
+  $('#lyricLine').toggleAttribute('data-original-lyrics',!!t.lyrics[i]?.text);$('#lyricLine').textContent=t.lyrics[i]?.text||'Lihat lirik';
   for(const box of [$('#bigLyr'),$('#paneL')]){if(!box)continue;const bs=box.querySelectorAll('.lyrics button');
     bs.forEach((b,k)=>{b.classList.toggle('cur',k===i);b.classList.toggle('past',k<i)});
     const visible=box.id==='bigLyr'||(S.npTab==='l'&&box.offsetParent);
@@ -890,7 +892,7 @@ function applyTheme(){
   document.documentElement.dataset.theme=S.theme;
   try{localStorage.setItem('alun-appearance',S.theme)}catch{}
   $('meta[name="theme-color"]').content=light?'#eee9f3':'#191824';
-  for(const button of $$('#themeBtn,#themeChoice,#themeBtnM')){
+  for(const button of $$('#themeChoice,#themeBtnM')){
     button.setAttribute('aria-checked',String(light));
     button.querySelector('use').setAttribute('href',light?'#i-sun':'#i-moon');
   }
@@ -917,7 +919,7 @@ document.addEventListener('click',e=>{
     }
     case 'importList': $('#importDialog').showModal();break;
     case 'story': openStory();break;
-    case 'resetReplay':if(confirm('Hapus statistik tahun ini?')){delete replay[yearKey()];dirtyReplay=true;resetListening();rerender()}break;
+    case 'resetReplay':if(confirm(languageUI.text('Hapus statistik tahun ini?'))){delete replay[yearKey()];dirtyReplay=true;resetListening();rerender()}break;
     case 'sync': syncCloud(true);break;
     case 'backup': exportLibrary();break;
     case 'restore': $('#restoreFile').click();break;
@@ -1094,7 +1096,7 @@ main.addEventListener('scroll',()=>{
   headerBar.classList.toggle('retracted',delta>0);
   anchorY=y;
 },{passive:true});
-$('#themeBtn').onclick=$('#themeBtnM').onclick=toggleTheme;
+$('#themeBtnM').onclick=toggleTheme;
 $('#keysBtn').onclick=()=>$('#dlgKeys').showModal();
 
 $('#qsearch').addEventListener('submit',e=>{e.preventDefault()});
