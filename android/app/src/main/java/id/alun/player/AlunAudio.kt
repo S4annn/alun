@@ -221,6 +221,7 @@ class AlunAudio : Plugin() {
         state.put("format",PlaybackOptions.configure(context).optString("format"))
         state.put("equalizer",SessionEqualizer.status)
         state.put("error",p.playerError!=null)
+        state.put("errorCode",p.playerError?.errorCode ?: 0)
         call.resolve(state)
     }
     override fun handleOnDestroy() {

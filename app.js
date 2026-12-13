@@ -143,11 +143,14 @@ class AndroidDeck extends EventTarget{
   }
   pause(){return this.send('pause')}
   play(){return this.send('play')}
-  fail(){
+  fail(code=0){
     if(this.error)return;
     this.error=true;this.paused=true;clearInterval(this.clock);
     setLoading(false);updatePlay();
-    toast('Audio tidak tersedia dari penyedia. Coba lagu lain.');
+    const reason=code>=2000&&code<3000
+      ?label('Audio gagal dimuat. Periksa koneksi lalu coba lagi.','Audio could not load. Check your connection and retry.')
+      :label('Pemutar audio bermasalah. Ketuk putar untuk mencoba lagi.','Playback failed. Tap play to retry.');
+    toast(reason+(code?' ('+code+')':''));
   }
   async load(id,at){
     this.src=id;this.pos=at;this.paused=true;this.ended=false;this.duration=0;this.error=false;
@@ -199,7 +202,10 @@ class AndroidDeck extends EventTarget{
     try{
       const s=await nativeAudio.status();
       if(rev!==this.revision||!s.vid)return;
-      if(s.error){this.fail();return}
+      if(s.error){
+        if(TR[S.queue[s.index]]?.vid===s.vid)this.fail(s.errorCode);
+        return;
+      }
       if(this.equalizer!==s.equalizer){
         this.equalizer=s.equalizer;
         if($('#dlgSound').open)renderEqualizer();
@@ -1470,6 +1476,43 @@ view.addEventListener('change',e=>{
   }
   store.set('display110',prefs);applyDisplay();applyTheme();drawProgress();sendOptions();if(key==='tolerance')matches.clear();if(key==='historyQueue')renderQueue();
 });
+let settingsOpen='',settingsFilter='';
+function groupSettings(){
+  const groups=[
+    ['edit','Nama dan sesi bersama','Nickname and listening together'],
+    ['play','Timer, kecepatan, bahasa dan riwayat','Timer, speed, language and history'],
+    ['chart','Kirim riwayat putar','Share listening activity'],
+    ...(!android&&(window.ALUN_GOOGLE_CLIENT_ID||window.ALUN_SPOTIFY_CLIENT_ID)?[['key','Impor dan sinkronisasi','Imports and backup']]:[]),
+    ['radio',android?'Kualitas jaringan, radio dan antrean':'Radio, antrean dan gestur',android?'Network quality, radio and queue':'Radio, queue and gestures'],
+    ...(android?[['eq','Stereo, DAC dan efek audio','Stereo, DAC and audio effects'],['history','Ruang penyimpanan sementara','Temporary audio and images']]:[]),
+    ['mic','Sampul, lirik dan kontrol','Artwork, lyrics and controls'],
+    ['download','Kelola musik offline','Manage offline music'],
+    ['moon','Font, animasi dan efek kaca','Fonts, motion and glass effects'],
+    ['home','Pilih konten dan urutan','Choose content and order'],
+    ['lib','Ekspor dan pulihkan data','Export and restore data']
+  ];
+  const field=$('#findSetting');
+  field.value=settingsFilter;
+  $$('.preferences > section').forEach((section,i)=>{
+    const [glyph,id,en]=groups[i];
+    const panel=document.createElement('details'),heading=section.querySelector('h2');
+    panel.name='preferences';panel.open=settingsOpen===glyph;
+    const summary=document.createElement('summary');
+    summary.innerHTML=icon(glyph)+'<span><strong></strong><small>'+esc(label(id,en))+'</small></span>'+icon('back');
+    summary.querySelector('strong').textContent=heading.textContent;
+    heading.remove();
+    section.replaceWith(panel);panel.append(summary,section);
+    summary.onclick=e=>{
+      if(field.value.trim())return;
+      e.preventDefault();
+      const before=summary.getBoundingClientRect().top;
+      settingsOpen=panel.open?'':glyph;
+      for(const other of $$('.preferences details'))other.open=other===panel&&!!settingsOpen;
+      if(panel.open&&(summary.getBoundingClientRect().top<64||before>innerHeight*.45))panel.scrollIntoView({block:'start'});
+    };
+  });
+  if(settingsFilter)field.dispatchEvent(new Event('input',{bubbles:true}));
+}
 function settingsView(){
   return `<div class="preferences">
     <input class="field" id="findSetting" type="search" placeholder="Cari pengaturan" aria-label="Cari pengaturan">
@@ -1506,12 +1549,16 @@ view.addEventListener('input',event=>{
   if(field.id!=='findSetting')return;
   const query=field.value.trim().toLowerCase();
   let found=false;
-  for(const section of $$('.preferences section')){
+  settingsFilter=field.value;
+  for(const section of $$('.preferences details > section')){
+    const panel=section.parentElement;
     const items=[...section.querySelectorAll('button,a,label')];
-    const group=section.querySelector('h2').textContent.toLowerCase().includes(query);
+    const group=panel.querySelector('summary strong').textContent.toLowerCase().includes(query);
     for(const item of items)item.hidden=!group&&!item.textContent.toLowerCase().includes(query);
-    section.hidden=items.every(item=>item.hidden);
-    found ||= !section.hidden;
+    panel.hidden=!group&&items.every(item=>item.hidden);
+    panel.name=query?'':'preferences';
+    panel.open=query?!panel.hidden:panel.querySelector('use').getAttribute('href')==='#i-'+settingsOpen;
+    found ||= !panel.hidden;
   }
   $('#noSettings').hidden=found;
 });
@@ -1736,6 +1783,7 @@ function route(){
     clearTimeout(spTimer);spController?.abort();spController=null;spQuery='';
   }
   view.innerHTML=html;
+  if(h==='pengaturan')groupSettings();else settingsFilter=settingsOpen='';
   if(h.startsWith('album-'))$('#pageName').textContent='Album';
   if(h.startsWith('artis-'))$('#pageName').textContent='Artis';
   if(h.startsWith('daftar-'))$('#pageName').textContent='Playlist';

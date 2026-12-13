@@ -23,6 +23,9 @@ internal class StereoProcessor(context: Context):BaseAudioProcessor(){
             inputAudioFormat else AudioFormat.NOT_SET
 
     override fun queueInput(inputBuffer:ByteBuffer){
+        // Media3 can pass its shared EMPTY_BUFFER while draining the pipeline.
+        // Allocating a zero-size output may return that same buffer, which cannot copy itself.
+        if(!inputBuffer.hasRemaining())return
         val count=inputBuffer.remaining()
         val out=replaceOutputBuffer(count)
         val pan=prefs.getInt("balance",0)/100.0

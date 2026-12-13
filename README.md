@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://alun-music.vercel.app/download/Alun-1.3.0.apk">Unduh APK 1.3.0</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://alun-music.vercel.app/download/Alun-1.3.1.apk">Unduh APK 1.3.1</a></strong> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/app#beranda">Buka pemutar web</a> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/#pasang">Cara pasang</a>
 </p>
@@ -41,14 +41,14 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 
 ## Android dan web
 
-[Cakupan fitur 1.3.0](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
+[Cakupan fitur 1.3.1](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
 
-APK **1.3.0** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
+APK **1.3.1** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
 
 | | Android | Web publik |
 | --- | --- | --- |
 | Pemutar | Media3 dengan kontrol di layar kunci | YouTube IFrame atau audio langsung dari katalog |
-| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.3.0.apk) | Buka di browser atau pasang sebagai PWA |
+| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.3.1.apk) | Buka di browser atau pasang sebagai PWA |
 | Koleksi tamu | Di dalam aplikasi | Di profil browser untuk alamat situs tersebut |
 
 Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](https://lrclib.net/) atau katalog Alun. Streaming membutuhkan internet dan ketersediaan tiap lagu bergantung pada penyedia.
@@ -56,10 +56,10 @@ Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](h
 <details>
 <summary>Verifikasi berkas APK dengan SHA-256</summary>
 
-Bandingkan hasil `Get-FileHash .\Alun-1.3.0.apk` di PowerShell atau `sha256sum Alun-1.3.0.apk` di Linux dengan nilai berikut.
+Bandingkan hasil `Get-FileHash .\Alun-1.3.1.apk` di PowerShell atau `sha256sum Alun-1.3.1.apk` di Linux dengan nilai berikut.
 
 ```text
-DAEE0876D1D5BB4BEDDEFC5015A078B10139BB2167CEDD2137CC6857CF4B1841
+6B6CC8BBBE2A1A8E0E70B7ECCF024D2173276664163D395F0BB7539DD7B3912D
 ```
 
 </details>
