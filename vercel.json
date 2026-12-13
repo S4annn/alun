@@ -1,12 +1,10 @@
 {
+  "buildCommand": "mkdir -p public && cp -R art audio download *.js *.png style.css manifest.webmanifest catalog.json public/ && cp index.html public/player.html && cp download/index.html public/index.html",
+  "outputDirectory": "public",
   "rewrites": [
     {
-      "source": "/",
-      "destination": "/download/index.html"
-    },
-    {
       "source": "/app",
-      "destination": "/index.html"
+      "destination": "/player.html"
     }
   ],
   "headers": [
@@ -44,6 +42,11 @@
   "redirects": [
     {
       "source": "/download",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/download/",
       "destination": "/",
       "permanent": false
     }
