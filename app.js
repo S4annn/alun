@@ -145,12 +145,22 @@ class AndroidDeck extends EventTarget{
     this.volume=this.level;this.playbackRate=S.speed;
     applyEqualizer();
     clearInterval(this.clock);
-    if(!this.error)this.clock=setInterval(()=>this.poll(),400);
+    if(!this.error){
+      this.poll();
+      this.clock=setInterval(()=>this.poll(),300);
+    }
   }
   async reconnect(){
     try{
       const state=await nativeAudio.status();
-      if(!state.vid||state.ended||state.error||TR[S.queue[state.index]]?.vid!==state.vid)return;
+      if(this.src)return;
+      if(state.timerEnd>Date.now()){
+        S.sleepEnd=state.timerEnd;S.sleepOpt=state.timerMode;updateSleep();
+      }
+      if(!state.vid||state.ended||state.error||TR[S.queue[state.index]]?.vid!==state.vid){
+        if(cur()?.vid&&!cur().audioUrl)await nativeAudio.command({action:'warm',vid:cur().vid});
+        return;
+      }
       this.src=state.vid;this.queueKey=JSON.stringify(S.queue);
       await this.poll();
       this.clock=setInterval(()=>this.poll(),400);
@@ -237,8 +247,8 @@ if(android){
   for(const e of $$('#dlgSound .snd:first-of-type h3:first-child,.fade-control,.mix-toggle'))e.hidden=true;
 }else if(embedded){
   $('#dlgSound .snd').hidden=true;
-  $('#quickSound').lastChild.textContent='Kecepatan dan timer';
-  $('#bEq').setAttribute('aria-label','Kecepatan dan timer');
+  $('#quickSound').lastChild.textContent='Kecepatan putar';
+  $('#bEq').setAttribute('aria-label','Kecepatan putar');
 }
 
 
@@ -257,12 +267,18 @@ const S={queue:[],base:[],qi:-1,ctxKey:'',shuffle:store.get('shuffle',false),rep
   sleepEnd:0,sleepAtEnd:false,sleepOpt:'off',mood:null,query:'',npTab:'q',resumeAt:0,theme:store.get('theme',null),plEdit:null,pendingAdd:null,loading:false};
 let C=null,TR={},AL={},AR={};
 const SPEEDS=[.75,1,1.25,1.5,2];
-const SLEEPS=[{id:'off',l:'Mati'},{id:'15',l:'15 menit'},{id:'30',l:'30 menit'},{id:'60',l:'60 menit'},{id:'end',l:'Akhir lagu'}];
+const SLEEPS=[{id:'off',l:'Mati'},{id:'5',l:'5 menit'},{id:'15',l:'15 menit'},{id:'30',l:'30 menit'},{id:'45',l:'45 menit'},{id:'60',l:'60 menit'},{id:'end',l:'Akhir lagu'}];
 let toastT;
 let lastLyr=-1;
 const cur=()=>TR[S.queue[S.qi]]||null;
 const save=()=>{store.set('liked',[...S.liked]);store.set('playlists',S.playlists);store.set('history',S.history);saveRemote();scheduleSync()};
 
+document.addEventListener('error',e=>{
+  const im=e.target;
+  if(im instanceof HTMLImageElement&&im.src.startsWith('https://i.ytimg.com/')&&im.src.endsWith('/maxresdefault.jpg')){
+    im.src=im.src.replace('maxresdefault','hqdefault');
+  }
+},true);
 const cover=aid=>AL[aid]?.img||'';
 const coverS=aid=>AL[aid]?.imgS||cover(aid);
 const img=(aid,cls='',w=42)=>`<img src="${esc(w<=96?coverS(aid):cover(aid))}" alt="" width="${w}" height="${w}" ${cls?`class="${cls}"`:''} loading="lazy">`;
@@ -334,7 +350,7 @@ function ingestYt(v){
   const rid='yta-'+hash(artist.toLowerCase()).toString(36),aid='yts-'+v.id,id='yt-'+v.id;
   if(TR[id]?.curated)return id;
   AR[rid]=Object.assign(AR[rid]||{},{id:rid,name:artist,bio:'',img:'',imgS:'',remote:true,yt:true});
-  const big=https((th.maxres||th.medium||th.high||th.default||{}).url),small=https((th.medium||th.high||th.default||{}).url);
+  const big=https((th.maxres||th.standard||th.high||th.medium||th.default||{}).url),small=https((th.medium||th.high||th.default||{}).url);
   AL[aid]={id:aid,title,artist:rid,year:String(sn.publishedAt||'').slice(0,4),genre:'YouTube',tracks:[id],img:big||small,imgS:small||big,remote:true,single:true,yt:true};
   const old=TR[id];
   TR[id]={id,vid:v.id,title,album:aid,artist:rid,no:1,duration:d,genre:'',moods:[],remote:true,yt:true,link:'https://www.youtube.com/watch?v='+v.id,
@@ -345,11 +361,18 @@ function ytChart(){
   const k=YT.region;let s=YT.chart[k];
   if(!s){s=YT.chart[k]={st:'load',ids:[]};
     yt('videos',{part:YT_PARTS,chart:'mostPopular',videoCategoryId:'10',regionCode:k,maxResults:'40'})
-      .then(d=>{s.ids=(d.items||[]).map(ingestYt).filter(Boolean).slice(0,25);s.st='ok'})
+      .then(d=>{const items=d.items||[];
+        s.ids=items.map(ingestYt).filter(Boolean).slice(0,25);
+        s.latest=items.filter(v=>s.ids.includes('yt-'+v.id)&&v.snippet.publishedAt)
+          .sort((a,b)=>b.snippet.publishedAt.localeCompare(a.snippet.publishedAt))
+          .slice(0,8).map(v=>'yt-'+v.id);
+        s.st='ok'})
       .catch(e=>{s.st='err';s.err=ytWhy(e)}).finally(()=>{if(k!==YT.region)return;
         if(onHash('#beranda')&&view.querySelector('.charts')){
           const charts=view.querySelector('.charts');
           charts.outerHTML=ytHome();
+          const latest=view.querySelector('#latest');
+          if(latest)latest.innerHTML=latestShelf();
         }else if(onHash('#populer')||onHash('#radio'))rerender()})}
   return s}
 const ytErr=(why,what,id='')=>`<div class="state">
@@ -358,26 +381,30 @@ const ytErr=(why,what,id='')=>`<div class="state">
 function ytHome(){
   if(!ytAvailable())return '';
   const state=ytChart();
-  if(state.st==='err')return ytErr(state.err,'chart');
+  if(state.st==='err')return onHash('#populer')?ytErr(state.err,'chart'):'';
   const ids=state.ids;
   const key='chart-'+YT.region;
   const expanded=location.hash==='#populer';
   const regions=YT_REGIONS.map(r=>`<option value="${r.id}" ${r.id===YT.region?'selected':''}>${r.l}</option>`).join('');
-  const heading=`<div class="sec-h chart-head"><h2>Populer di YouTube</h2>
+  const heading=`<div class="sec-h chart-head"><h2>Lagu populer</h2>
     <select id="region" aria-label="Negara tangga lagu">${regions}</select>
     ${expanded?bigPlay(ids,key,'Putar semua'):'<a href="#populer">Lihat semua</a>'}</div>`;
   let body='';
   if(state.st==='load')body='<div class="skel chart-loading"></div>';
   else if(!ids.length)body='<p>Belum ada lagu untuk negara ini.</p>';
   else if(expanded)body=rows(ids,{key,head:true});
-  else body=`<div class="chart-grid" data-ctx="${ids.join(',')}">${ids.slice(0,6).map((id,i)=>{
-    const track=TR[id];
-    return `<button class="chart-song" data-act="chartplay" data-id="${id}" data-key="${key}" aria-label="Putar ${esc(track.title)}">
-      ${img(track.album,'',96)}<span class="rank">${i+1}</span>
-      <span class="song-meta"><b>${esc(track.title)}</b><small>${esc(AR[track.artist].name)}</small></span>
-      <svg aria-hidden="true"><use href="#i-play"/></svg></button>`;
+  else body=`<div class="hits" data-ctx="${ids.join(',')}">${ids.slice(0,20).map((id,i)=>{
+    const t=TR[id];
+    return `<div class="hit">
+      <button data-act="chartplay" data-id="${id}" data-key="${key}">
+        <span class="place">${i+1}</span>${img(t.album,'',56)}
+        <span><b>${esc(t.title)}</b><small>${esc(AR[t.artist].name)}</small></span>
+      </button>
+      <button data-act="songMenu" data-id="${id}" aria-label="Menu ${esc(t.title)}">•••</button>
+    </div>`;
   }).join('')}</div>`;
-  return `<section class="sec charts">${heading}${body}</section>`;
+  return `<section class="sec charts">${heading}<div class="chart-source">${!expanded&&ids.length>4?'<button data-act="pageHits" data-dir="-1" aria-label="Peringkat sebelumnya">‹</button><button data-act="pageHits" data-dir="1" aria-label="Peringkat berikutnya">›</button>':""}Musik di YouTube · ${state.st==='load'?'Memuat peringkat…':'Top '+ids.length}</div>${body}</section>`;
+
 }
 view.addEventListener('change',event=>{
   if(event.target.id!=='region')return;
@@ -540,7 +567,7 @@ function albumShelf(albums){
 }
 function vHome(){
   const recent=S.history.filter(playable).slice(0,5);
-  return `<div class="greeting"><h1 class="hello">Hai, ${esc(profile.name)}</h1><a href="#replay">${icon('chart')} Replay ${new Date().getFullYear()}</a></div>`+featuredAlbum()+personalShelf()+mixShelf()+ytHome()+albumShelf(C.albums)+videoShelf()+(recent.length?
+  return `<div class="greeting"><h1 class="hello">Hai, ${esc(profile.name)}</h1><a href="#replay">${icon('chart')} Replay ${new Date().getFullYear()}</a></div>`+featuredAlbum()+ytHome()+personalShelf()+albumShelf(C.albums)+`<div id="latest">${latestShelf()}</div>`+mixShelf()+artistRail()+videoShelf()+(recent.length?
     `<section class="sec"><div class="sec-h"><h2>Putar lagi</h2><a href="#riwayat">Riwayat</a></div>${rows(recent,{key:'recent'})}</section>`:'');
 }
 const card=a=>`<a class="card" href="#album-${esc(a.id)}"><div class="art">${img(a.id,'',184)}</div><b>${esc(a.title)}</b><span>${esc(AR[a.artist].name)}${a.year?' · '+a.year:''}</span></a>`;
@@ -580,8 +607,15 @@ function vLiked(){
   return header({art:'<svg aria-hidden="true" style="color:var(--hot)"><use href="#i-heart"/></svg>',type:'Koleksi',title:'Lagu disukai',meta:ids.length?`${ids.length} lagu, ${fmtLong(total(ids))}`:'Belum ada lagu',
     acts:bigPlay(ids,'liked','Putar lagu disukai')})
     +(ids.length?rows(ids,{head:true,key:'liked'}):`<div class="state"><h3>Belum ada lagu yang kamu sukai</h3><p>Tekan ikon hati di lagu mana pun, nanti semuanya terkumpul di sini.</p><a class="btn" href="#beranda">Kembali ke beranda</a></div>`)}
+function favoriteCard(){
+  const best=Object.entries(replay[yearKey()]||{}).sort((a,b)=>b[1].seconds-a[1].seconds)[0];
+  if(!best)return '';
+  const [id,v]=best;
+  return `<a class="topListen" href="#replay">${TR[id]?img(TR[id].album,'',112):''}
+    <span><small>PALING LAMA DIDENGAR · ${yearKey()}</small><b>${esc(v.title)}</b>${esc(v.artist)} · ${fmt(v.seconds)}</span>${icon('chart')}</a>`;
+}
 function vCollection(){
-  return `<div class="library-links">
+  return favoriteCard()+`<div class="library-links">
     <button data-act="importList">${icon('list')} Impor playlist YouTube</button>
     <a href="#replay">${icon('chart')} Alun Replay</a>
     <a href="#riwayat">${icon('history')} Riwayat <small>${S.history.length} lagu</small></a>
@@ -672,6 +706,14 @@ async function playCatalogSong(button){
   const name=norm(title),by=norm(artist.split(', ')[0]);
   const local=Object.values(TR).find(t=>t.curated&&norm(t.title)===name&&by&&norm(AR[t.artist].name)===by);
   if(local){playList([local.id],local.id,'spotify-match');return}
+  // The search page already fetched YouTube metadata. Reuse exact matches.
+  const results=YT.search[S.query.trim().toLowerCase()]?.ids||[];
+  const hit=results.map(id=>TR[id]).find(t=>t&&by&&norm(t.title)===name&&
+    norm(AR[t.artist].name)===by&&Math.abs(t.duration-Number(seconds))<=10);
+  if(hit){
+    if(!hit.curated&&button.dataset.cover)AL[hit.album].img=AL[hit.album].imgS=button.dataset.cover;
+    playList([hit.id],hit.id,'spotify-match');return;
+  }
   button.disabled=true;setLoading(true);
   try{
     const q=(title+' '+artist).trim().slice(0,100);
@@ -744,9 +786,9 @@ function vNow(){
   return `<div class="npv"><div class="npv-art"><div class="cov">${img(a.id,'',440)}</div><div><span class="small">${esc(a.title)}</span><h1>${esc(t.title)}</h1><a class="by" href="#artis-${esc(t.artist)}">${esc(AR[t.artist].name)}</a>${t.remote&&t.link?`<a class="src" href="${esc(t.link)}" target="_blank" rel="noopener">Diputar dari ${srcName(t)}</a>`:''}</div>
   <div class="track-tools">
     <button class="btn" data-act="story" title="Bagikan lirik">${icon('mic')} Lirik</button>
-    <button class="btn" data-act="currentPlaylist">${icon('list')} Playlist</button>
+    <button class="btn" data-act="songMenu">Menu lagu</button>
     <button class="ibtn heart" data-act="like" data-like="${esc(t.id)}" aria-pressed="${S.liked.has(t.id)}" aria-label="Sukai lagu ini">${icon('heart')}</button>
-    <button class="ibtn" data-act="playback" aria-label="${embedded?'Kecepatan dan timer':'Equalizer dan timer'}">${icon('eq')}</button>
+    <button class="ibtn" data-act="playback" aria-label="${embedded?'Kecepatan putar':'Equalizer dan kecepatan'}">${icon('eq')}</button>
   </div></div><div id="bigLyr">${lyricsHTML(t,true)}</div></div>`}
 const notFound=k=>`<div class="state"><h3>${k} tidak ditemukan</h3><p>Mungkin sudah dihapus atau tautannya keliru.</p><a class="btn" href="#beranda">Ke beranda</a></div>`;
 
@@ -779,13 +821,29 @@ function mixView(index){
     acts:bigPlay(ids,key,'Putar '+title)+`<button class="btn" data-act="station" data-key="radio-${key}" data-ctx="${ids.join(',')}">${icon('shuffle')} Acak</button>`})
     +rows(ids,{key,head:true});
 }
+function latestShelf(){
+  const ids=YT.chart[YT.region]?.latest;
+  if(!ids?.length)return '';
+  return `<section class="sec"><div class="sec-h"><h2>Terbaru di tangga lagu</h2>
+    ${bigPlay(ids,'latest-'+YT.region,'Putar lagu terbaru')}</div>
+    <div class="video-strip" data-ctx="${ids.join(',')}">${ids.map(id=>{
+      const t=TR[id];
+      return `<button data-act="chartplay" data-id="${id}" data-key="latest-${YT.region}">
+        <img loading="lazy" decoding="async" src="${esc(cover(t.album))}" alt="">
+        <b>${esc(t.title)}</b><small>${esc(AR[t.artist].name)} · ${fmt(t.duration)}</small></button>`;
+    }).join('')}</div></section>`;
+}
+function artistRail(){
+  return `<section class="sec"><div class="sec-h"><h2>Kenali artis</h2></div>
+    <div class="artistsRow">${C.albums.map(a=>`<a href="#artis-${a.artist}"><img loading="lazy" src="${esc(a.banner)}" alt="">${esc(AR[a.artist].name)}</a>`).join('')}</div></section>`;
+}
 function videoShelf(){
-  const ids=C.albums.map(a=>a.tracks[0]);
-  return `<section class="sec"><div class="sec-h"><h2>Pilihan artis</h2></div>
+  const ids=C.albums.map(a=>a.tracks[1]||a.tracks[0]);
+  return `<section class="sec"><div class="sec-h"><h2>Putar cepat</h2></div>
     <div class="video-strip" data-ctx="${ids.join(',')}">${ids.map(id=>{
       const t=TR[id];
       return `<button data-act="chartplay" data-id="${id}" data-key="videos">
-        <img loading="lazy" alt="" src="https://i.ytimg.com/vi/${t.vid}/mqdefault.jpg">
+        <img loading="lazy" alt="" src="https://i.ytimg.com/vi/${t.vid}/maxresdefault.jpg">
         <b>${esc(t.title)}</b><small>${esc(AR[t.artist].name)} · ${fmt(t.duration)}</small></button>`;
     }).join('')}</div></section>`;
 }
@@ -820,13 +878,13 @@ let rememberHistory=store.get('remember',true);
 function settingsView(){
   return `<div class="preferences">
     <input class="field" id="findSetting" type="search" placeholder="Cari pengaturan" aria-label="Cari pengaturan">
-    <section><h2>Akun dan sinkronisasi</h2>
-      ${cloudControls()}
-      <p class="account-name">${esc(profile.name)} · ${profile.google?'Google':profile.id==='guest'?'Tamu':'Akun lokal'}</p>
-      <button data-act="logout">${icon('back')} ${profile.id==='guest'?'Ganti nama atau masuk':'Keluar'}</button>
+    <section><h2>Profil</h2>
+      <p class="account-name">${esc(profile.name)} · Tamu</p>
+      <button data-act="logout">${icon('back')} Ganti nama panggilan</button>
     </section>
     <section><h2>Pengalaman mendengarkan</h2>
-      <button data-act="playback">${icon('play')} ${embedded?'Kecepatan dan timer':'Equalizer, kecepatan dan timer'} <small>${S.speed}×</small></button>
+      <button data-act="playback">${icon('play')} ${embedded?'Kecepatan putar':'Equalizer dan kecepatan'} <small>${S.speed}×</small></button>
+      <button data-act="timer">${icon('timer')} Timer tidur</button>
       <label>${icon('chart')} Negara tangga lagu<select id="region" aria-label="Negara tangga lagu">${YT_REGIONS.map(r=>`<option value="${r.id}" ${r.id===YT.region?'selected':''}>${r.l}</option>`).join('')}</select></label>
       <label>${icon('globe')} Bahasa<select data-language aria-label="Bahasa"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
       <button id="themeChoice" role="switch" aria-checked="${S.theme==='light'}" data-act="theme">${icon(S.theme==='light'?'sun':'moon')}Mode terang<i class="switch" aria-hidden="true"></i></button>
@@ -1163,6 +1221,65 @@ function togglePlay(){
   if(!cur()){if(C)playList(AL[C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id].tracks,null,'album-'+C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id);return}
   if(!audio.src||audio.error||(android&&audio.ended)){loadIndex(S.qi,true,S.resumeAt);return}
   if(audio.paused)playAudio().catch(e=>{if(e.name!=='AbortError')toast('Lagu belum bisa diputar. Coba lagi.')});else audio.pause()}
+function lyricShift(t){return t.shiftSeconds??=(Number(store.get('lyricShift-'+t.id,0))||0)}
+function songMenu(t){
+  if(!t)return;
+  const d=$('#songSheet'),a=AL[t.album],artist=AR[t.artist].name;
+  const item=(cmd,glyph,label)=>`<button data-option="${cmd}">${icon(glyph)}${label}</button>`;
+  d.innerHTML=`<div class="sheetIntro">${img(t.album,'',64)}
+    <span><b id="sheetTitle">${esc(t.title)}</b><small>${esc(artist)} · ${fmt(t.duration)}</small></span>
+    <button class="ibtn" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <div class="sheetGroup">
+      ${item('next','next','Putar berikutnya')}
+      ${item('append','addq','Tambah ke antrean')}
+      ${item('playlist','list','Tambah ke playlist')}
+      ${item('radio','radio','Mulai radio lagu')}
+    </div>
+    <div class="sheetGroup">
+      ${!a.single?`<a href="#album-${esc(a.id)}">${icon('lib')}Album · ${esc(a.title)}</a>`:''}
+      <a href="#artis-${esc(t.artist)}">${icon('mic')}Artis · ${esc(artist)}</a>
+      ${t.link?item('share','up',navigator.share?'Bagikan lagu':'Salin tautan lagu'):''}
+      ${item('timer','timer','Timer tidur')}
+    </div>
+    <label class="shift">Waktu lirik <output></output>
+      <input type="range" min="-5" max="5" step="0.25" value="${lyricShift(t)}" aria-label="Waktu lirik">
+      <small>Lebih awal</small><small>Lebih lambat</small></label>`;
+  const range=d.querySelector('input'),value=d.querySelector('output');
+  value.textContent=range.value+' dtk';
+  range.oninput=()=>{
+    value.textContent=range.value+' dtk';
+    t.shiftSeconds=+range.value;
+    store.set('lyricShift-'+t.id,t.shiftSeconds);
+    if(cur()===t)syncLyrics(true);
+  };
+  d.onclick=async e=>{
+    if(e.target.closest('a')){d.close();closeDrawer();return}
+    const option=e.target.closest('[data-option]')?.dataset.option;
+    if(!option)return;
+    d.close();
+    if(option==='next'){
+      if(!S.queue.length)return addQueue(t.id);
+      S.queue.splice(S.qi+1,0,t.id);
+      commitQueueEdit();toast('Berikutnya · '+t.title);
+    }
+    if(option==='append')addQueue(t.id);
+    if(option==='playlist')openAdd(t.id);
+    if(option==='timer')openTimer();
+    if(option==='radio'){
+      const pool=[...C.tracks.map(x=>x.id),...(YT.chart[YT.region]?.ids||[]),...S.history].filter(playable);
+      const ids=[...new Set([t.id,...pool.filter(id=>TR[id].artist===t.artist),...shuffled(pool)])].slice(0,15);
+      playList(ids,t.id,'seed-'+t.id,false);
+      toast('Radio lagu · '+ids.length+' lagu');
+    }
+    if(option==='share'){
+      try{
+        if(navigator.share)await navigator.share({title:t.title,url:t.link});
+        else {await navigator.clipboard.writeText(t.link);toast('Tautan disalin')}
+      }catch(err){if(err.name!=='AbortError')toast('Tautan belum bisa dibagikan')}
+    }
+  };
+  d.showModal();
+}
 function commitQueueEdit(){
   S.base=S.queue.slice();
   renderQueue();
@@ -1225,7 +1342,7 @@ function syncLyrics(force){
     return;
   }
   if(!force&&!onHash('#putar')&&!$('#np').classList.contains('open'))return;
-  const ct=audio.currentTime;let i=0;
+  const ct=audio.currentTime-lyricShift(t);let i=0;
   for(let k=0;k<t.lyrics.length;k++)if(t.lyrics[k].t<=ct+.15)i=k;
   if(i===lastLyr&&!force)return;lastLyr=i;
   $('#lyricLine').toggleAttribute('data-original-lyrics',!!t.lyrics[i]?.text);$('#lyricLine').textContent=t.lyrics[i]?.text||'Lihat lirik';
@@ -1255,17 +1372,25 @@ function renderSound(){
   updateMixControls();
   renderEqualizer();
   $('#speedSeg').innerHTML=SPEEDS.map(s=>`<button data-speed="${s}" aria-pressed="${S.speed===s}">${String(s).replace('.',',')}×</button>`).join('');
+}
+function openTimer(){
+  updateSleep();
+  $('#dlgTimer').showModal();
   $('#sleepSeg').innerHTML=SLEEPS.map(s=>`<button data-sleep="${s.id}" aria-pressed="${S.sleepOpt===s.id}">${s.l}</button>`).join('');
 }
 function setSpeed(s){S.speed=s;audio.playbackRate=s;audio.preservesPitch=true;store.set('speed',s);const b=$('#bSpeed');b.textContent=String(s).replace('.',',')+'×';b.setAttribute('aria-label',`Kecepatan putar ${String(s).replace('.',',')} kali`);b.setAttribute('aria-pressed',s!==1)}
-function setSleep(id){S.sleepOpt=id;S.sleepAtEnd=id==='end';deviceDeck?.syncQueue();deviceDeck?.send('repeat',0,{mode:S.sleepAtEnd?'off':S.repeat});S.sleepEnd=/^\d+$/.test(id)?Date.now()+(+id)*60000:0;updateSleep();
+function setSleep(id){S.sleepOpt=id;S.sleepAtEnd=id==='end';deviceDeck?.syncQueue();deviceDeck?.send('repeat',0,{mode:S.sleepAtEnd?'off':S.repeat});S.sleepEnd=/^\d+$/.test(id)?Date.now()+(+id)*60000:0;
+  if(android)nativeAudio.command({action:'timer',value:S.sleepEnd,mode:id}).catch(()=>toast('Timer gagal diaktifkan.'));
+  updateSleep();
   if(id!=='off')toast(id==='end'?'Musik berhenti setelah lagu ini selesai':`Musik berhenti dalam ${id} menit`);
   $$('#sleepSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sleep===id))}
 function updateSleep(){const ch=$('#sleepChip');
-  if(S.sleepEnd){const r=Math.max(0,(S.sleepEnd-Date.now())/1000);ch.hidden=false;ch.textContent='Tidur '+fmt(r);$('#sleepHint').textContent=`Berhenti dalam ${fmt(r)}.`}
-  else if(S.sleepAtEnd){ch.hidden=false;ch.textContent='Tidur: akhir lagu';$('#sleepHint').textContent='Berhenti saat lagu ini selesai.'}
-  else{ch.hidden=true;$('#sleepHint').textContent='Musik berhenti sendiri sesuai pilihanmu.'}}
-setInterval(()=>{if(S.sleepEnd){if(Date.now()>=S.sleepEnd){S.sleepEnd=0;S.sleepOpt='off';fadeStop()}updateSleep()}if(!audio.paused)saveSession()},1000);
+  $('#bTimer').setAttribute('aria-pressed',S.sleepOpt!=='off');
+  $$('#sleepSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sleep===S.sleepOpt));
+  if(S.sleepEnd){const r=Math.max(0,(S.sleepEnd-Date.now())/1000);ch.hidden=false;ch.textContent=fmt(r);$('#sleepHint').textContent=`Berhenti dalam ${fmt(r)}.`}
+  else if(S.sleepAtEnd){ch.hidden=false;ch.textContent='Akhir lagu';$('#sleepHint').textContent='Berhenti saat lagu ini selesai.'}
+  else{ch.hidden=true;$('#sleepHint').textContent='Pilih kapan musik dijeda.'}}
+setInterval(()=>{if(S.sleepEnd){if(Date.now()>=S.sleepEnd){S.sleepEnd=0;S.sleepOpt='off';if(!android)fadeStop()}updateSleep()}if(!audio.paused)saveSession()},1000);
 function fadeStop(){const v0=audio.volume;let k=0;const id=setInterval(()=>{k++;audio.volume=Math.max(0,v0*(1-k/20));if(k>=20){clearInterval(id);audio.pause();audio.volume=v0;toast('Timer tidur selesai, musik dijeda')}},150)}
 
 /* ---------- theme ---------- */
@@ -1318,6 +1443,7 @@ document.addEventListener('click',e=>{
       }});
       break;
     }
+    case 'songMenu':songMenu(b.dataset.id?TR[b.dataset.id]:cur());break;
     case 'currentPlaylist': if(cur())openAdd(cur().id);break;
     case 'logout':
       audio.pause();
@@ -1326,6 +1452,7 @@ document.addEventListener('click',e=>{
       flushReplay();
       profiles.logout();
       break;
+    case 'timer': $('#bTimer').click();break;
     case 'playback': $('#bEq').click();break;
     case 'theme': toggleTheme();break;
     case 'install': installApp();break;
@@ -1337,6 +1464,11 @@ document.addEventListener('click',e=>{
         S.history=[...new Set([...S.history,...previous])].slice(0,20);
         save();rerender();
       }});
+      break;
+    }
+    case 'pageHits': {
+      const rail=view.querySelector('.hits');
+      rail.scrollBy({left:+b.dataset.dir*(rail.children[4].offsetLeft-rail.children[0].offsetLeft),behavior:reduce?'instant':'smooth'});
       break;
     }
     case 'chartplay':
@@ -1371,7 +1503,7 @@ document.addEventListener('click',e=>{
 
     case'q':S.query=b.dataset.q;$('#qInput').value=S.query;location.hash==='#cari'?rerender():location.hash='cari';break;
     case'scroll':{const el=document.getElementById(b.dataset.target);el.scrollBy({left:(+b.dataset.dir)*el.clientWidth*.8,behavior:reduce?'auto':'smooth'});break}
-    case'seek':{if(!audio.src){S.resumeAt=+b.dataset.t;togglePlay();break}audio.currentTime=+b.dataset.t;lastLyr=-1;syncLyrics(true);if(audio.paused)togglePlay();break}
+    case'seek':{const pos=Math.max(0,+b.dataset.t+lyricShift(cur()));if(!audio.src){S.resumeAt=pos;togglePlay();break}audio.currentTime=pos;lastLyr=-1;syncLyrics(true);if(audio.paused)togglePlay();break}
     case'gonow':location.hash='putar';closeDrawer();break;
     case'jump':loadIndex(+b.dataset.qi);break;
     case'qup':case'qdown':{const i=+b.dataset.qi,j=act==='qup'?i-1:i+1;if(j<=S.qi||j>=S.queue.length)break;[S.queue[i],S.queue[j]]=[S.queue[j],S.queue[i]];commitQueueEdit();$(`[data-act="${act}"][data-qi="${j}"]`)?.focus();break}
@@ -1432,6 +1564,11 @@ $('#npClose').onclick=()=>{
 function setTab(t){$('#shareLine').hidden=t!=='l'||!cur()?.lyrics?.length;S.npTab=t;$('#tabQ').setAttribute('aria-selected',t==='q');$('#tabL').setAttribute('aria-selected',t==='l');$('#paneQ').hidden=t!=='q';$('#paneL').hidden=t!=='l';if(t==='l'){lastLyr=-1;syncLyrics(true)}}
 $('#tabQ').onclick=()=>setTab('q');$('#tabL').onclick=()=>setTab('l');
 $('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const t=S.npTab==='q'?'l':'q';setTab(t);$(t==='q'?'#tabQ':'#tabL').focus()}});
+$('#bTimer').onclick=openTimer;
+$('#sleepSeg').onclick=event=>{
+  const target=event.target.closest('[data-sleep]');
+  if(target){setSleep(target.dataset.sleep);$('#dlgTimer').close()}
+};
 $('#quickSound').onclick=$('#bEq').onclick=()=>{renderSound();$('#dlgSound').showModal()};
 $('#bMute').onclick=()=>setMute(!audio.muted);
 function setMute(m){audio.muted=m;$('#volUse').setAttribute('href',m||audio.volume===0?'#i-mute':'#i-vol');$('#bMute').setAttribute('aria-label',m?'Bunyikan':'Bisukan')}
@@ -1509,9 +1646,9 @@ $('#addList').addEventListener('click',e=>{const b=e.target.closest('[data-addto
 $('#addNew').onclick=()=>{const id=S.pendingAdd;$('#dlgAdd').close();openPlDialog();S.pendingAdd=id};
 $('#dcOk').onclick=()=>{const id=$('#dcOk').dataset.pl,p=S.playlists.find(x=>x.id===id);S.playlists=S.playlists.filter(x=>x.id!==id);save();renderSide();$('#dlgConfirm').close();toast(`Playlist ${p.name} dihapus`);location.hash='koleksi'};
 $('#dlgSound').addEventListener('click',e=>{
-  const sp=e.target.closest('[data-speed]'),sl=e.target.closest('[data-sleep]');
+  const sp=e.target.closest('[data-speed]');
   if(sp){setSpeed(+sp.dataset.speed);$$('#speedSeg button').forEach(x=>x.setAttribute('aria-pressed',x===sp))}
-  if(sl)setSleep(sl.dataset.sleep)});
+});
 /* drag reorder in queue */
 $('#paneQ').addEventListener('dragstart',e=>{const li=e.target.closest('.qi[data-qi]');if(!li)return;dragFrom=+li.dataset.qi;li.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(dragFrom))});
 $('#paneQ').addEventListener('dragover',e=>{const li=e.target.closest('.qi[data-qi]');if(dragFrom==null||!li)return;e.preventDefault();$$('.qi.over').forEach(x=>x.classList.remove('over'));li.classList.add('over')});

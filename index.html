@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -22,17 +22,11 @@
     <div class="arrival-photo"><div class="brand"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>alun</div></div>
     <form id="welcomeForm">
       <h1 id="welcomeTitle">Mau dipanggil siapa?</h1>
-      <p id="welcomeNote"></p>
-      <label>Nama panggilan<input name="nickname" class="field" autocomplete="username" placeholder="Nama kamu" maxlength="32" required></label>
-      <label hidden>Kata sandi<input name="password" type="password" minlength="8" maxlength="128" class="field" placeholder="Minimal 8 karakter" required></label>
+      <p id="welcomeNote">Kamu masuk sebagai tamu. Koleksimu tersimpan di perangkat ini.</p>
+      <label>Nama panggilan<input name="nickname" class="field" autocomplete="nickname" placeholder="Nama kamu" maxlength="32" required></label>
       <p id="loginError" role="alert"></p>
       <button id="enter" class="btn acc" type="submit">Mulai mendengarkan</button>
-      <button type="button" id="googleLogin" class="btn" hidden>Masuk dengan Google</button>
-      <div class="account-options">
-        <button type="button" data-mode="login">Masuk</button>
-        <button type="button" data-mode="register">Buat akun lokal</button>
-        <button type="button" data-mode="guest" hidden>Gunakan mode tamu</button>
-      </div>
+      <small class="credit"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Developed by <strong>Sandy</strong></small>
     </form>
   </div>
 </main></div>
@@ -81,7 +75,7 @@
       <div id="profilePanel" hidden>
         <strong id="profileLabel"></strong>
         <a class="settings-link" href="#pengaturan"><svg aria-hidden="true"><use href="#i-settings"/></svg>Pengaturan</a>
-        <button id="quickSound"><svg aria-hidden="true"><use href="#i-eq"/></svg>Equalizer dan timer</button>
+        <button id="quickSound"><svg aria-hidden="true"><use href="#i-eq"/></svg>Equalizer dan kecepatan</button>
         <a href="#replay"><svg aria-hidden="true"><use href="#i-chart"/></svg>Alun Replay</a>
       </div>
     </header>
@@ -105,7 +99,7 @@
     <div class="p-now">
       <button class="p-cover" id="pCover" aria-label="Buka tampilan Now Playing"><img id="pImg" alt="" width="52" height="52"></button>
       <div class="p-meta"><button class="p-title" id="pTitle">Belum ada lagu</button><span class="p-artist" id="pArtist">Pilih lagu untuk mulai</span></div>
-      <button class="expanded-only ibtn" id="saveTrack" data-act="currentPlaylist" aria-label="Tambahkan ke playlist"><svg aria-hidden="true"><use href="#i-list"/></svg></button>
+      <button class="expanded-only ibtn" id="saveTrack" data-act="songMenu" aria-label="Menu lagu">•••</button>
       <button class="ibtn sm heart" id="pLike" aria-label="Sukai lagu" aria-pressed="false" disabled><svg aria-hidden="true"><use href="#i-heart"/></svg></button>
     </div>
     <button class="expanded-only" id="lyricLine">Lihat lirik</button>
@@ -127,8 +121,9 @@
       <span class="sleep-chip" id="sleepChip" hidden></span>
       <button class="ibtn txt" id="bSpeed" aria-label="Kecepatan putar 1 kali">1×</button>
       <button class="ibtn" id="bLyr" aria-label="Tampilan lirik"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
+      <button class="ibtn" id="bTimer" aria-pressed="false" aria-haspopup="dialog" aria-controls="dlgTimer" aria-label="Timer tidur" title="Timer tidur"><svg aria-hidden="true"><use href="#i-timer"/></svg></button>
       <button class="ibtn" id="bQueue" aria-label="Antrean" aria-pressed="false"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
-      <button class="ibtn" id="bEq" aria-label="Equalizer, kecepatan dan timer"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
+      <button class="ibtn" id="bEq" aria-label="Equalizer dan kecepatan"><svg aria-hidden="true"><use href="#i-eq"/></svg></button>
       <div class="vol"><button class="ibtn" id="bMute" aria-label="Bisukan"><svg aria-hidden="true"><use href="#i-vol" id="volUse"/></svg></button><label for="vol" class="sr">Volume</label><input type="range" id="vol" min="0" max="100" value="80"></div>
     </div>
   </footer>
@@ -150,6 +145,12 @@
   <div class="story-actions"><button class="btn" id="poster">Gambar</button><button class="btn acc" id="recordStory">Video 6 detik</button></div>
   <p class="small" id="storyStatus" role="status"></p>
 </dialog>
+<dialog class="dlg" id="songSheet" aria-labelledby="sheetTitle"></dialog>
+<dialog class="dlg" id="dlgTimer" aria-labelledby="timerTitle">
+  <div class="dlg-h"><h2 id="timerTitle">Timer tidur</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <p id="sleepHint" class="hint"></p>
+  <div class="seg" id="sleepSeg" role="group" aria-label="Timer tidur"></div>
+</dialog>
 <dialog id="dlgSound" class="dlg wide" aria-labelledby="dsT">
   <div class="dlg-h"><h2 id="dsT">Pengaturan pemutaran</h2><button class="ibtn sm" data-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
@@ -164,7 +165,7 @@
   </section>
   <section class="snd two">
     <div><h3>Kecepatan putar</h3><div class="seg" id="speedSeg" role="group" aria-label="Kecepatan"></div><p class="hint">Nada tetap sama saat dipercepat.</p></div>
-    <div><h3>Timer tidur</h3><div class="seg" id="sleepSeg" role="group" aria-label="Timer tidur"></div><p class="hint" id="sleepHint">Musik berhenti sendiri sesuai pilihanmu.</p></div>
+
   </section>
 </dialog>
 
@@ -231,6 +232,7 @@
   <symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 3h3v18H4zM9 3h3v18H9zm5.2 1.3 2.9-.8 4.6 17.4-2.9.8z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M10.8 4h2.4v6.8H20v2.4h-6.8V20h-2.4v-6.8H4v-2.4h6.8z"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.3"/><ellipse cx="12" cy="12" rx="4.3" ry="9.3"/><path d="M3 12h18"/></g></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="14" r="8.3" fill="none"/><path d="M9.5 2h5M12 2v3.5M18 8l2-2M12 14l3-4" fill="none"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6m3-4v6l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M14.5 2.5A9.5 9.5 0 1 0 21.5 15 7.5 7.5 0 0 1 14.5 2.5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM4.2 2.8l2.8 2.8-1.4 1.4-2.8-2.8zm14.2 14.2 2.8 2.8-1.4 1.4-2.8-2.8zM2.8 19.8l2.8-2.8 1.4 1.4-2.8 2.8zM17 5.6l2.8-2.8 1.4 1.4-2.8 2.8z"/></symbol>
@@ -263,6 +265,6 @@
 </svg>
 <script src="config.js?v=12" defer></script>
 <script src="cloud.js?v=12" defer></script>
-<script src="profile.js?v=22" defer></script>
+<script src="profile.js?v=25" defer></script>
 </body>
 </html>

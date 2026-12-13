@@ -30,8 +30,12 @@ object AudioSource : Downloader() {
         }
     }
 
-    @Synchronized
-    fun resolve(id: String): String {
+    private val urls = StreamLookup { extract(it) }
+    fun warm(id:String) { if(valid.matches(id))urls.warm(id) }
+    fun invalidate(id:String) = urls.invalidate(id)
+    fun resolve(id:String):String = urls.resolve(id)
+
+    private fun extract(id: String): String {
         require(valid.matches(id))
         val extractor = ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$id")
         extractor.fetchPage()

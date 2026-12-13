@@ -29,6 +29,8 @@ class AlunAudio : Plugin() {
     fun command(call:PluginCall)=run(call){ p ->
         val value=call.getDouble("value") ?: 0.0
         when(call.getString("action")){
+            "timer" -> PlaybackService.timer(value.toLong(),call.getString("mode") ?: "off")
+            "warm" -> AudioSource.warm(call.getString("vid").orEmpty())
             "load","edit" -> {
                 val queue=requireNotNull(call.getArray("tracks"))
                 val items=(0 until queue.length()).map { i ->
@@ -81,6 +83,8 @@ class AlunAudio : Plugin() {
         state.put("playing",p.isPlaying)
         state.put("loading",p.playbackState==Player.STATE_BUFFERING)
         state.put("ended",p.playbackState==Player.STATE_ENDED)
+        state.put("timerEnd",PlaybackService.timerEnd)
+        state.put("timerMode",PlaybackService.timerMode)
         state.put("equalizer",SessionEqualizer.status)
         state.put("error",p.playerError!=null)
         call.resolve(state)

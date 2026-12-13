@@ -5,6 +5,7 @@ import androidx.media3.common.*
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.*
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -12,8 +13,28 @@ import java.io.IOException
 
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
+    // Service and Capacitor plugin run in the same process, on the main thread.
+    companion object {
+        private val clock=android.os.Handler(android.os.Looper.getMainLooper())
+        private var active:Player?=null
+        var timerEnd=0L
+            private set
+        var timerMode="off"
+            private set
+        private val stop=Runnable {
+            active?.pause()
+            timerEnd=0L
+            timerMode="off"
+        }
+        fun timer(end:Long,mode:String) {
+            clock.removeCallbacks(stop)
+            timerEnd=end
+            timerMode=mode
+            if(end>0)clock.postDelayed(stop,(end-System.currentTimeMillis()).coerceAtLeast(0))
+        }
+    }
+
     private lateinit var session: MediaSession
-    @Volatile private var cached: Pair<String,Uri>? = null
     private var refreshed = false
 
     override fun onCreate() {
@@ -21,19 +42,31 @@ class PlaybackService : MediaSessionService() {
         val streams = ResolvingDataSource.Factory(DefaultHttpDataSource.Factory()) { spec ->
             if (spec.uri.scheme != "alun") spec else {
                 val id = spec.uri.lastPathSegment ?: throw IOException("Missing track")
-                val source = cached?.takeIf { it.first == id }?.second ?: try {
-                    Uri.parse(AudioSource.resolve(id)).also { cached = id to it }
+                val source = try {
+                    Uri.parse(AudioSource.resolve(id))
                 } catch (e: Exception) { throw IOException("No public audio available", e) }
                 spec.withUri(source)
             }
         }
         val player = ExoPlayer.Builder(this)
+            // Reduce initial startup latency, retain the normal buffer after a stall.
+            .setLoadControl(DefaultLoadControl.Builder()
+                .setBufferDurationsMs(50_000,50_000,500,5_000).build())
             .setMediaSourceFactory(DefaultMediaSourceFactory(streams))
             .setAudioAttributes(AudioAttributes.DEFAULT,true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (!player.isPlaying || !(events.contains(Player.EVENT_IS_PLAYING_CHANGED) ||
+                    events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+                    events.contains(Player.EVENT_TIMELINE_CHANGED))) return
+                val index = player.nextMediaItemIndex
+                if (index == C.INDEX_UNSET || index == player.currentMediaItemIndex) return
+                val next = player.getMediaItemAt(index)
+                if (next.localConfiguration?.uri?.scheme == "alun") AudioSource.warm(next.mediaId)
+            }
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 SessionEqualizer.attach(audioSessionId)
             }
@@ -44,18 +77,23 @@ class PlaybackService : MediaSessionService() {
                 // A previously playable URL can expire while paused. Refresh it only once.
                 val http=generateSequence<Throwable>(error){it.cause}
                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
-                if (!refreshed && cached != null && http?.responseCode == 403) {
+                val current=player.currentMediaItem ?: return
+                if (current.localConfiguration?.uri?.scheme != "alun") return
+                AudioSource.invalidate(current.mediaId)
+                if (!refreshed && http?.responseCode == 403) {
                     refreshed=true
-                    cached=null
                     player.prepare()
                 }
             }
         })
         SessionEqualizer.attach(player.audioSessionId)
+        active=player
         session=MediaSession.Builder(this,player).build()
     }
     override fun onGetSession(controllerInfo:MediaSession.ControllerInfo)=session
     override fun onDestroy() {
+        timer(0,"off")
+        active=null
         SessionEqualizer.attach(0)
         session.player.release()
         session.release()
