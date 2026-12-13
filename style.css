@@ -1038,3 +1038,6 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
  .app:has(#videoStage:not([hidden]))>.side{margin-bottom:216px}
  #videoStage{grid-area:1/1;align-self:end;width:auto;height:200px;margin:0 9px 9px}
 }
+@supports not (color:light-dark(white,black)){
+  .eq input[type=range]{-webkit-appearance:slider-vertical;writing-mode:horizontal-tb;direction:ltr}
+}

@@ -143,6 +143,7 @@ class AndroidDeck extends EventTarget{
     this.queueKey='';
     await this.syncQueue();
     this.volume=this.level;this.playbackRate=S.speed;
+    applyEqualizer();
     clearInterval(this.clock);
     if(!this.error)this.clock=setInterval(()=>this.poll(),400);
   }
@@ -178,6 +179,10 @@ class AndroidDeck extends EventTarget{
       const s=await nativeAudio.status();
       if(rev!==this.revision||!s.vid)return;
       if(s.error){this.fail();return}
+      if(this.equalizer!==s.equalizer){
+        this.equalizer=s.equalizer;
+        if($('#dlgSound').open)renderEqualizer();
+      }
       if(TR[S.queue[s.index]]?.vid!==s.vid)return;
       if(s.index!==S.qi){
         S.qi=s.index;this.src=s.vid;this.duration=0;this.paused=true;
@@ -228,7 +233,9 @@ function chooseDeck(track){
   audio.volume=S.vol;audio.muted=muted;
   $('#dlgSound .snd').hidden=audio===videoDeck;
 }
-if(embedded){
+if(android){
+  for(const e of $$('#dlgSound .snd:first-of-type h3:first-child,.fade-control,.mix-toggle'))e.hidden=true;
+}else if(embedded){
   $('#dlgSound .snd').hidden=true;
   $('#quickSound').lastChild.textContent='Kecepatan dan timer';
   $('#bEq').setAttribute('aria-label','Kecepatan dan timer');
@@ -652,7 +659,7 @@ function spShelf(kind,q){
     const url=spLink(i.kind,i.id);
     return `<div class="sp-row">
       <img loading="lazy" width="46" height="46" alt="" src="${esc(https(i.image)||'/icon192.png')}">
-      ${i.kind==='track'?`<button class="sp-song" data-song data-title="${esc(i.name)}" data-artist="${esc(i.artist)}" data-seconds="${i.seconds}"><span><b>${esc(i.name)}</b><small>${esc(i.artist)} · ${fmt(i.seconds)}</small></span><span class="chip">Putar</span></button>`:
+      ${i.kind==='track'?`<button class="sp-song" data-song data-cover="${esc(https(i.image))}" data-title="${esc(i.name)}" data-artist="${esc(i.artist)}" data-seconds="${i.seconds}"><span><b>${esc(i.name)}</b><small>${esc(i.artist)} · ${fmt(i.seconds)}</small></span><span class="chip">Putar</span></button>`:
         `<a href="${esc(media?url:spRoute(i.kind,i.id))}" ${media?'target="_blank" rel="noopener"':''}><b>${esc(i.name)}</b><small>${esc(i.artist||spKinds[i.kind])}</small></a><a class="chip" href="${esc(media?url:spRoute(i.kind,i.id))}">Buka</a>`}
     </div>`;
   }).join('')+'</section>';
@@ -681,6 +688,10 @@ async function playCatalogSong(button){
     if(!best)throw Error();
     const id=ingestYt(best);
     if(!id)throw Error();
+    if(!TR[id].curated&&button.dataset.cover){
+      const album=AL[TR[id].album];
+      album.img=album.imgS=button.dataset.cover;
+    }
     playList([id],id,'spotify-match');
   }catch{
     if(token===matchRequest){setLoading(false);toast('Versi yang cocok belum ditemukan di YouTube.')}
@@ -1060,13 +1071,18 @@ function activateEqualizer(){
   }catch{toast('Equalizer belum didukung oleh browser ini')}
 }
 function applyEqualizer(){
+  if(android){deviceDeck.send('eq',0,{levels:S.eq});return}
   if(!graph)return;
   const time=graph.context.currentTime;
   graph.filters.forEach((node,i)=>node.gain.setTargetAtTime(S.eq[i],time,.015));
   graph.gain.gain.setTargetAtTime(10**(-Math.max(0,...S.eq)/20),time,.015);
 }
 function renderEqualizer(){
-  $('#eqNote').textContent='Aktif untuk semua sumber audio · dB';
+  const unsupported=android&&deviceDeck.equalizer==='unsupported';
+  $('#eqPresets').hidden=unsupported;
+  $('.eq-wrap').hidden=unsupported;
+  $('#eqNote').textContent=unsupported?'Equalizer tidak tersedia di perangkat ini.':
+    android&&deviceDeck.equalizer!=='ready'?'Putar lagu untuk mengaktifkan equalizer.':'Aktif untuk semua sumber audio · dB';
   $('#eqPresets').innerHTML=Object.keys(presets).map(name=>
     `<button data-eq="${name}" aria-pressed="${presets[name].every((v,i)=>v===S.eq[i])}">${name}</button>`).join('');
   $('#eqBands').innerHTML=bands.map((hz,i)=>`<label><output>${S.eq[i]}</output>

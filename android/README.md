@@ -15,7 +15,7 @@ Di Windows gunakan gradlew.bat. APK debug berada di app/build/outputs/apk/debug/
 
 ## Batasan
 
-Android 8 atau lebih baru dengan WebView yang diperbarui. Aplikasi ini memakai kunci debug, bukan kunci untuk rilis Play Store. Profil, playlist, dan riwayat tersimpan di perangkat. Pemutar native tidak memakai equalizer atau crossfade Web Audio. Ketersediaan lagu dan lirik dapat berubah.
+Android 8 atau lebih baru dengan WebView yang diperbarui. Aplikasi ini memakai kunci debug, bukan kunci untuk rilis Play Store. Profil, playlist, dan riwayat tersimpan di perangkat. Equalizer native memakai efek Android bila tersedia. Crossfade Web Audio tidak aktif pada pemutar native. Ketersediaan lagu dan lirik dapat berubah.
 
 ## Dependensi utama
 

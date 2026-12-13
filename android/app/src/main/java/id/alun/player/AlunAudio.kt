@@ -56,6 +56,10 @@ class AlunAudio : Plugin() {
             "pause" -> p.pause()
             "seek" -> p.seekTo(value.toLong())
             "volume" -> p.volume=value.toFloat().coerceIn(0f,1f)
+            "eq" -> {
+                val levels=requireNotNull(call.getArray("levels"))
+                SessionEqualizer.update(List(6){levels.getInt(it).coerceIn(-12,12)})
+            }
             "speed" -> p.setPlaybackSpeed(value.toFloat())
             "repeat" -> p.repeatMode=when(call.getString("mode")){
                 "one" -> Player.REPEAT_MODE_ONE
@@ -77,6 +81,7 @@ class AlunAudio : Plugin() {
         state.put("playing",p.isPlaying)
         state.put("loading",p.playbackState==Player.STATE_BUFFERING)
         state.put("ended",p.playbackState==Player.STATE_ENDED)
+        state.put("equalizer",SessionEqualizer.status)
         state.put("error",p.playerError!=null)
         call.resolve(state)
     }

@@ -34,6 +34,9 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                SessionEqualizer.attach(audioSessionId)
+            }
             override fun onMediaItemTransition(item: MediaItem?,reason: Int) {
                 refreshed=false
             }
@@ -48,10 +51,12 @@ class PlaybackService : MediaSessionService() {
                 }
             }
         })
+        SessionEqualizer.attach(player.audioSessionId)
         session=MediaSession.Builder(this,player).build()
     }
     override fun onGetSession(controllerInfo:MediaSession.ControllerInfo)=session
     override fun onDestroy() {
+        SessionEqualizer.attach(0)
         session.player.release()
         session.release()
         super.onDestroy()
