@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,14 +15,15 @@
 
 <div class="app" id="app">
   <aside class="side glass" aria-label="Navigasi utama">
-    <a class="brand" href="#beranda" aria-label="Alun, ke beranda">alun<span class="brand-dot" aria-hidden="true"></span></a>
+    <a class="brand" href="#beranda" aria-label="Alun, ke beranda"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>alun</a>
     <nav class="nav" aria-label="Menu">
       <a href="#beranda" data-nav="beranda"><svg aria-hidden="true"><use href="#i-home"/></svg>Beranda</a>
       <a href="#cari" data-nav="cari"><svg aria-hidden="true"><use href="#i-search"/></svg>Cari</a>
       <a href="#koleksi" data-nav="koleksi"><svg aria-hidden="true"><use href="#i-lib"/></svg>Koleksi</a>
+      <a href="#riwayat" data-nav="riwayat"><svg aria-hidden="true"><use href="#i-history"/></svg>Riwayat</a>
     </nav>
     <div class="side-sec">
-      <div class="side-head"><h2>Playlist kamu</h2><button class="ibtn sm" id="newPl" aria-label="Buat playlist baru"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+      <div class="side-head"><h2>Playlist kamu</h2></div>
       <ul class="pl-list" id="sidePl"></ul>
     </div>
     <div class="side-foot">
@@ -34,12 +35,14 @@
   <main class="main" id="main" tabindex="-1">
     <header class="top">
       <button class="ibtn" id="backBtn" aria-label="Kembali"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
-      <a class="brand brand-m" href="#beranda" aria-label="Alun, ke beranda">alun<span class="brand-dot" aria-hidden="true"></span></a>
+      <a class="brand brand-m" href="#beranda" aria-label="Alun, ke beranda"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>alun</a>
+      <strong id="pageName">Beranda</strong>
       <form class="qsearch" id="qsearch" role="search">
         <label for="qInput" class="sr">Cari lagu, album, atau artis</label>
         <svg aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="qInput" type="search" placeholder="Cari lagu atau tempel tautan YouTube" autocomplete="off">
-      </form>
+        <input id="qInput" type="search" placeholder="Cari lagu atau artis" autocomplete="off">
+      <kbd>/</kbd></form>
+      <button class="ibtn" id="quickQueue" aria-label="Buka antrean"><svg aria-hidden="true"><use href="#i-queue"/></svg></button>
       <button class="ibtn" id="themeBtnM" aria-label="Ganti tema"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
     </header>
     <div id="view" class="view" aria-live="polite"></div>
@@ -154,6 +157,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.6 4.6-1.6 1.6-4.6-4.6A7.5 7.5 0 1 1 10.5 3zm0 2.3a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4z"/></symbol>
   <symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 3h3v18H4zM9 3h3v18H9zm5.2 1.3 2.9-.8 4.6 17.4-2.9.8z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M10.8 4h2.4v6.8H20v2.4h-6.8V20h-2.4v-6.8H4v-2.4h6.8z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6m3-4v6l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M14.5 2.5A9.5 9.5 0 1 0 21.5 15 7.5 7.5 0 0 1 14.5 2.5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM4.2 2.8l2.8 2.8-1.4 1.4-2.8-2.8zm14.2 14.2 2.8 2.8-1.4 1.4-2.8-2.8zM2.8 19.8l2.8-2.8 1.4 1.4-2.8 2.8zM17 5.6l2.8-2.8 1.4 1.4-2.8 2.8z"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><path d="M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm2 3v2h2V9zm4 0v2h2V9zm4 0v2h2V9zm4 0v2h2V9zM7 14v2h10v-2z"/></symbol>

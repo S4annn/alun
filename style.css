@@ -1,16 +1,9 @@
-/*
-VOICE: an evening listening room, warm and unhurried, never loud.
-IDEA: a record sleeve glowing on a dark table; the room takes the colour of whatever is playing.
-PICTURE: generative album art, its blurred light behind everything, and the real waveform (alun = wave) as the recurring motif.
-COLOUR and TYPE: paper panel and ink, glass on the sidebar, player and now-playing panel so the cover glow shows through, the reading panel stays paper, one turmeric accent for "now". Plus Jakarta Sans, a typeface drawn for Jakarta.
-LAYOUT: three floating panels over the glow (nav, content, now playing) with a pill player docked under them.
-*/
 :root{color-scheme:light dark;
-  --paper:light-dark(#f7f4ee,#17161b);--paper2:light-dark(#eeeae2,#212026);--paper3:light-dark(#e4dfd5,#2a2930);
-  --ink:light-dark(#17151a,#f3f0ea);--muted:light-dark(#5d5862,#aaa4ae);--line:light-dark(#ddd7cc,#302e36);
+  --paper:light-dark(#f7f4ee,#121313);--paper2:light-dark(#eeeae2,#202222);--paper3:light-dark(#e4dfd5,#2c2e2e);
+  --ink:light-dark(#17151a,#f3f0ea);--muted:light-dark(#5d5862,#b3b6b6);--line:light-dark(#ddd7cc,#302e36);
   --np:light-dark(#efebe3,#1d1c22);
   --gl:rgba(18,17,22,.66);--gink:#f3f0ea;--gmuted:#c3bdc7;--gline:rgba(255,255,255,.1);
-  --acc:#f5b301;--acc-ink:#1c1400;--hot:#e0523a;
+  --acc:#ffcb56;--acc-ink:#1c1400;--hot:#e0523a;
   --r-lg:22px;--r-md:14px;--r-sm:10px;
   --f:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -88,21 +81,9 @@ h1{font-size:clamp(30px,4vw,48px);line-height:1.05;letter-spacing:-.03em;margin:
 .lead{color:var(--muted);margin:6px 0 0}
 .small{font-size:13px;color:var(--muted)}
 
-/* hero */
-.greet{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 18px}
-.greet h1{font-size:clamp(26px,3vw,36px)}
-.hero{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);border-radius:var(--r-lg);overflow:hidden;min-height:300px;color:#fff;background:var(--h1)}
-.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,var(--h1) 30%,transparent 75%);z-index:1}
-.hero-art{position:absolute;inset:0 0 0 38%;}
-.hero-art img{width:100%;height:100%;object-fit:cover}
-.hero-txt{position:relative;z-index:2;padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;gap:12px;justify-content:flex-end}
-.hero-txt .kicker{font-size:13px;font-weight:600;opacity:.85}
-.hero-txt h1{font-size:clamp(34px,5vw,58px);color:#fff}
-.hero-txt p{margin:0;max-width:38ch;opacity:.9}
-.hero-wave{height:34px;display:flex;align-items:center;gap:2px;max-width:340px}
-.hero-wave i{flex:1;background:rgba(255,255,255,.55);border-radius:2px}
+
 .row-a{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.hero .btn.ghost{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+
 
 /* moods */
 .moods{display:flex;gap:8px;flex-wrap:wrap}
@@ -316,7 +297,7 @@ kbd{font:600 12px var(--f);background:var(--paper2);border:1px solid var(--line)
 .toast button{border:0;background:var(--acc);color:var(--acc-ink);font-weight:700;border-radius:8px;min-height:36px;padding:0 12px}
 
 /* narrower screens: now playing panel becomes a drawer */
-@media (max-width:1180px){
+@media all{
   .app{grid-template-columns:220px minmax(0,1fr)}
   .np{--gbg:rgba(18,17,22,.84);position:fixed;right:12px;top:12px;bottom:112px;width:min(340px,calc(100vw - 24px));z-index:20;transform:translateX(calc(100% + 24px));transition:transform .3s ease;visibility:hidden}
   .np.open{transform:none;visibility:visible}
@@ -356,9 +337,9 @@ kbd{font:600 12px var(--f);background:var(--paper2);border:1px solid var(--line)
   .qsearch{width:auto;flex:1}
   #themeBtnM{display:inline-grid}
   .view{padding:4px 16px 32px}
-  .hero{grid-template-columns:1fr;min-height:340px}
-  .hero-art{inset:0}
-  .hero::before{background:linear-gradient(0deg,var(--h1) 38%,transparent 90%)}
+
+
+
   .mood-box{grid-template-columns:1fr}
   .phead{grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
   .phead .art{width:120px}
@@ -406,3 +387,114 @@ kbd{font:600 12px var(--f);background:var(--paper2);border:1px solid var(--line)
 .yt-how summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .yt-how ol{margin:4px 0 0;padding-left:20px;display:grid;gap:6px}
 .tr .tp img,.card .art img,.hero-art img,.npv-art .cov img,.pl-list .mini img{object-fit:cover}
+/* Alun — ruang dengar */
+.app{padding:0;gap:0}
+.ambient{display:none}
+.glass,.np,.main{box-shadow:none;border-radius:0;backdrop-filter:none}
+.glass{background:#191a1a;border:0}
+.side{padding:26px 16px;gap:32px;border-right:1px solid var(--gline);background:#161717}
+.brand{align-items:center;gap:10px;letter-spacing:-.065em;font-size:32px}
+.signal{display:inline-flex;gap:3px;height:30px;align-items:center;color:var(--acc)}
+.signal i{display:block;width:4px;height:38%;background:currentColor;border-radius:3px}
+.signal i:nth-child(2){height:78%}
+.signal i:nth-child(3){height:100%}
+.signal i:nth-child(4){height:62%}
+.nav{gap:6px}
+.nav a,.side .sbtn{font-size:14px;color:#bfc1c1;gap:15px}
+.nav a[aria-current=page]{background:#342e20;color:var(--acc)}
+.side-sec{border-top:1px solid var(--gline);padding-top:12px}
+.side-head h2{letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+.pl-list .mini{width:26px;height:26px;border-radius:6px}
+.player,.tabbar{border-top:1px solid var(--gline)}
+.player{padding-inline:24px;background:#1c1d1d}
+.np{background:#202121;border-radius:16px;bottom:106px;box-shadow:0 10px 50px #0006}
+.top,.view{padding-inline:clamp(24px,3.1vw,64px);max-width:1550px;margin-inline:auto}
+.top{padding-block:20px;background:var(--paper)}
+#pageName{font-size:24px;letter-spacing:-.04em}
+.qsearch{width:min(380px,52%);border:1px solid var(--line);border-radius:12px;gap:12px;padding-right:12px}
+.qsearch input{font-size:14px}
+kbd{font:14px var(--f);border:1px solid var(--line);border-radius:5px;padding:0 7px}
+#quickQueue{display:none}
+.spotlight{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:clamp(286px,23vw,390px);border-radius:18px;background:#2a2522;color:white}
+.landscape,.spotlight:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.landscape[src="art/senja.jpg"]{transform:scaleX(-1);object-position:50% 58%}
+.spotlight:before{content:"";background:linear-gradient(90deg,#0e0e0ef0,#11111190 39%,transparent 78%),linear-gradient(transparent 65%,#08080855);z-index:-1}
+.feature-copy{padding:32px clamp(28px,3.4vw,66px)}
+.feature-label{display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.17em;font-size:12px;color:#ffdc8e;font-weight:700}
+.feature-label .signal{height:18px;gap:2px}
+.feature-label i{width:2px}
+#heroT{font-size:clamp(42px,5.4vw,94px);letter-spacing:-.065em;line-height:1.08;margin:14px 0 10px;color:white;max-width:15ch;text-wrap:balance}
+#heroT a{text-decoration:none}
+.feature-copy p{margin:0;color:#f5f2ea;font-weight:500}
+.feature-actions,.slide-controls,.mix{display:flex;align-items:center;gap:12px}
+.feature-actions{margin-top:28px}
+.feature-actions .btn{border-radius:30px;padding-inline:22px;min-height:46px}
+.spotlight .ibtn{border:1px solid #ffffff66;background:#1116;opacity:1}
+.spotlight .ibtn:hover{background:#111c}
+.slide-controls{position:absolute;right:24px;bottom:24px;gap:8px}
+.slide-controls button:last-child svg{transform:rotate(180deg)}
+.sec{margin-top:28px}
+.sec-h h2{font-size:23px;letter-spacing:-.04em}
+.mix{border:0;background:none;color:var(--muted);font-weight:600;font-size:14px;gap:8px;min-height:44px}
+.mix:hover{color:var(--ink)}
+.library-strip .scroller{gap:20px}
+.library-strip .card{padding:0;width:calc((100% - 80px)/5)}
+.library-strip .card:hover{background:none}
+.library-strip img{transition:transform .25s}
+.library-strip a:hover img{transform:scale(1.045)}
+.library-strip b{font-size:16px;margin:12px 0 3px}
+@media(min-width:1181px){
+ .app{grid-template-columns:clamp(220px,17vw,280px) minmax(0,1fr)}
+ .player{grid-template-columns:1fr 1.45fr 1fr}
+}
+@media(max-width:1050px){
+ .library-strip .card{width:158px}
+}
+@media(max-width:760px){
+ .view,.top{padding-inline:16px}
+ .top{padding-block:12px;gap:4px}
+ #quickQueue{display:inline-grid}
+ #pageName,kbd,.brand-m .signal{display:none}
+ .brand-m{font-size:23px;letter-spacing:-.055em;padding:0 6px 0 0}
+ .qsearch{gap:6px;padding:0 8px}
+ .qsearch input{font-size:16px}
+ .qsearch input::placeholder{font-size:13px}
+ .player{padding-inline:12px}
+ .spotlight{min-height:276px;align-items:end;border-radius:14px}
+ .spotlight:before{background:linear-gradient(0deg,#080808ed,#1414148c 64%,transparent)}
+ .feature-copy{padding:24px 16px 18px}
+ .feature-copy p{font-size:13px}
+ .feature-actions{margin-top:22px;gap:7px}
+ .feature-actions .btn{padding-inline:14px;font-size:13px}
+ .slide-controls{right:12px;bottom:19px;gap:4px}
+ .library-strip .card{width:144px}
+ .library-strip .scroller{gap:14px}
+ .library-strip b{font-size:14px}
+ .sec{margin-top:18px}
+ .sec-h{margin-bottom:10px}
+ .sec-h h2{font-size:20px}
+ .np{bottom:154px}
+ .ibtn.sm{width:44px;height:44px}
+}
+@media(max-width:365px){
+ .slide-controls{top:10px;bottom:auto}
+ .brand-m{display:none}
+}
+
+.side-head{padding-block:12px}
+.side-sec .pl-list{margin-top:6px}
+.np-cov{width:min(100%,28dvh);margin:auto}
+.np-cov img{object-fit:cover}
+.spotlight{touch-action:pan-y}
+@media(max-width:760px){
+ .p-now{gap:7px}
+ .p-title{font-size:13px}
+ .p-artist{font-size:12px}
+ .p-now .p-cover{flex-shrink:0}
+ .p-now .heart{flex-shrink:0}
+ .qsearch input::placeholder{font-size:12px}
+ .feature-copy{max-width:100%}
+}
+@media(max-width:400px){
+ .p-now .heart{display:none}
+}
