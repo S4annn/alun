@@ -20,6 +20,44 @@ class PlaybackService : MediaSessionService() {
             val hash=java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
             return id+"."+android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP)
         }
+        // Reuse the same cache key and URL as regular playback. A miss or an
+        // unavailable network simply leaves the regular playback path in charge.
+        private val preloader=java.util.concurrent.ThreadPoolExecutor(
+            0,1,10,java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.ArrayBlockingQueue(1),
+            java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy()
+        )
+        fun prime(context:android.content.Context,id:String){
+            val disk=cache ?: return
+            val app=context.applicationContext
+            if(!id.matches(Regex("[a-zA-Z0-9_-]{11}")))return
+            fun available():Boolean{
+                val manager=app.getSystemService(android.net.ConnectivityManager::class.java)
+                return disk===cache && PlaybackOptions.wifi(app) && !manager.isActiveNetworkMetered &&
+                    app.getSharedPreferences("audio",MODE_PRIVATE).getBoolean("warmChart",true)
+            }
+            preloader.execute {
+                runCatching {
+                    if(!available()||OfflineMusic.local(app,id)!=null)return@execute
+                    val url=AudioSource.resolve(id)
+                    val key=streamKey(id,url)
+                    val limit=96*1024
+                    if(!available()||disk.isCached(key,0,limit.toLong()))return@execute
+                    val source=androidx.media3.datasource.cache.CacheDataSource.Factory().setCache(disk)
+                        .setUpstreamDataSourceFactory(DefaultDataSource.Factory(app)).createDataSource()
+                    try {
+                        source.open(DataSpec.Builder().setUri(url).setKey(key).build())
+                        val buffer=ByteArray(16384)
+                        var left=limit
+                        while(left>0&&available()){
+                            val n=source.read(buffer,0,minOf(left,buffer.size))
+                            if(n<=0)break
+                            left-=n
+                        }
+                    }finally{source.close()}
+                }
+            }
+        }
         private val clock=android.os.Handler(android.os.Looper.getMainLooper())
         private var active:Player?=null
         @Volatile var cache:androidx.media3.datasource.cache.SimpleCache?=null
@@ -180,8 +218,9 @@ class PlaybackService : MediaSessionService() {
         active=null
         SessionEqualizer.attach(0)
         session.player.release()
-        cache?.release()
+        val disk=cache
         cache=null
+        disk?.release()
         session.release()
         super.onDestroy()
     }

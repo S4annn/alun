@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://alun-music.vercel.app/download/Alun-1.5.3.apk">Unduh APK 1.5.3</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://alun-music.vercel.app/download/Alun-1.5.4.apk">Unduh APK 1.5.4</a></strong> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/app#beranda">Buka pemutar web</a> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/#pasang">Cara pasang</a>
 </p>
@@ -42,14 +42,16 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 
 ## Android dan web
 
-[Cakupan fitur 1.5.3](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
+[Cakupan fitur 1.5.4](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
 
-APK **1.5.3** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
+Di Android, Alun dapat menyiapkan bagian awal lagu populer dan lagu berikutnya di cache sementara melalui Wi-Fi yang terdeteksi tanpa batas kuota. Opsi ini aktif secara bawaan jika riwayat aktif. Untuk membatasi penggunaan data, nonaktifkan **Prepare chart and next tracks on Wi-Fi** di **Settings → Performance**.
+
+APK **1.5.4** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
 
 | | Android | Web publik |
 | --- | --- | --- |
 | Pemutar | Media3 dengan kontrol di layar kunci | YouTube IFrame atau audio langsung dari katalog |
-| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.5.3.apk) | Buka di browser atau pasang sebagai PWA |
+| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.5.4.apk) | Buka di browser atau pasang sebagai PWA |
 | Koleksi tamu | Di dalam aplikasi | Di profil browser untuk alamat situs tersebut |
 
 Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](https://lrclib.net/) atau katalog Alun. Streaming membutuhkan internet dan ketersediaan tiap lagu bergantung pada penyedia.
@@ -57,10 +59,10 @@ Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](h
 <details>
 <summary>Verifikasi berkas APK dengan SHA-256</summary>
 
-Bandingkan hasil `Get-FileHash .\Alun-1.5.3.apk` di PowerShell atau `sha256sum Alun-1.5.3.apk` di Linux dengan nilai berikut.
+Bandingkan hasil `Get-FileHash .\Alun-1.5.4.apk` di PowerShell atau `sha256sum Alun-1.5.4.apk` di Linux dengan nilai berikut.
 
 ```text
-660E3490A3E8B9126B61C51B88FA22F3DEF6D1BC50F901A1E6F257CF973E828A
+AF5B85717144D15EB415D7A58D9277028F2BB015B240A32F697987102F8BEE2F
 ```
 
 </details>
@@ -91,6 +93,8 @@ Buka [127.0.0.1:8313](http://127.0.0.1:8313/). Server ini hanya melayani pemutar
 Dikembangkan oleh [Sandy](https://github.com/S4annn).
 
 ## Uji antarmuka
+
+Jalankan `node tests/gestures.cjs https://alun-music.vercel.app` untuk memeriksa tarik dua arah, posisi gulir, pengurutan antrean, lirik per kata dan crossfade Originals dalam profil Chrome sementara.
 
 Jalankan `node tests/player.cjs https://alun-music.vercel.app` dengan Playwright dan Google Chrome terpasang. Skrip membuka profil tamu sementara, memeriksa navigasi dan pemutar, lalu menyimulasikan gangguan tangga lagu serta pilihan rekaman dengan durasi serupa. Untuk menguji versi pengembangan, ganti URL dengan alamat server lokal yang menyajikan situs di / dan pemutar di /app.
 

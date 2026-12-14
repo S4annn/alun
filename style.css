@@ -237,7 +237,7 @@ h1{font-size:clamp(30px,4vw,48px);line-height:1.05;letter-spacing:-.03em;margin:
 .p-cover img:not([src]){visibility:hidden}
 .p-meta{display:grid;min-width:0}
 .p-title{border:0;background:none;padding:0;text-align:left;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p-title:hover{text-decoration:underline}
+.player :is(.p-title,.p-artist){text-decoration:none}
 .p-artist{font-size:13px;color:var(--gmuted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-center{display:grid;gap:2px}
 .p-ctrl{display:flex;justify-content:center;align-items:center;gap:6px}
@@ -1159,7 +1159,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 .allHits time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .globalPick{background:none;color:inherit;border:0;padding:0;text-align:left}
 .globalPick img{width:100%;height:100%;object-fit:cover}
-button[aria-busy=true]{opacity:.58}
+button:not(#bPlay)[aria-busy=true]{opacity:.58}
 @media(max-width:360px){.charts .chart-head h2{font-size:17px}.charts #region{max-width:92px}}
 
 #shareLine svg,#focusLyrics svg{fill:none}
@@ -1492,12 +1492,12 @@ body:not(.full-player) .app :is(.top,.player,.tabbar){background:var(--mist);bor
 *{-webkit-tap-highlight-color:transparent}
 ::selection{background:#ff789666;color:inherit}
 button,.tabbar a,summary,[role=button]{touch-action:manipulation;-webkit-user-select:none;user-select:none}
-button[aria-busy=true]{opacity:.7;cursor:progress}
-button[aria-busy=true]::after{
+button:not(#bPlay)[aria-busy=true]{opacity:.7;cursor:progress}
+button:not(#bPlay)[aria-busy=true]::after{
   content:"";position:absolute;inset-inline:10%;bottom:0;height:2px;
   background:var(--acc);border-radius:3px;pointer-events:none;
 }
-button[aria-busy=true]{position:relative}
+button:not(#bPlay)[aria-busy=true]{position:relative}
 @media(prefers-reduced-motion:no-preference){
   :where(button,a,summary,[role=button]),.tabbar a,.preferences summary,.ibtn,.btn,.play{
     transition:scale .21s cubic-bezier(.2,.85,.25,1),transform .2s ease,background-color .19s,color .16s,opacity .18s,box-shadow .2s;
@@ -1510,7 +1510,7 @@ button[aria-busy=true]{position:relative}
   dialog[open]:not(#yearStory),.np.open{animation:sheetIn .24s cubic-bezier(.18,.84,.26,1)}
   dialog[open]::backdrop{animation:shadeIn .22s ease-out}
   .heart[aria-pressed=true]:focus svg{animation:heartTap .32s ease-out}
-  button[aria-busy=true]::after{animation:findTrack 1s ease-in-out infinite alternate}
+  button:not(#bPlay)[aria-busy=true]::after{animation:findTrack 1s ease-in-out infinite alternate}
 }
 @keyframes sheetIn{from{opacity:0;translate:0 16px}}
 @keyframes shadeIn{from{opacity:0}}
@@ -1524,7 +1524,14 @@ button[aria-busy=true]{position:relative}
 .full-player .browse-behind .top{display:flex;background:var(--mist);border:1px solid var(--line)}
 .full-player .browse-behind #view{display:block;padding-bottom:calc(156px + env(safe-area-inset-bottom))}
 .browse-behind::after{content:'';position:fixed;inset:0;background:#09050b33;z-index:10}
-.full-player .app.moving-player{will-change:transform;overflow:hidden;box-shadow:0 -10px 48px #0005}
+.full-player .app.moving-player{will-change:transform;overflow:hidden;border-radius:22px 22px 0 0}
+.full-player .app.moving-player :is(#pLike,#saveTrack){backdrop-filter:none;-webkit-backdrop-filter:none}
+.full-player .app.moving-player .main::before{animation-play-state:paused!important}
+@media(max-width:760px){
+  body:not(.full-player) .player{touch-action:pan-x}
+  .full-player .app{transform:translateZ(0)}
+  .full-player .app::before{position:absolute}
+}
 .full-player .app.moving-player::before{position:absolute}
 @media(max-width:760px){
   #np.open :is(.np-head,#npBody){touch-action:pan-x}
@@ -1566,3 +1573,7 @@ button[aria-busy=true]{position:relative}
 }
 
 body[data-page=cari] .browse-behind .top{padding:0;gap:12px;background:transparent;border:0;box-shadow:none}
+
+.lyric-translation{display:block;margin-top:5px;font-size:.78em;line-height:1.4;font-weight:500;opacity:.8}
+.lyrics .cur .timed-word{opacity:.68;transition:opacity .13s ease,color .13s ease}
+.lyrics .cur .timed-word.accent-word{opacity:1;color:var(--acc)}

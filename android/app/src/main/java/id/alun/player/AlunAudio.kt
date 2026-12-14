@@ -85,6 +85,16 @@ class AlunAudio : Plugin() {
         }catch(e:Exception){call.reject("Icon unavailable")}
     }
     @PluginMethod
+    fun networkInfo(call:PluginCall){
+        val manager=context.getSystemService(android.net.ConnectivityManager::class.java)
+        val wifi=PlaybackOptions.wifi(context)
+        val caps=manager.getNetworkCapabilities(manager.activeNetwork)
+        val online=caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)==true
+        call.resolve(JSObject().put("wifi",wifi).put("online",online)
+            .put("unmeteredWifi",online && wifi && !manager.isActiveNetworkMetered))
+    }
+
+    @PluginMethod
     fun options(call:PluginCall){
         bridge.executeOnMainThread {
             try {
@@ -204,6 +214,7 @@ class AlunAudio : Plugin() {
         when(call.getString("action")){
             "section" -> PlaybackService.setSection(call.getString("vid"), value.toLong(), call.getInt("end")?.toLong() ?: 0)
             "timer" -> PlaybackService.timer(value.toLong(),call.getString("mode") ?: "off")
+            "prime" -> PlaybackService.prime(context,call.getString("vid").orEmpty())
             "warm" -> AudioSource.warm(call.getString("vid").orEmpty())
             "load","edit" -> {
                 val queue=requireNotNull(call.getArray("tracks"))

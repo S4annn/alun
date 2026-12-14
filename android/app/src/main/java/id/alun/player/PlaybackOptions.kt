@@ -36,6 +36,7 @@ internal object PlaybackOptions {
             val edit=prefs(c).edit()
             if(data.has("balance"))edit.putInt("balance",data.optInt("balance").coerceIn(-100,100))
             for(key in listOf("level","externalOnly"))if(data.has(key))edit.putBoolean(key,data.optBoolean(key))
+            edit.putBoolean("warmChart",data.optBoolean("warmChart",true))
             val limit=data.optInt("cacheMB",-1)
             if(limit in listOf(0,64,128,256,512,1024))edit.putInt("cacheMB",limit)
             for(key in listOf("skip","wifiOnly","fade","stopClose","spatial","usb","floatOutput","fast","hideBars"))
