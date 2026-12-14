@@ -17,12 +17,12 @@ def item(kind, obj, image=''):
                 seconds=getattr(obj, 'duration_ms', 0) // 1000)
 
 
-def catalog(client, kind, value):
+def catalog(client, kind, value, limit=50):
     if kind == 'search':
         result = client.search(value, limit=6)
         return dict(items=[item(k, obj) for k in KINDS for obj in getattr(result, k+'s')])
     if kind == 'playlist':
-        obj = client.get_playlist(value, max_tracks=50)
+        obj = client.get_playlist(value, max_tracks=limit)
         entries = [row.track for row in obj.tracks if row.track]
     elif kind == 'artist':
         obj = client.get_artist(value)
@@ -41,7 +41,7 @@ def catalog(client, kind, value):
         return dict(items=[entry])
     image = obj.images[0].url if obj.images else ''
     return dict(title=obj.name, items=[item('episode' if kind == 'show' else 'track', t, image)
-                                       for t in entries[:50]])
+                                       for t in entries[:limit]])
 
 
 class handler(BaseHTTPRequestHandler):
@@ -57,7 +57,8 @@ class handler(BaseHTTPRequestHandler):
         locale = 'en-US' if args.get('lang') == ['en'] else 'id-ID'
         try:
             with SpotifyClient(locale=locale, timeout=6) as client:
-                body = json.dumps(catalog(client, kind, value)).encode()
+                limit = 500 if kind == 'playlist' and args.get('import') == ['1'] else 50
+                body = json.dumps(catalog(client, kind, value, limit)).encode()
         except Exception as exc:
             self.log_message('Spotify catalog: %s', type(exc).__name__)
             return self.send_error(502, 'Spotify catalog unavailable')

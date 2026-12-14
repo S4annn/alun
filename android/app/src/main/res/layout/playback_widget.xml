@@ -1,0 +1,17 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_surface" android:paddingHorizontal="12dp"
+    android:gravity="center_vertical" android:orientation="horizontal">
+    <LinearLayout android:id="@+id/widget_info" android:orientation="vertical"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+        android:gravity="center_vertical" android:paddingStart="6dp">
+        <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Alun" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp"/>
+        <TextView android:id="@+id/widget_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end" android:textColor="#FFABC0" android:textSize="13sp"/>
+    </LinearLayout>
+    <ImageButton android:id="@+id/widget_play" android:layout_width="48dp" android:layout_height="48dp"
+        android:background="@android:color/transparent" android:tint="#FFABC0" android:src="@android:drawable/ic_media_play" android:contentDescription="Play"/>
+    <ImageButton android:id="@+id/widget_next" android:layout_width="48dp" android:layout_height="48dp"
+        android:background="@android:color/transparent" android:tint="#FFFFFF" android:src="@android:drawable/ic_media_next" android:contentDescription="Next"/>
+</LinearLayout>

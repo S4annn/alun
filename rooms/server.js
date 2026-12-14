@@ -1,12 +1,12 @@
 import {randomBytes} from 'node:crypto';
 import {WebSocketServer} from 'ws';
 
-export function relay(port, origins){
+export function relay(port, origins, grace=45000){
   const rooms=new Map();
   const server=new WebSocketServer({port,maxPayload:4096,perMessageDeflate:false,
     verifyClient:({origin})=>origins.includes(origin)&&server.clients.size<500});
   server.on('connection',socket=>{
-    let room,count=0,alive=true;
+    let room,member,count=0,alive=true;
     const idle=setTimeout(()=>socket.close(1008),15000);
     const expiry=setTimeout(()=>socket.close(1000),4*3600000);
     const tick=setInterval(()=>{count=0},1000);
@@ -16,11 +16,34 @@ export function relay(port, origins){
     },30000);
     socket.on('pong',()=>{alive=true});
     socket.on('error',()=>socket.terminate());
-    socket.on('close',()=>{
-      clearTimeout(idle);clearTimeout(expiry);clearInterval(tick);clearInterval(ping);
-      if(!room)return;
+    const send=(s,data)=>{if(s?.readyState===1&&s.bufferedAmount<8192)s.send(JSON.stringify(data))};
+    function end(){
       rooms.delete(room.code);
-      for(const other of [room.host,room.guest])if(other&&other!==socket)other.close();
+      clearTimeout(room.wait);
+      clearTimeout(room.expiry);
+      for(const m of room.members){
+        clearTimeout(m.timer);
+        m.socket?.close(1000);
+      }
+      room.members.clear();
+    }
+    function presence(){
+      const online=[...room.members].filter(m=>m.socket?.readyState===1);
+      for(const m of online)if(m.token)send(m.socket,{online:online.length,capacity:room.capacity});
+    }
+    function remove(){
+      if(member===room.host||room.capacity===2)return end();
+      room.members.delete(member);
+      presence();
+    }
+    socket.on('close',code=>{
+      clearTimeout(idle);clearTimeout(expiry);clearInterval(tick);clearInterval(ping);
+      if(!member||member.socket!==socket||!room.members.has(member))return;
+      member.socket=null;
+      if(!member.token||code===1000||code===1008)return remove();
+      member.timer=setTimeout(remove,grace);
+      member.timer.unref();
+      presence();
     });
     socket.on('message',(raw,binary)=>{
       if(binary||++count>6)return socket.close(1008);
@@ -33,27 +56,45 @@ export function relay(port, origins){
       if(!room){
         if(msg?.create===true){
           const code=randomBytes(9).toString('base64url');
-          room={code,host:socket};rooms.set(code,room);
-          socket.send(JSON.stringify({code}));
-          clearTimeout(idle);
-          const wait=setTimeout(()=>{if(!room.guest)socket.close()},300000);
-          socket.once('close',()=>clearTimeout(wait));
-          return;
+          room={code,members:new Set(),capacity:msg.capacity===5?5:2};
+          rooms.set(code,room);
+          room.wait=setTimeout(end,300000);
+          room.expiry=setTimeout(end,4*3600000);
+          room.wait.unref();room.expiry.unref();
+        }else{
+          room=rooms.get(msg?.join);
+          if(!room)return socket.close(1008);
+          if(typeof msg.resume==='string'){
+            member=[...room.members].find(m=>m.token&&m.token===msg.resume);
+            if(!member)return socket.close(1008);
+            clearTimeout(member.timer);
+            const previous=member.socket;
+            member.socket=socket;
+            previous?.close(1000);
+          }else if(room.members.size>=room.capacity||room.host.socket?.readyState!==1)return socket.close(1008);
         }
-        const match=rooms.get(msg?.join);
-        if(!match||match.guest||match.host.readyState!==1)return socket.close(1008);
         clearTimeout(idle);
-        room=match;room.guest=socket;
-        for(const s of [socket,room.host])s.send('{"ready":true}');
+        if(!member){
+          member={socket,token:msg.reconnect===true?randomBytes(24).toString('base64url'):null};
+          room.members.add(member);
+          if(!room.host)room.host=member;
+        }
+        if(member.token||member===room.host)send(socket,{code:room.code,...(member.token?{resume:member.token}:{}),capacity:room.capacity});
+        if(room.members.size>=2){
+          clearTimeout(room.wait);
+          for(const m of room.members)send(m.socket,{ready:true});
+          presence();
+        }
         return;
       }
-      if(!room.guest)return;
-      if(socket===room.guest){
-        if(typeof msg?.suggest==='string'&&/^[\w-]{11}$/.test(msg.suggest))room.host.send(JSON.stringify({suggest:msg.suggest}));
+      if(!member||member.socket!==socket)return;
+      if(msg?.leave===true)return socket.close(1000);
+      if(member!==room.host){
+        if(typeof msg?.suggest==='string'&&/^[\w-]{11}$/.test(msg.suggest))send(room.host.socket,{suggest:msg.suggest});
         return;
       }
-      if(typeof msg?.id==='string'&&/^[\w-]{11}$/.test(msg.id)&&room.guest.bufferedAmount<8192)
-        room.guest.send(raw.toString());
+      if(typeof msg?.id==='string'&&/^[\w-]{11}$/.test(msg.id))
+        for(const m of room.members)if(m!==member)send(m.socket,{id:msg.id,title:msg.title,artist:msg.artist,time:msg.time,paused:msg.paused});
     });
   });
   return server;

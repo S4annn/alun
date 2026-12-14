@@ -59,7 +59,8 @@ class PlaybackService : MediaSessionService() {
             }
         }
         private val clock=android.os.Handler(android.os.Looper.getMainLooper())
-        private var active:Player?=null
+        internal var active:Player?=null
+            private set
         @Volatile var cache:androidx.media3.datasource.cache.SimpleCache?=null
             private set
         private var fading=false
@@ -169,6 +170,9 @@ class PlaybackService : MediaSessionService() {
         fun observe(player:ExoPlayer){
             player.addListener(object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) {
+                    if(player===active && events.containsAny(Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                        Player.EVENT_TIMELINE_CHANGED,Player.EVENT_MEDIA_ITEM_TRANSITION,Player.EVENT_REPEAT_MODE_CHANGED))
+                        PlaybackWidget.refresh(this@PlaybackService)
                     if (!player.isPlaying || !(events.contains(Player.EVENT_IS_PLAYING_CHANGED) ||
                         events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
                         events.contains(Player.EVENT_TIMELINE_CHANGED))) return
@@ -200,6 +204,7 @@ class PlaybackService : MediaSessionService() {
             })
             SessionEqualizer.attach(player.audioSessionId)
             active=player
+            PlaybackWidget.refresh(this)
             PlaybackOptions.player=player
             PlaybackOptions.applyOutput(this,player)
         }
@@ -232,6 +237,7 @@ class PlaybackService : MediaSessionService() {
         timer(0,"off")
         setSection()
         active=null
+        PlaybackWidget.refresh(this)
         SessionEqualizer.attach(0)
         session.player.release()
         val disk=cache

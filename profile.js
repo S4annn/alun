@@ -16,7 +16,7 @@ const languageUI=(()=>{
     'Periksa koneksi dan ruang penyimpanan.':'Check your connection and storage space.',
     'Spotify tersimpan':'Saved from Spotify','Impor playlist Spotify':'Import Spotify playlist','Playlist diimpor':'Playlist imported','Salinan playlist':'Playlist snapshot',
     'Gunakan tautan playlist publik dari open.spotify.com.':'Use a public playlist link from open.spotify.com.',
-    'Tempel tautan playlist publik Spotify. Hingga 50 lagu akan disimpan sebagai daftar. Impor ulang untuk memperbarui.':'Paste a public Spotify playlist link. Save up to 50 track listings. Import again to refresh.',
+    'Tempel tautan playlist publik Spotify. Hingga 500 lagu akan disimpan sebagai daftar. Impor ulang untuk memperbarui.':'Paste a public Spotify playlist link. Save up to 500 track listings. Import again to refresh.',
     'Playlist belum bisa diimpor. Periksa tautan dan akses publiknya.':'Import failed. Check the link and make sure the playlist is public.',
     'Memuat playlist…':'Loading playlist…',
     'Isi nama dan tautan playlist YouTube publik dengan ID berawalan PL.':'Enter a name and a public YouTube playlist URL with an ID starting with PL.',
@@ -89,7 +89,7 @@ const languageUI=(()=>{
     'Dari tangga lagu YouTube':'From YouTube charts','Suara Indonesia':'Sounds of Indonesia','Tulus dan Hindia':'Tulus and Hindia','Radio artis':'Artist radio',
     'Judul':'Title','Durasi':'Duration','Lagu':'Songs','Artis':'Artist','Lagu di YouTube':'Songs on YouTube','Tautan YouTube':'YouTube link',
     'Impor playlist YouTube':'Import YouTube playlist','Impor dari YouTube':'Import from YouTube','Tautan playlist':'Playlist link','Nama playlist':'Playlist name',
-    'Impor playlist':'Import playlist','Impor hingga 50 video pertama dari playlist publik YouTube atau YouTube Music.':'Import the first 50 videos from a public YouTube or YouTube Music playlist.',
+    'Impor playlist':'Import playlist','Impor hingga 500 video pertama dari playlist publik YouTube atau YouTube Music.':'Import the first 500 videos from a public YouTube or YouTube Music playlist.',
     'Cadangan':'Backup','Playlist baru':'New playlist','Simpan playlist':'Save playlist','Simpan':'Save','Batal':'Cancel','Batalkan':'Undo',
     'Hapus':'Delete','Hapus playlist?':'Delete playlist?','Ganti nama playlist':'Rename playlist','Tambah ke playlist':'Add to playlist',
     'Tambahkan ke playlist':'Add to playlist','Belum ada lagu':'No songs yet','Playlist ini masih kosong':'This playlist is empty','Cari lagu':'Find songs',
@@ -363,7 +363,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=39';
+    script.src = 'app.js?v=40';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }

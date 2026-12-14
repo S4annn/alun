@@ -48,28 +48,48 @@ window.alunCloud=(()=>{
     if(!r.ok)throw Error();
     return r.json();
   }
+  // Keep credentials on the original endpoint even when a provider returns a next URL.
+  async function pages(endpoint,token){
+    const url=new URL(endpoint),seen=new Set(),items=[];
+    for(;;){
+      if(seen.has(url.href)||seen.size>=200)throw Error('Pagination limit');
+      seen.add(url.href);
+      const data=await providerJSON(url.href,token);
+      if(!Array.isArray(data.items))throw Error('Invalid page');
+      items.push(...data.items);
+      if(data.nextPageToken)url.searchParams.set('pageToken',data.nextPageToken);
+      else if(data.next){
+        const next=new URL(data.next);
+        const offset=next.searchParams.get('offset');
+        if(next.origin!==url.origin||next.pathname!==url.pathname||!/^\d+$/.test(offset))throw Error('Invalid page');
+        url.searchParams.set('offset',offset);
+      }else return {items};
+    }
+  }
   async function youtubeLists(){
     youtubeToken=await new Promise((resolve,reject)=>{
       google.accounts.oauth2.initTokenClient({client_id:window.ALUN_GOOGLE_CLIENT_ID,
         scope:'https://www.googleapis.com/auth/youtube.readonly',include_granted_scopes:false,
         callback:r=>r.access_token?resolve(r.access_token):reject(Error()),error_callback:reject}).requestAccessToken();
     });
-    const result=await providerJSON('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50',youtubeToken);
+    const result=await pages('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50',youtubeToken);
     return result.items.map(p=>({id:p.id,name:p.snippet.title}));
   }
   async function youtubeTracks(id){
-    const result=await providerJSON('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId='+encodeURIComponent(id),youtubeToken);
-    return result.items.map(({snippet:s})=>({id:s.resourceId.videoId,snippet:{...s,channelTitle:s.videoOwnerChannelTitle||s.channelTitle}}));
+    const result=await pages('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId='+encodeURIComponent(id),youtubeToken);
+    return result.items.filter(r=>r?.snippet?.resourceId?.videoId).map(({snippet:s})=>({id:s.resourceId.videoId,snippet:{...s,channelTitle:s.videoOwnerChannelTitle||s.channelTitle}}));
   }
   const base64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-  const client_id=window.ALUN_SPOTIFY_CLIENT_ID,redirect_uri=location.origin+'/app';
+  const redirect_uri=location.origin+'/app';
   async function spotifyLogin(){
+    const client_id=window.ALUN_SPOTIFY_CLIENT_ID;
     const code_verifier=base64(crypto.getRandomValues(new Uint8Array(48))),state=crypto.randomUUID();
     const code_challenge=base64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code_verifier))));
     sessionStorage.setItem('alunPKCE',JSON.stringify({state,code_verifier,at:Date.now()}));
     location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id,redirect_uri,state,code_challenge,code_challenge_method:'S256',response_type:'code',scope:'playlist-read-private playlist-read-collaborative user-library-read'}));
   }
   async function finishSpotify(){
+    const client_id=window.ALUN_SPOTIFY_CLIENT_ID;
     const q=new URLSearchParams(location.search),saved=JSON.parse(sessionStorage.getItem('alunPKCE'));
     sessionStorage.removeItem('alunPKCE');history.replaceState(null,'',redirect_uri);
     if(!saved||saved.state!==q.get('state')||Date.now()-saved.at>600000||!q.get('code'))throw Error();
@@ -79,13 +99,13 @@ window.alunCloud=(()=>{
     spotifyToken=(await r.json()).access_token;
   }
   async function spotifyLists(){
-    const result=await providerJSON('https://api.spotify.com/v1/me/playlists?limit=50',spotifyToken);
+    const result=await pages('https://api.spotify.com/v1/me/playlists?limit=50',spotifyToken);
     return [{name:'Liked Songs',id:'0000000000000000000000'},...result.items.filter(p=>p&&/^[a-zA-Z0-9]{22}$/.test(p.id))];
   }
   async function spotifyTracks(id){
     const path=id==='0000000000000000000000'?'me/tracks':'playlists/'+encodeURIComponent(id)+'/items';
-    const data=await providerJSON('https://api.spotify.com/v1/'+path+'?limit=50',spotifyToken);
-    return data.items.map(row=>row.item||row.track).filter(t=>t?.type==='track').map(t=>({
+    const data=await pages('https://api.spotify.com/v1/'+path+'?limit=50',spotifyToken);
+    return data.items.map(row=>row?.item||row?.track).filter(t=>t?.type==='track'&&Array.isArray(t.artists)).map(t=>({
       kind:'track',id:t.id,name:t.name,artist:t.artists.map(a=>a.name).join(', '),seconds:t.duration_ms/1000,image:t.album?.images?.[0]?.url
     }));
   }

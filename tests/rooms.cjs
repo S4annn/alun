@@ -4,7 +4,7 @@ const {once}=require('node:events');
 const assert=require('node:assert/strict');
 (async()=>{
   const {relay}=await import('../rooms/server.js');
-  const site='http://127.0.0.1:8624';
+  const site=process.argv[2]||'http://127.0.0.1:8624';
   const server=relay(0,[site]);
   await once(server,'listening');
   const browser=await chromium.launch({channel:'chrome'});
@@ -35,9 +35,15 @@ const assert=require('node:assert/strict');
     await host.click('[data-act=original]');
     const title=await host.innerText('#pTitle');
     await guest.waitForFunction(title=>document.querySelector('#pTitle').textContent===title,title);
+    const before=new Set(server.clients);
+    const rejoined=once(server,'connection');
+    [...server.clients][1].terminate();
+    const [resumed]=await rejoined;
+    assert(!before.has(resumed));
+    await guest.waitForFunction(()=>document.querySelector('#roomLatency').textContent.includes('ms'));
     await host.click('#bPlay');
     await guest.waitForFunction(()=>document.querySelector('audio#audio').paused);
-    console.log('Two-party relay, latency, track and pause PASS');
+    console.log('Two-party relay, latency, track, reconnection and pause PASS');
   }finally{
     await browser.close();
     for(const c of server.clients)c.terminate();

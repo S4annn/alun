@@ -37,7 +37,7 @@ assert.deepEqual(publicConfig({ALUN_AUTH_PUBLIC_KEY:'invalid',ALUN_ROOMS_URL:'ht
         AutoJoinPolicy:{ORIGIN_SCOPED:1}};
       window.cast={framework:{CastContext:{getInstance:()=>ctx}}};
       window.__onGCastApiAvailable(true);`}));
-    await p.goto('http://127.0.0.1:8624/app');
+    await p.goto((process.argv[2]||'http://127.0.0.1:8624')+'/app');
     await p.fill('[name=nickname]','Test');await p.click('#enter');
     await p.waitForSelector('#pImg[src]',{state:'attached'});
     await p.evaluate(()=>location.hash='pengaturan');

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://alun-music.vercel.app/download/Alun-1.6.0.apk">Unduh APK 1.6.0</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://alun-music.vercel.app/download/Alun-1.6.1.apk">Unduh APK 1.6.1</a></strong> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/app#beranda">Buka pemutar web</a> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/#pasang">Cara pasang</a>
 </p>
@@ -35,12 +35,16 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 
 ## Membawa koleksi
 
-- **Playlist publik** — buka Koleksi dan pilih impor Spotify atau YouTube. Untuk Spotify, tempel tautan dari open.spotify.com. Alun menyimpan hingga 50 judul dan mencocokkan sumber audio saat lagu diputar. Impor ulang tautan untuk memperbarui daftar.
+- **Playlist publik** — buka Koleksi dan pilih impor Spotify atau YouTube. Untuk Spotify, tempel tautan dari open.spotify.com. Alun menyimpan hingga 500 judul dan mencocokkan sumber audio saat lagu diputar. Impor ulang tautan untuk memperbarui daftar.
 - **Recap tahunan** — ketuk Recap di Beranda untuk membuka cerita yang menampilkan waktu dengar, artis dan lagu teratas dari riwayat perangkat. Gunakan Statistik untuk melihat rinciannya.
 - **Musik offline** — di Android pilih menu ••• pada lagu lalu Unduh. Di web, Koleksi → Unduhan menyediakan sepuluh Alun Originals. Setelah tersimpan, lagu dapat diputar tanpa jaringan. Unduhan tidak ikut dalam cadangan JSON.
 - **Pindah domain** — buka Pengaturan di situs lama untuk mengekspor koleksi, lalu pilih Impor cadangan Alun di [pemutar baru](https://alun-music.vercel.app/app#pengaturan).
 
 ## Transisi dan perangkat
+
+- Tambahkan widget Alun dari layar utama Android untuk mengontrol musik yang sedang diputar.
+- Ketuk Unduh di favorit atau playlist lokal Android untuk menyimpan lagu yang tersedia. Jika Wi-Fi wajib dan terputus, buka kembali Alun saat Wi-Fi tersedia agar aplikasi mencoba lagi.
+- Dengan [relay yang dikonfigurasi](docs/integrations.md), pilih Grup untuk mendengarkan bersama hingga lima orang.
 
 - Buka pengaturan pemutaran di Android untuk mengatur Crossfade sampai 12 detik. AutoMix memilih durasi berdasarkan panjang lagu. Matikan keduanya untuk memutar tanpa tumpang tindih.
 - Buka Koleksi → Unduhan → Impor musik untuk memilih audio di Files, termasuk dari penyedia WebDAV dan SMB yang terpasang. Salinan offline memakai ruang di perangkat.
@@ -48,16 +52,16 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 
 ## Android dan web
 
-[Cakupan fitur 1.6.0](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
+[Cakupan fitur 1.6.1](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
 
 Di Android, Alun dapat menyiapkan bagian awal lagu populer dan lagu berikutnya di cache sementara melalui Wi-Fi yang terdeteksi tanpa batas kuota. Opsi ini aktif secara bawaan jika riwayat aktif. Untuk membatasi penggunaan data, nonaktifkan **Prepare chart and next tracks on Wi-Fi** di **Settings → Performance**.
 
-APK **1.6.0** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
+APK **1.6.1** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
 
 | | Android | Web publik |
 | --- | --- | --- |
 | Pemutar | Media3 dengan kontrol di layar kunci | YouTube IFrame atau audio langsung dari katalog |
-| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.6.0.apk) | Buka di browser atau pasang sebagai PWA |
+| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.6.1.apk) | Buka di browser atau pasang sebagai PWA |
 | Koleksi tamu | Di dalam aplikasi | Di profil browser untuk alamat situs tersebut |
 
 Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](https://lrclib.net/) atau katalog Alun. Streaming membutuhkan internet dan ketersediaan tiap lagu bergantung pada penyedia.
@@ -65,10 +69,10 @@ Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](h
 <details>
 <summary>Verifikasi berkas APK dengan SHA-256</summary>
 
-Bandingkan hasil `Get-FileHash .\Alun-1.6.0.apk` di PowerShell atau `sha256sum Alun-1.6.0.apk` di Linux dengan nilai berikut.
+Bandingkan hasil `Get-FileHash .\Alun-1.6.1.apk` di PowerShell atau `sha256sum Alun-1.6.1.apk` di Linux dengan nilai berikut.
 
 ```text
-EE3DDCEB37401472DD50E352131D9AA2A1DD2C7D5873EE39541E4B98291624A9
+5D714CBE7A275DFBD28AF198678738730449788CEA9A7C80A15382448B3E1AB1
 ```
 
 </details>

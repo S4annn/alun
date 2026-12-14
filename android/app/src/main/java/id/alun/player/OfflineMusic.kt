@@ -30,6 +30,18 @@ internal object OfflineMusic {
     private val active=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val http = OkHttpClient()
 
+    // Bind file transfers to the current Wi-Fi network so they cannot silently migrate to mobile.
+    private fun transferClient(context:Context):OkHttpClient {
+        if(!PlaybackOptions.enabled(context,"wifiOnly"))return http
+        val manager=context.getSystemService(android.net.ConnectivityManager::class.java)
+        val network=manager.activeNetwork ?: error("Wi-Fi required")
+        check(manager.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true)
+        return http.newBuilder().connectionPool(okhttp3.ConnectionPool(0,1,java.util.concurrent.TimeUnit.SECONDS))
+            .socketFactory(network.socketFactory).dns(object:okhttp3.Dns {
+                override fun lookup(hostname:String)=network.getAllByName(hostname).toList()
+            }).build()
+    }
+
     private fun file(context:Context,song:Song) = File(context.noBackupFilesDir,song.file)
 
     private val valid = Regex("[A-Za-z0-9_-]{11}")
@@ -83,7 +95,7 @@ internal object OfflineMusic {
                 val request=Request.Builder().url(url).apply {
                     if(offset>0)header("Range","bytes=$offset-")
                 }.build()
-                val done=http.newCall(request).execute().use { response ->
+                val done=transferClient(c).newCall(request).execute().use { response ->
                     if((response.code==403 || (offset>0 && response.code==416)) && attempt==0){
                         AudioSource.invalidate(id,quality)
                         return@use false
@@ -223,7 +235,7 @@ internal object OfflineMusic {
                         val request = Request.Builder().url("https://alun-music.vercel.app/audio/${song.file}").build()
                         val temp = File(target.path + ".part")
                         try {
-                            http.newCall(request).execute().use { response ->
+                            transferClient(context).newCall(request).execute().use { response ->
                                 check(response.isSuccessful)
                                 val source = requireNotNull(response.body).source()
                                 val bytes = source.readByteArray(song.size)

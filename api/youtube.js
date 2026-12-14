@@ -9,7 +9,9 @@ function requestParams(query) {
   if (query.resource === 'playlistItems') {
     const playlistId = query.playlistId;
     if (typeof playlistId !== 'string' || !/^PL[\w-]{8,64}$/.test(playlistId)) return null;
-    return { part: 'snippet', playlistId, maxResults: '50' };
+    const token=query.pageToken;
+    if(token!==undefined&&(typeof token!=='string'||!/^[a-zA-Z0-9_=+-]{1,512}$/.test(token)))return null;
+    return { part:'snippet', playlistId, maxResults:'50', ...(token?{pageToken:token}:{}) };
   }
 
   if (query.resource === 'search') {
@@ -61,7 +63,7 @@ module.exports = async function handler(req, res) {
     }
     res.setHeader('Cache-Control', 'public, max-age=60');
     res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=120');
-    return res.status(200).json({ items: data.items || [] });
+    return res.status(200).json({ items: data.items || [], nextPageToken:data.nextPageToken });
   } catch {
     return error(res, 502, 'youtubeUnavailable');
   }
