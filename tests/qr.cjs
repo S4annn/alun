@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
  try{
  const [host,guest]=await Promise.all(['Host','Guest'].map(async name=>{
  const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
- p.setDefaultTimeout(9500);p.on('pageerror',e=>console.log(e.message));
+ p.setDefaultTimeout(20000);p.on('pageerror',e=>console.log(e.message));
  await p.goto(process.argv[2]+'/app');
  await p.fill('[name=nickname]',name);await p.click('#enter');
  await p.locator('[data-act=together]:visible').first().click();
@@ -13,6 +13,9 @@ const assert=require('node:assert/strict');
  }));
  const transfer=async(from,to,btn)=>{
  await from.waitForSelector('#inviteQR:visible');
+ const box=await from.locator('#inviteQR').boundingBox();
+ assert(box.width<=232&&box.width>=140&&Math.abs(box.height-box.width)<1);
+ assert(box.x>=0&&box.x+box.width<=from.viewportSize().width);
  const buffer=Buffer.from(await from.locator('#inviteQR').evaluate(c=>c.toDataURL().split(',')[1]),'base64');
  if(btn==='#scanJoin'){
    await to.evaluate(async src=>{

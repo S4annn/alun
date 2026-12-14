@@ -1601,11 +1601,11 @@ body[data-page=cari] .browse-behind .top{padding:0;gap:12px;background:transpare
 .lyrics .cur .timed-word.accent-word{opacity:1;color:var(--acc)}
 
 #scanJoin{grid-column:1/-1}
-#inviteQR{display:block;background:white;width:min(100%,340px);height:auto;border-radius:14px;margin:12px auto}
+#inviteQR{display:block;background:white;width:min(65%,232px);width:min(65%,232px,32dvh);height:auto;aspect-ratio:1;border-radius:10px;margin:10px auto}
 #inviteQR[hidden],#scanReply[hidden]{display:none}
 #qrHint{font-weight:650}
 #qrDialog{text-align:center}
-#qrCamera{width:100%;max-height:48dvh;border-radius:20px;background:#171619;object-fit:contain}
+#qrCamera{display:block;margin:0 auto;width:min(100%,300px);max-height:36dvh;border-radius:20px;background:#171619;object-fit:contain}
 #scanMessage{font-size:14px;color:var(--muted);margin:14px 0}
 #together #scanReply,#pickImage{justify-content:center;width:100%}
 #inviteDetails summary{padding:12px 0;color:var(--muted);cursor:pointer}

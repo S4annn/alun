@@ -1,6 +1,6 @@
 # Integrasi opsional
 
-Alun tetap bisa dipakai sebagai tamu. Alun 1.6.3 membaca konfigurasi publik dari `/api/integrations` tanpa menunggu sebelum memutar musik. Variabel Vercel yang didukung adalah `ALUN_AUTH_ORIGIN`, `ALUN_AUTH_PUBLIC_KEY` (awalan `sb_publishable_`), `ALUN_GOOGLE_CLIENT_ID`, `ALUN_SPOTIFY_CLIENT_ID` dan `ALUN_ROOMS_URL`. Setelah mengubah variabel, deploy ulang Vercel dan buka kembali Alun. Nilai statis di `config.js` diprioritaskan jika ada. Jangan menaruh client secret, kunci privat, cookie atau token pengguna di sana. Pengguna tamu tetap dapat memutar musik tanpa layanan akun.
+Alun tetap bisa dipakai sebagai tamu. Alun 1.6.4 membaca konfigurasi publik dari `/api/integrations` tanpa menunggu sebelum memutar musik. Variabel Vercel yang didukung adalah `ALUN_AUTH_ORIGIN`, `ALUN_AUTH_PUBLIC_KEY` (awalan `sb_publishable_`), `ALUN_GOOGLE_CLIENT_ID`, `ALUN_SPOTIFY_CLIENT_ID` dan `ALUN_ROOMS_URL`. Setelah mengubah variabel, deploy ulang Vercel dan buka kembali Alun. Nilai statis di `config.js` diprioritaskan jika ada. Jangan menaruh client secret, kunci privat, cookie atau token pengguna di sana. Pengguna tamu tetap dapat memutar musik tanpa layanan akun.
 
 ## Ruang bersama
 

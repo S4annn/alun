@@ -1,0 +1,5 @@
+<resources>
+    <string name="widget_play">Putar</string>
+    <string name="widget_pause">Jeda</string>
+    <string name="widget_next">Lagu berikutnya</string>
+</resources>

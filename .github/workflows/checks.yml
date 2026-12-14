@@ -21,7 +21,7 @@ jobs:
       - run: npm test --prefix rooms
       - run: python -m pip install -r requirements.txt
       - run: npm install --no-save --ignore-scripts playwright@1.66.0
-      - run: python tests/site.py 8632 audit rooms integrations gestures player
+      - run: python tests/site.py 8632 audit rooms integrations gestures player qr search-limits search-playback
       - run: python scripts/verify_release.py
   android:
     runs-on: ubuntu-latest

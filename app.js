@@ -339,7 +339,7 @@ async function yt(path,params){
   let r,j;
   try{
     r=await fetch(apiHost+'/api/youtube?'+new URLSearchParams({...params,resource:path}),{signal:controller.signal});
-    j=await r.json();
+    j=await r.json().catch(error=>{if(r.ok)throw error;return null});
   }finally{clearTimeout(timer)}
   if(r.status===503&&j?.error?.errors?.[0]?.reason==='notConfigured')YT.server=false;
   if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;const er=j&&j.error&&j.error.errors&&j.error.errors[0];e.reason=er&&er.reason||'';
@@ -417,8 +417,7 @@ function spotifyChart(region){
   });
   return state;
 }
-const ytErr=(why,what,id='')=>why==='rate'||why==='quota'?
-  `<p class="small" role="status">${why==='rate'?label('Pencarian YouTube sedang sibuk. Coba lagi sebentar.','YouTube search is busy. Try again shortly.'):label('Kuota pencarian YouTube habis. Coba lagi nanti.','YouTube search quota reached. Try again later.')}</p>`:`<div class="state">
+const ytErr=(what,id='')=>`<div class="state">
   <h3>YouTube belum bisa dihubungi</h3>
   <button class="btn" data-act="ytretry" data-what="${what}" data-id="${esc(id)}">Coba lagi</button></div>`;
 function spotifyHome(){
@@ -458,10 +457,15 @@ view.addEventListener('change',event=>{
   rerender();
 });
 let ytPend=null,ytTm=null;
+function cancelPendingSearch(){
+  clearTimeout(ytTm);
+  if(ytPend)delete YT.search[ytPend];
+  ytPend=null;
+}
 function ytSearch(q){
   q=q.trim();if(q.length<2||q.length>100||(!android&&!ytAvailable()))return null;const k=q.toLowerCase();let s=YT.search[k];
   if(s?.until<=Date.now())s=null;
-  if(ytPend&&ytPend!==k){clearTimeout(ytTm);delete YT.search[ytPend];ytPend=null}
+  if(ytPend&&ytPend!==k)cancelPendingSearch();
   if(!s){
     const keys=Object.keys(YT.search);
     if(keys.length>=24)delete YT.search[keys[0]];
@@ -476,11 +480,15 @@ function ytSearch(q){
         s.st='err';s.err=ytWhy(e);s.until=Math.max(Date.now()+15000,searchBackoff?.until||0);
       }).finally(()=>{if(onHash('#cari')&&S.query.trim().toLowerCase()===k)rerender()})},android?350:700)}
   return s}
-function ytSearchBlock(s){
+function ytSearchBlock(s,hasResults){
+  if(hasResults&&!s?.ids.length)return '';
+  if(s?.st==='err'&&(s.err==='rate'||s.err==='quota')){
+    return `<p class="small" role="status">${label('Pencarian terbatas. Tempel tautan YouTube atau coba lagi nanti.','Search is limited. Paste a YouTube link or try later.')}</p>`;
+  }
 
   if(!s)return !ytAvailable()&&S.query.trim().length>=2?`<section class="sec"><p class="small">Pencarian YouTube belum tersedia. Tempel tautan video di kolom pencarian.</p></section>`:'';
   if(s.st==='wait'||s.st==='load')return `<section class="sec">${skelRows(4)}</section>`;
-  if(s.st==='err')return `<section class="sec">${ytErr(s.err,'search',S.query.trim().toLowerCase())}</section>`;
+  if(s.st==='err')return `<section class="sec">${ytErr('search',S.query.trim().toLowerCase())}</section>`;
   if(!s.ids.length)return `<section class="sec"><p class="small">Tidak ada lagu YouTube yang cocok.</p></section>`;
   return `<section class="sec">${rows(s.ids,{key:'yt-search',head:true})}</section>`}
 function vYtSingle(vid){
@@ -493,7 +501,11 @@ function vYtSingle(vid){
   let st=YT.singles[vid];
   if(!st){st=YT.singles[vid]={st:'load'};
     yt('videos',{part:YT_PARTS,id:vid}).then(d=>{st.st=ingestYt((d.items||[])[0])?'ok':'none'}).catch(e=>{st.st='err';st.err=ytWhy(e)}).finally(()=>{if(onHash('#album-yts-'+vid))rerender()})}
-  if(st.st==='err')return ytErr(st.err,'single',vid);
+  if(st.st==='err'&&(st.err==='rate'||st.err==='quota')){
+    ingestYtLink(vid);
+    return vAlbum('yts-'+vid);
+  }
+  if(st.st==='err')return ytErr('single',vid);
   if(st.st==='none')return notFound('Lagu');
   return `<div class="skel" style="height:220px;margin-top:10px"></div>${skelRows(1)}`}
 function vYtArtist(id){
@@ -1003,6 +1015,20 @@ async function spFetch(kind,q,signal,importing=false){
   if(!response.ok)throw Error('Spotify');
   return response.json();
 }
+// Collapse duplicate releases in search only. Keep alternate editions and playlist order.
+function sameRecording(a,b){
+  if(!a.artist||!b.artist||!a.seconds||!b.seconds||Math.abs(a.seconds-b.seconds)>5)return false;
+  return normalizeSong(cleanTitle(a.name))===normalizeSong(cleanTitle(b.name))&&
+    normalizeSong(a.artist.replace(/ - Topic$/i,''))===normalizeSong(b.artist.replace(/ - Topic$/i,''));
+}
+function distinctResults(items,seen=[]){
+  return items.filter(t=>{
+    if(t.kind!=='track')return true;
+    if(seen.some(other=>sameRecording(t,other)))return false;
+    seen.push(t);
+    return true;
+  });
+}
 function spShelf(kind,q){
   const key=JSON.stringify([kind,q,document.documentElement.lang]);
   if(key!==spQuery){
@@ -1022,6 +1048,7 @@ function spShelf(kind,q){
       if(controller.signal.aborted)return;
       spController=null;
       if(spCache.size>=24)spCache.delete(spCache.keys().next().value);
+      if(kind==='search'&&data.items)data.items=distinctResults(data.items);
       spCache.set(key,{...data,until:Date.now()+180000});
       if(key===spQuery&&$('#spResults')){rerender();prepareSearchResult()}
     },kind==='search'?550:0);
@@ -1055,7 +1082,7 @@ const normalizeSong=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^\p{L
 function sourceScore(v,name,artist,seconds,tolerance){
   const sn=v.snippet;
   if(!sn||v.status?.embeddable===false||(sn.liveBroadcastContent&&sn.liveBroadcastContent!=='none'))return -Infinity;
-  const title=normalizeSong(cleanTitle(name));
+  const title=normalizeSong(matchTitle(name,artist));
   const by=normalizeSong(artist.split(', ')[0]);
   const channel=normalizeSong(sn.channelTitle);
   const raw=sn.title+' '+sn.channelTitle;
@@ -1080,7 +1107,14 @@ async function catalogVersions(name,artist){
   const videos=await yt('videos',{part:YT_PARTS,id:ids.join(',')});
   return videos.items||[];
 }
-const cleanTitle=name=>name.replace(/\s*[(\[](?:feat\.?|ft\.?|featuring|with)\s.*$/i,'').trim();
+const cleanTitle=name=>name.replace(/\s*[(\[](?:feat\.?|ft\.?|featuring|with)\s+[^)\]]*[)\]]/gi,'').trim();
+function matchTitle(name,artist){
+  const title=cleanTitle(name);
+  const parts=title.split(/\s+[-–—]\s+/);
+  if(parts.length===2&&(normalizeSong(parts[0])===normalizeSong(parts[1])||
+      normalizeSong(parts[0])===normalizeSong(artist.split(', ')[0])))return parts[1];
+  return title;
+}
 const pendingMusic=new Map();
 function musicSearch(query){
   const key=query.trim().toLowerCase().slice(0,100);
@@ -1100,12 +1134,19 @@ async function versions(name,artist,seconds,tolerance){
   let songs=[];
   if(android){
     try{
-      songs=await musicSearch(cleanTitle(name)+' '+artist.split(', ')[0]);
-      if(songs.some(v=>Number.isFinite(sourceScore(v,name,artist,seconds,tolerance??60))))return songs;
+      const title=matchTitle(name,artist);
+      const primary=artist.split(', ')[0];
+      const matched=()=>songs.some(v=>Number.isFinite(sourceScore(v,name,artist,seconds,tolerance??60)));
+      songs=await musicSearch(title+' '+primary);
+      if(matched())return songs;
+      // Some releases are indexed by title only. Recheck artist, edition and duration.
+      const extra=await musicSearch(title);
+      songs=[...songs,...extra.filter(v=>!songs.some(song=>song.id===v.id))];
+      if(matched())return songs;
     }catch{ /* Older APKs and temporary search errors use the server catalog. */ }
   }
   try{
-    const other=await catalogVersions(name,artist);
+    const other=await catalogVersions(matchTitle(name,artist),artist);
     return [...songs,...other.filter(v=>!songs.some(song=>song.id===v.id))];
   }catch(error){
     if(songs.length)return songs;
@@ -1113,7 +1154,7 @@ async function versions(name,artist,seconds,tolerance){
   }
 }
 async function resolveTrack({name,artist,seconds,image,id:key}){
-  const title=normalizeSong(cleanTitle(name)),by=normalizeSong(artist.split(', ')[0]);
+  const title=normalizeSong(matchTitle(name,artist)),by=normalizeSong(artist.split(', ')[0]);
   if(!title||!by)throw Error();
   const choice=key&&store.get('recordingChoices',{})[key];
   if(choice&&okVid(choice.id)){
@@ -1122,7 +1163,7 @@ async function resolveTrack({name,artist,seconds,image,id:key}){
   }
   const tolerance=Number(prefs.tolerance||30);
   const candidates=Object.values(TR).filter(t=>(t.curated||(key&&t.spotifyId===key&&t.matchVersion===2))&&
-    normalizeSong(t.title.replace(/\s*[(\[]feat\..*$/i,''))===title&&normalizeSong((t.catalogArtist||AR[t.artist].name).split(', ')[0])===by&&
+    normalizeSong(cleanTitle(t.title))===title&&normalizeSong((t.catalogArtist||AR[t.artist].name).split(', ')[0])===by&&
     (!seconds||!t.duration||Math.abs(t.duration-seconds)<=tolerance));
   const known=candidates.find(t=>downloaded.has(t.vid))||candidates[0];
   if(known)return known.id;
@@ -1132,7 +1173,11 @@ async function resolveTrack({name,artist,seconds,image,id:key}){
     .filter(x=>Number.isFinite(x.score)).sort((a,b)=>b.score-a.score);
   const best=ranked[0]?.v;
   const id=ingestYt(best);
-  if(!id)throw Object.assign(Error(),{reason:'noMatch'});
+  if(!id){
+    const wanted=normalizeSong(matchTitle(name,artist));
+    const alternatives=choices.filter(v=>wanted&&normalizeSong(v.snippet?.title||'').includes(wanted));
+    throw Object.assign(Error(),{reason:'noMatch',choices:alternatives});
+  }
   if(!TR[id].curated){
     const album=AL[TR[id].album];
     if(https(image))album.img=album.imgS=image;
@@ -1156,13 +1201,21 @@ function warmRecording(id,prime=false){
 }
 // Only reuse a catalog hit when the recording identity and duration agree.
 function searchMatches({name,artist,seconds}){
-  if(!android||!seconds||!onHash('#cari'))return [];
-  const result=YT.search[S.query.trim().toLowerCase()];
-  if(!result?.videos||result.until<=Date.now())return [];
-  const title=normalizeSong(cleanTitle(name)),by=normalizeSong(artist.split(', ')[0]);
-  return result.videos.filter(v=>normalizeSong(cleanTitle(v.snippet.title))===title&&
-    normalizeSong(v.snippet.channelTitle.replace(/ - Topic$/i,'').split(', ')[0])===by&&
-    Number.isFinite(sourceScore(v,name,artist,seconds,Math.min(5,Number(prefs.tolerance||30)))));
+  if(!seconds||!onHash('#cari'))return [];
+  const key=S.query.trim().toLowerCase();
+  const result=YT.search[key];
+  // Reuse a fresh recording across spelling changes without repeating the provider lookup.
+  const videos=new Map();
+  for(const entry of [result,...Object.values(YT.search)]){
+    if(!entry?.videos||entry.until<=Date.now())continue;
+    for(const v of entry.videos)if(v.snippet&&!videos.has(v.id))videos.set(v.id,v);
+  }
+  const title=normalizeSong(matchTitle(name,artist)),by=normalizeSong(artist.split(', ')[0]);
+  return [...videos.values()].filter(v=>{
+    const meta=ytMeta(v.snippet);
+    return normalizeSong(cleanTitle(meta.title))===title&&normalizeSong(meta.artist.split(', ')[0])===by&&
+      Number.isFinite(sourceScore(v,name,artist,seconds,Math.min(5,Number(prefs.tolerance||30))));
+  });
 }
 async function prepareSearchResult(){
   const key=spQuery;
@@ -1245,10 +1298,13 @@ async function playCatalogSong(button,track,menu=false,remaining=[]){
       toast(ytWhy(error)==='quota'?label('Batas pencarian tercapai. Coba lagi nanti.','Search limit reached. Try again later.'):
         label('Pencarian audio gagal. Coba lagi.','Audio search unavailable. Please retry.'),
         {label:label('Coba lagi','Retry'),fn:()=>playCatalogSong(button,track,menu,remaining)});
-    }else if(token===matchRequest)toast(label('Versi audio yang cocok belum ditemukan.','No matching recording found.'),{
-      label:label('Pilih versi','Choose version'),
-      fn:()=>chooseRecording({spotifyId:track?.id,title:track?.name||title,catalogArtist:track?.artist||artist,duration:track?.seconds||seconds})
-    });
+    }else if(token===matchRequest){
+      const target={spotifyId:track?.id,title:track?.name||title,catalogArtist:track?.artist||artist,duration:track?.seconds||seconds,remaining};
+      if(error.choices?.length)chooseRecording(target,error.choices);
+      else toast(label('Rekaman belum tersedia.','Recording unavailable.'),{
+        label:label('Cari ulang','Search again'),fn:()=>{S.query=target.title;$('#qInput').value=S.query;location.hash='#cari';rerender()}
+      });
+    }
   }finally{
     if(token===matchRequest&&!menu)setLoading(false);
     button.disabled=false;button.removeAttribute('aria-busy');
@@ -1257,8 +1313,10 @@ async function playCatalogSong(button,track,menu=false,remaining=[]){
 // Resolve playlist entries before extending a queue with similar music.
 let pendingNext;
 const artistOf=t=>normalizeSong((t.catalogArtist||AR[t.artist]?.name||'').split(', ')[0]);
-function canContinue(){
-  return !S.sleepAtEnd&&S.repeat==='off'&&S.ctxKey!=='studio'&&S.ctxKey!=='together'&&!party;
+function canContinue(manual=false){
+  if(S.ctxKey==='studio'||S.ctxKey==='together'||(party?.connected&&!party.host))return false;
+  if(manual)return S.repeat!=='all'||S.queue.length===1;
+  return !S.sleepAtEnd&&S.repeat==='off'&&!party?.connected;
 }
 async function relatedTracks(seed,valid){
   const artist=artistOf(seed),genre=AL[seed.album]?.genre;
@@ -1278,7 +1336,7 @@ async function relatedTracks(seed,valid){
       if(same.length===4)break;
     }
   }
-  const pool=shuffled(local.filter(t=>t.curated||t.personal||t.original));
+  const pool=shuffled(local.filter(t=>t.curated||t.personal||t.original||downloaded.has(t.vid)||t.spotifyId));
   const picks=[];
   for(const t of [...same,...pool.filter(t=>genre&&AL[t.album]?.genre===genre),...pool]){
     if(!fresh(t))continue;
@@ -1289,33 +1347,39 @@ async function relatedTracks(seed,valid){
 }
 function prepareChartNext(manual=false){
   const queue=S.queue,index=S.qi,seed=cur();
-  if(!seed||index!==queue.length-1||(!manual&&!canContinue()))return;
-  if(pendingNext?.queue===queue&&pendingNext.index===index)return pendingNext.task;
+  if(!seed||index!==queue.length-1||!canContinue(manual))return;
+  if(pendingNext?.queue===queue&&pendingNext.index===index){
+    if(manual)pendingNext.manual=true;
+    return pendingNext.task;
+  }
+  const request={queue,index,manual};
+  const allowRadio=()=>canContinue(request.manual)&&(request.manual||prefs.continueMusic!==false);
   const context=chartQueue?.queue===queue?chartQueue:null;
   const valid=()=>S.queue===queue&&S.qi===index&&index===queue.length-1&&cur()===seed;
   const task=(async()=>{
     let ids=[];
     for(let i=0;i<4&&context?.remaining.length;i++){
-      const id=await matchSong(context.remaining.shift()).catch(()=>null);
+      const id=await matchSong(context.remaining[0]).catch(()=>null);
       if(!valid())return;
+      context.remaining.shift();
       if(id&&!queue.includes(id)){ids=[id];break}
     }
     if(!ids.length){
-      if(!canContinue()||(!manual&&prefs.continueMusic===false))return;
+      if(!allowRadio())return;
       ids=await relatedTracks(seed,valid);
-      if(!canContinue()||(!manual&&prefs.continueMusic===false))return;
+      if(!allowRadio())return;
     }
-    if(!valid()||!ids.length)return;
+    if(!valid()||!canContinue(request.manual)||!ids.length)return;
     queue.push(...ids);S.base.push(...ids);
     renderQueue();saveSession();saveRemoteSoon();
     if(rememberHistory&&prefs.warmChart!==false&&!navigator.connection?.saveData)warmRecording(ids[0],true);
   })().finally(()=>{if(pendingNext?.task===task)pendingNext=null});
-  pendingNext={queue,index,task};
+  request.task=task;pendingNext=request;
   return task;
 }
 
 document.addEventListener('error',e=>{
-  if(e.target.matches?.('.offline-row img,.np-cov img,.qi img')&&!e.target.src.endsWith('/icon192.png'))e.target.src='icon192.png';
+  if(e.target.complete&&e.target.matches?.('.offline-row img,.np-cov img,.qi img,.tp img,.sp-row img')&&!e.target.src.endsWith('/icon192.png'))e.target.src='icon192.png';
 },true);
 view.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -1356,8 +1420,29 @@ function vSearch(){
   const albums=C.albums.filter(a=>[a.title,AR[a.artist].name].some(x=>x.toLowerCase().includes(query)));
   const tracks=C.tracks.filter(t=>t.title.toLowerCase().includes(query)).map(t=>t.id);
   const search=ytSearch(S.query);
-  const local=tracks.filter(id=>!search?.ids.includes(id));
-  return suggestions(query)+`${query.length>=2&&query.length<=100?spShelf('search',S.query.trim()):''}${albumShelf(albums)}${local.length?rows(local,{key:'matches'}):''}${ytSearchBlock(search)}`;
+  const shelf=query.length>=2&&query.length<=100?spShelf('search',S.query.trim()):'';
+  const catalog=shelf?spCache.get(spQuery):null;
+  const seen=spTab==='track'?(catalog?.items||[]).filter(t=>t.kind==='track'):[];
+  const unique=ids=>distinctResults(ids.map(id=>{
+    const t=TR[id];
+    return {kind:'track',id,name:t.title,artist:t.catalogArtist||AR[t.artist]?.name,seconds:t.duration};
+  }),seen).map(t=>t.id);
+  if(search?.st==='err'){
+    const needle=normalizeSong(query);
+    if(needle)for(const t of Object.values(TR)){
+      if(!t.yt||t.curated||!playable(t.id))continue;
+      const artist=t.catalogArtist||AR[t.artist]?.name||'';
+      if(normalizeSong(t.title+' '+artist).includes(needle)||normalizeSong(artist+' '+t.title).includes(needle))tracks.push(t.id);
+      if(tracks.length>=16)break;
+    }
+  }
+  const local=unique(tracks);
+  const results=search&&{...search,ids:unique(search.ids)};
+  const hasResults=local.length||albums.length||catalog?.items?.length;
+  const pending=shelf&&(!catalog||catalog.until<Date.now());
+  const hideEmptyShelf=!pending&&catalog&&!catalog.items?.length&&(hasResults||results?.ids.length||search?.st==='err');
+  const extra=pending&&results?.st==='err'?'':ytSearchBlock(results,hasResults);
+  return suggestions(query)+`${hideEmptyShelf?'':shelf}${albumShelf(albums)}${local.length?rows(local,{key:'matches'}):''}${extra}`;
 }
 function lyricsHTML(t,big){
   if(!t)return `<p class="lyr-note">Putar lagu untuk melihat liriknya di sini.</p>`;
@@ -1424,6 +1509,9 @@ async function showInviteQR(session,code){
     const qr=await qrCodec();
     if(session!==party||session.connected||code!==$('#localCode').value)return;
     await qr.draw(canvas,code);
+    // The encoder sets an inline pixel size. Keep its full bitmap for scanning.
+    canvas.style.removeProperty('width');
+    canvas.style.removeProperty('height');
     canvas.hidden=false;
     $('#qrHint').textContent=session.relay?label('Pindai untuk bergabung','Scan to join'):
       session.host?label('1 · Minta teman memindai QR ini','1 · Ask your friend to scan this'):
@@ -2524,6 +2612,7 @@ function route(){
 
   else{html=vHome();nav='beranda'}
   $('#pageName').textContent=({replay:'Alun Recap',jelajah:'Jelajah',radio:'Radio',pengaturan:'Pengaturan',beranda:'Beranda',populer:'Tangga lagu',cari:'Cari',riwayat:'Riwayat',koleksi:'Koleksi',putar:'Sedang diputar'})[nav]||'Alun';
+  if(ytPend&&(nav!=='cari'||S.query.trim().toLowerCase()!==ytPend||searchSpace!=='catalog'))cancelPendingSearch();
   if(!html.includes('id="spResults"')){
     clearTimeout(spTimer);spTimer=null;spController?.abort();spController=null;spQuery='';
   }
@@ -2722,14 +2811,19 @@ function setRepeat(v){S.repeat=v;deviceDeck?.send('repeat',0,{mode:S.sleepAtEnd?
 async function next(auto){
   if(!S.queue.length)return;
   if(auto&&S.repeat==='one'){audio.currentTime=0;audio.play();return}
-  if(S.qi===S.queue.length-1&&canContinue()){
+  if(S.qi===S.queue.length-1&&canContinue(!auto)){
     const queue=S.queue,index=S.qi;
     await prepareChartNext(!auto);
-    if(queue!==S.queue||index!==S.qi||S.sleepAtEnd)return;
+    if(queue!==S.queue||index!==S.qi||(auto&&S.sleepAtEnd))return;
   }
   if(S.qi<S.queue.length-1)return loadIndex(S.qi+1);
-  if(S.repeat==='all'||(!auto&&S.queue.length>1))return loadIndex(0);
-  if(!auto)return toast(label('Belum ada lagu berikutnya.','No next track available.'));
+  if(auto?S.repeat==='all':S.queue.length>1)return loadIndex(0);
+  if(!auto){
+    if(party?.connected&&!party.host)return toast(label('Pemutaran mengikuti host.','The host controls playback.'));
+    return toast(label('Tidak ada lagu lain di antrean.','No other songs in this queue.'),{
+      label:label('Cari lagu','Find music'),fn:()=>location.hash='cari'
+    });
+  }
   if(!android){audio.currentTime=0;audio.pause()}
 }
 function prev(){
@@ -2788,7 +2882,7 @@ function openSection(){
   };
   d.showModal();
 }
-async function chooseRecording(t){
+async function chooseRecording(t,available){
   const d=document.createElement('dialog');
   d.className='dlg recordings';
   d.innerHTML='<div class="dlg-h"><h2>'+label('Pilih versi','Choose version')+'</h2><button class="ibtn" data-close aria-label="Close">'+icon('x')+'</button></div><section aria-live="polite">…</section>';
@@ -2802,7 +2896,7 @@ async function chooseRecording(t){
     origin.className='small';
     origin.textContent=label('Sumber aktif · ','Current source · ')+[t.sourceTitle||t.title,t.sourceChannel||artist].join(' · ');
     section.before(origin);
-    const vs=await versions(t.catalogTitle||t.title,artist);
+    const vs=available||await versions(t.catalogTitle||t.title,artist);
     if(!d.open)return;
     const candidates=vs.filter(v=>okVid(v.id)&&v.id!==t.vid&&v.status?.embeddable!==false&&isoDur(v.contentDetails?.duration)>=45&&isoDur(v.contentDetails.duration)<=900);
     const score=v=>sourceScore(v,t.catalogTitle||t.title,artist,t.duration,60);
@@ -2829,7 +2923,10 @@ async function chooseRecording(t){
         S.queue[S.qi]=id;
         commitQueueEdit();
         loadIndex(S.qi);
-      }else playList([id],id,'alternative');
+      }else{
+        playList([id],id,'alternative');
+        if(t.remaining?.length)chartQueue={remaining:t.remaining,queue:S.queue};
+      }
     };
   }catch{section.textContent=label('Versi lain belum tersedia.','No other versions available.')}
 }
