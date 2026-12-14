@@ -1,5 +1,6 @@
 // Opt-in live signaling test. Only synthetic profiles and the bundled demo are used.
 const {chromium}=require('playwright');
+const httpMode=!!process.env.ALUN_TEST_HTTPS;
 const assert=require('node:assert/strict');
 (async()=>{
   const browser=await chromium.launch({channel:'chrome'});
@@ -16,6 +17,15 @@ const assert=require('node:assert/strict');
           'Accept-Ranges':'bytes','Content-Range':`bytes ${start}-${file.length-1}/${file.length}`
         },body:file.subarray(start)});
       });
+      if(httpMode){
+        await p.addInitScript(()=>{window.RTCPeerConnection=undefined});
+        if(process.env.ALUN_TEST_HTTPS!=='live')await p.route('**/api/duo',async route=>{
+          const req=route.request();
+          const res={setHeader(){},status(status){this.code=status;return this},
+            json(json){return route.fulfill({status:this.code,json})}};
+          await require('../api/duo')({method:req.method(),body:req.postDataJSON()},res);
+        });
+      }else await p.route('**/api/duo',route=>route.fulfill({status:503}));
       await p.goto(process.argv[2]+'/app');
       await p.fill('[name=nickname]',name);await p.click('#enter');
       await p.locator('[data-act=together]:visible').first().click();
@@ -26,8 +36,19 @@ const assert=require('node:assert/strict');
       await host.click('#quickHost');
       await host.waitForSelector('#inviteQR:visible');
       const code=await host.innerText('#quickCopy strong');
-      assert.match(code,/^[A-Z2-9]{4} [A-Z2-9]{4}$/);
+      assert.match(code,httpMode?/^1[A-Z2-9]{3} [A-Z2-9]{4}$/:/^[A-Z2-9]{4} [A-Z2-9]{4}$/);
       if(method==='code'){
+        // Stall the first answer after signaling. A fresh connection must replace it
+        // without the host generating another invitation or the guest typing again.
+        if(!httpMode)await guest.evaluate(()=>{
+          const rtc=RTCPeerConnection.prototype;
+          const apply=rtc.setRemoteDescription;
+          rtc.setRemoteDescription=function(...args){
+            rtc.setRemoteDescription=apply;
+            window.stalledAnswer=true;
+            return new Promise(()=>{});
+          };
+        });
         await guest.fill('#quickInput',code.toLowerCase());await guest.click('#quickJoin');
       }else{
         const image=await host.screenshot();
@@ -50,12 +71,13 @@ const assert=require('node:assert/strict');
         for(const p of pages)console.log(await p.innerText('#peerStatus'),await p.innerText('#scanMessage'));
         throw err;
       }
+      if(!httpMode&&method==='code')assert(await guest.evaluate(()=>window.stalledAnswer));
       await host.evaluate(()=>location.hash='unduhan');
       await host.locator('[data-act=original]').nth(i).click();
       const title=await host.innerText('#pTitle');
       await guest.waitForFunction(title=>document.querySelector('#pTitle').textContent===title&&!document.querySelector('#audio').paused&&document.querySelector('#audio').currentTime>0,title);
       await host.locator('#audio').evaluate(el=>el.currentTime=18);
-      await guest.waitForFunction(()=>document.querySelector('#audio').currentTime>=17,null,{timeout:5000});
+      await guest.waitForFunction(()=>document.querySelector('#audio').currentTime>=17,null,{timeout:7000});
       await host.click('#bPlay');
       await guest.waitForFunction(()=>document.querySelector('#audio').paused);
       await host.click('#partyBadge');

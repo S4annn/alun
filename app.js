@@ -1497,7 +1497,7 @@ let codecPromise,scannerId=0,cameraStream,scanTimer;
 function qrCodec(){
   if(!codecPromise)codecPromise=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='qr-codec.js?v=2';
+    script.src='qr-codec.js?v=3';
     script.onload=()=>resolve(window.AlunQR);
     script.onerror=()=>{codecPromise=null;script.remove();reject(Error())};
     document.head.append(script);
@@ -1665,7 +1665,7 @@ function leaveParty(reason){
 
 // The eight-character alias is registered only while waiting for a single guest.
 const quickAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const quickPattern=/^[A-HJ-NP-Z2-9]{8}$/;
+const quickPattern=/^[1A-HJ-NP-Z2-9][A-HJ-NP-Z2-9]{7}$/;
 const quickId=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>quickAlphabet[b%32]).join('');
 $('#quickHost').textContent=label('Buat sesi','Create session');
 $('#quickJoin').textContent=label('Gabung','Join');
@@ -1675,7 +1675,7 @@ $('#makeOffer').textContent=label('Buat manual','Manual host');
 $('#joinOffer').textContent=label('Gabung manual','Manual join');
 $('#duetNote').textContent=label('Buat sesi lalu bagikan kode atau QR. Kedua perangkat perlu internet.','Create a session and share the code or QR. Both devices need internet.');
 $('#directNote').textContent=label('Mode manual perlu dua kali pindai. Kode panjang bisa memuat alamat IP.','Manual mode needs two scans. Long codes can contain IP addresses.');
-const quickNote=label('Sesi cepat memakai PeerJS Cloud. Bagikan kode hanya ke teman tepercaya.','Quick sessions use PeerJS Cloud. Only share codes with a trusted friend.');
+const quickNote=label('Sesi memakai server Alun atau PeerJS Cloud. Bagikan kode hanya ke teman tepercaya.','Sessions use Alun servers or PeerJS Cloud. Only share codes with a trusted friend.');
 peerStatus(quickNote);
 $('#quickHost').onclick=()=>startQuick();
 $('#quickForm').onsubmit=e=>{
@@ -1694,60 +1694,197 @@ $('#quickCopy').onclick=async()=>{
     $('#quickCopy span').textContent=label('Tersalin','Copied');
   }catch{peerStatus(label('Ketik kode di perangkat teman.','Enter this code on the other device.'))}
 };
+function displayInvite(session,code){
+  $('#localCode').value=code;
+  $('#quickCopy strong').textContent=code.slice(0,4)+' '+code.slice(4);
+  $('#quickCopy span').textContent=label('Salin kode','Copy code');
+  $('#quickInvite').hidden=$('#localInvite').hidden=false;
+  peerStatus(code.startsWith('1')?
+    label('Lewat server · kode berlaku 5 menit','Via server · code expires in 5 minutes'):
+    label('Koneksi langsung · kode berlaku 5 menit','Direct connection · code expires in 5 minutes'));
+  showInviteQR(session,code);
+}
+
+// Codes starting with 1 use HTTPS. Older eight-character codes still use PeerJS.
 async function startQuick(join){
   if(party)return;
+  if(join&&!join.startsWith('1'))return startDirect(join);
+  const host=!join;
+  const endpoint=apiHost+'/api/duo';
+  const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  let state=null,failures=0,nextPoll,controller;
+  const session=party={host,quick:true,code:join,pc:{close(){
+    clearTimeout(nextPoll);
+    controller?.abort();
+    if(session.code)send('leave').catch(()=>{});
+  }}};
+  const channel={label:'alun',get readyState(){return party===session?'open':'closed'},
+    bufferedAmount:0,send:data=>{state=JSON.parse(data)},close:()=>session.pc.close()};
+  bindChannel(session,channel);
+  setWaiting();
+  $('#inviteDetails').hidden=true;
+  peerStatus(label('Menghubungkan…','Connecting…'));
+  async function send(op){
+    const request=controller=new AbortController();
+    const timer=setTimeout(()=>request.abort(),5000);
+    try{
+      const response=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',
+        keepalive:op==='leave',signal:request.signal,headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({op,code:session.code,token,state:op==='host'?state:undefined})});
+      if(!response.ok)throw Object.assign(Error(),{status:response.status});
+      return await response.json();
+    }finally{clearTimeout(timer)}
+  }
+  const started=Date.now();
+  async function poll(){
+    if(session!==party)return;
+    try{
+      const data=await send(!session.code?'create':host?'host':'guest');
+      if(session!==party)return;
+      if(!session.code){
+        if(!/^1[A-HJ-NP-Z2-9]{7}$/.test(data.code))throw Error();
+        session.code=data.code;
+        displayInvite(session,data.code);
+      }else if(typeof data.connected!=='boolean')throw Error();
+      if(data.connected){
+        if(!session.connected)channel.onopen();
+        else if(failures)peerStatus(label('Terhubung kembali','Reconnected'));
+        if(!host&&data.state)channel.onmessage({data:JSON.stringify(data.state)});
+      }else if(!host){
+        peerStatus(label('Menunggu perangkat teman…','Waiting for your friend’s device…'));
+      }
+      failures=0;
+    }catch(error){
+      if(session!==party)return;
+      if(!session.code){
+        leaveParty('');
+        return startDirect();
+      }
+      if([403,404,409,410].includes(error.status)||++failures>=4){
+        const reason=error.status===409?label('Sesi sudah penuh.','Session is full.'):
+          error.status===404||error.status===410?label('Sesi berakhir atau kode tidak ditemukan.','Session ended or code not found.'):
+          label('Server sesi tidak merespons. Periksa internet dan coba lagi.','Session server unavailable. Check your internet and try again.');
+        leaveParty(reason);
+        if(join)$('#quickInput').value=join;
+        return;
+      }
+      peerStatus(label('Menyambung kembali…','Reconnecting…'));
+    }
+    if(!session.connected&&Date.now()-started>(host?300000:30000)){
+      leaveParty(label('Minta kode baru dan pastikan kedua perangkat membuka Alun.','Get a new code and keep Alun open on both devices.'));
+      if(join)$('#quickInput').value=join;
+      return;
+    }
+    nextPoll=setTimeout(poll,session.connected?1200:host?2200:1000);
+  }
+  poll();
+}
+async function startDirect(join){
+  if(party)return;
   const host=!join,code=join||quickId();
-  const session=party={host,code,quick:true,pc:{close:()=>session.peer?.destroy()}};
+  const session=party={host,code,quick:true,pc:{}};
   $('#quickInput').value='';
   setWaiting();
   $('#inviteDetails').hidden=true;
   peerStatus(label('Menghubungkan…','Connecting…'));
-  const fail=reason=>{if(party===session)leaveParty(reason)};
-  const unavailable=label('Sesi cepat tidak terhubung. Coba lagi atau gunakan mode manual.','Could not connect. Try again or use manual mode.');
-  session.timeout=setTimeout(()=>fail(unavailable),20000);
-  try{
-    const {Peer}=await qrCodec();
+  const fail=reason=>{
     if(party!==session)return;
-    const room='alun-duo-'+code;
-    const peer=session.peer=new Peer(host?room:'alun-guest-'+quickId()+quickId(),{secure:true,debug:0});
+    leaveParty(reason);
+    if(join)$('#quickInput').value=join;
+  };
+  const serviceError=label('Layanan sesi tidak merespons. Periksa internet lalu coba lagi.','Session service unavailable. Check your internet and try again.');
+  const directError=label('Koneksi langsung gagal. Coba satu Wi-Fi atau gunakan ruang Online jika tersedia.','Direct connection failed. Try the same Wi-Fi or use an Online room if available.');
+  const missing=label('Sesi tidak ditemukan. Pastikan teman masih membuka sesi dan periksa kodenya.','Session not found. Ask your friend to keep the session open and check the code.');
+  const expired=label('Kode kedaluwarsa. Buat sesi baru.','Code expired. Create a new session.');
+  const room='alun-duo-'+code;
+  let attempts=0;
+  session.pc.close=()=>{
+    clearTimeout(session.handshake);
+    session.peer?.destroy();
+  };
+  function retry(reason){
+    if(session!==party||session.connected||session.retry)return;
+    if(++attempts>=3)return fail(reason);
+    clearTimeout(session.handshake);
+    clearTimeout(session.timeout);
+    const old=session.peer;
+    session.peer=null;session.channel=null;
+    old?.destroy();
+    peerStatus(label('Menyambung kembali…','Reconnecting…')+' ('+(attempts+1)+'/3)');
+    session.retry=setTimeout(()=>{session.retry=null;connect()},attempts*800);
+  }
+  async function connect(){
+    if(session!==party)return;
+    if(session.expires&&Date.now()>=session.expires)return fail(expired);
+    session.timeout=setTimeout(()=>retry(serviceError),10000);
+    let peer;
+    try{
+      const {Peer}=await qrCodec();
+      if(party!==session||session.retry||session.peer)return;
+      peer=session.peer=new Peer(host?room:'alun-guest-'+quickId()+quickId(),{secure:true,debug:0});
+    }catch{
+      return fail(label('Pemutar tidak dapat membuka WebRTC. Perbarui browser atau Android System WebView.','Cannot start WebRTC. Update your browser or Android System WebView.'));
+    }
+    const current=()=>session===party&&session.peer===peer;
+    function resetPending(){
+      clearTimeout(session.handshake);
+      const pending=session.channel;
+      session.channel=null;
+      pending?.close();
+      peerStatus(label('Menunggu teman. Coba lagi dengan kode yang sama.','Waiting for a friend. Try again with the same code.'));
+    }
     function attach(conn){
-      if(party!==session||session.channel||conn.label!=='alun'||conn.serialization!=='raw'){
+      if(!current()||session.connected||conn.label!=='alun'||conn.serialization!=='raw'){
         conn.close();return;
       }
+      // Replace a stalled handshake without invalidating the host's invitation.
+      if(session.channel)resetPending();
       const channel={
         label:'alun',get readyState(){return conn.open?'open':'closed'},
         get bufferedAmount(){return conn.dataChannel?.bufferedAmount||0},
         close:()=>conn.close(),send:data=>conn.send(data)
       };
       bindChannel(session,channel);
-      conn.on('data',data=>channel.onmessage?.({data}));
-      conn.on('close',()=>channel.onclose());
-      conn.on('error',()=>fail(unavailable));
+      const active=()=>current()&&session.channel===channel;
+      const dropped=()=>{
+        if(!active())return;
+        if(session.connected)return channel.onclose();
+        if(host)resetPending();else retry(directError);
+      };
+      peerStatus(label('Menghubungkan perangkat…','Connecting devices…'));
+      session.handshake=setTimeout(dropped,host?10000:12000);
+      conn.on('data',data=>{if(active())channel.onmessage?.({data})});
+      conn.on('close',dropped);
+      conn.on('error',dropped);
       conn.on('open',()=>{
-        if(party!==session)return;
+        if(!active()||session.connected)return;
+        clearTimeout(session.handshake);
         channel.onopen();
-        // Once paired, the signaling service no longer needs this room.
         peer.disconnect();
       });
     }
     peer.on('error',err=>{
-      if(session.connected&&peer.disconnected)return;
-      fail(err.type==='peer-unavailable'?label('Sesi tidak ditemukan. Periksa kode atau minta kode baru.','Session not found. Check the code or ask for a new one.'):unavailable);
+      if(!current()||session.connected)return;
+      if(err.type==='peer-unavailable')return retry(missing);
+      if(err.type==='webrtc'&&host)return resetPending();
+      retry(err.type==='webrtc'?directError:serviceError);
     });
+    peer.on('disconnected',()=>{if(current()&&!session.connected)retry(serviceError)});
     peer.on('connection',conn=>host?attach(conn):conn.close());
     peer.on('open',()=>{
-      if(party!==session)return;
-      if(!host){attach(peer.connect(room,{label:'alun',serialization:'raw',reliable:true}));return}
+      if(!current())return;
       clearTimeout(session.timeout);
-      session.timeout=setTimeout(()=>fail(label('Kode kedaluwarsa. Buat sesi baru.','Code expired. Create a new session.')),300000);
-      $('#localCode').value=code;
-      $('#quickCopy strong').textContent=code.slice(0,4)+' '+code.slice(4);
-      $('#quickCopy span').textContent=label('Salin kode','Copy code');
-      $('#quickInvite').hidden=$('#localInvite').hidden=false;
-      peerStatus(label('Menunggu teman · kode berlaku 5 menit','Waiting for a friend · code expires in 5 minutes'));
-      showInviteQR(session,code);
+      if(!host){
+        try{attach(peer.connect(room,{label:'alun',serialization:'raw',reliable:true}))}
+        catch{retry(directError)}
+        return;
+      }
+      session.expires??=Date.now()+300000;
+      session.timeout=setTimeout(()=>fail(expired),Math.max(0,session.expires-Date.now()));
+      displayInvite(session,code);
     });
-  }catch{fail(unavailable)}
+  }
+  connect();
 }
 let relayUrl='';
 function configureRelay(){

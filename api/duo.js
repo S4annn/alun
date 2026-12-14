@@ -1,0 +1,67 @@
+// Short-lived two-device playback snapshots. Only the host writes playback state.
+// Keep this function in a single region so both clients use the same regional cache.
+const {getCache}=require('@vercel/functions');
+const {randomBytes}=require('node:crypto');
+const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const makeCode=()=>'1'+Array.from(randomBytes(7),b=>alphabet[b%32]).join('');
+const lifetime=300000;
+const ttl=45;
+
+function snapshot(data){
+  if(!data||typeof data.id!=='string'||!/^[\w-]{11}$/.test(data.id)||
+     typeof data.title!=='string'||typeof data.artist!=='string'||
+     typeof data.paused!=='boolean'||!Number.isFinite(data.time)||data.time<0||data.time>86400)return null;
+  return {id:data.id,title:data.title.slice(0,140),artist:data.artist.slice(0,100),
+    paused:data.paused,time:data.time};
+}
+
+module.exports=async function duo(req,res){
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Access-Control-Allow-Origin','*');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type');
+  res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');
+  if(req.method==='OPTIONS')return res.status(204).end();
+  const reply=(status,data={})=>res.status(status).json(data);
+  if(req.method!=='POST')return reply(405);
+  const {op,code,token,state}=req.body||{};
+  if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return reply(400);
+  try{
+    const cache=getCache({namespace:'alun-duo-v1'});
+    const now=Date.now();
+    if(op==='create'){
+      const id=makeCode();
+      if(await cache.get(id))return reply(409);
+      await cache.set(id,{host:token,expires:now+lifetime,updated:now},{ttl});
+      if((await cache.get(id))?.host!==token)return reply(503);
+      return reply(200,{code:id});
+    }
+    if(typeof code!=='string'||!/^1[A-HJ-NP-Z2-9]{7}$/.test(code))return reply(400);
+    const room=await cache.get(code);
+    if(!room||now-room.updated>ttl*1000||(!room.guest&&now>room.expires))return reply(404);
+    const guestKey=code+'-guest';
+    if(op==='leave'){
+      if(token===room.host||token===room.guest)await cache.delete(code);
+      return reply(200);
+    }
+    if(op==='host'&&token===room.host){
+      const guest=await cache.get(guestKey);
+      if(room.guest&&(!guest||room.guest!==guest.token||now-guest.seen>ttl*1000))return reply(410);
+      const next=snapshot(state);
+      const prev=room.state;
+      const expected=prev?prev.time+(prev.paused?0:(now-room.updated)/1000):0;
+      if(now-room.updated>12000||(!room.guest&&guest)||next?.id!==prev?.id||
+          next?.paused!==prev?.paused||(next&&Math.abs(next.time-expected)>0.7)){
+        await cache.set(code,{...room,guest:guest?.token||null,state:next,updated:now},{ttl});
+      }
+      return reply(200,{connected:!!guest});
+    }
+    if(op!=='guest'||room.host===token)return reply(403);
+    const guest=await cache.get(guestKey);
+    if((room.guest&&room.guest!==token)||(guest&&guest.token!==token))return reply(409);
+    if(!guest||now-guest.seen>12000)await cache.set(guestKey,{token,seen:now},{ttl});
+    if(!room.guest)return reply(200,{connected:false});
+    const current=room.state?{...room.state}:null;
+    if(current&&!current.paused)current.time+=(now-room.updated)/1000;
+    return reply(200,{connected:true,state:current});
+  }catch{return reply(503)}
+};

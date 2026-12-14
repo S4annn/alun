@@ -1,6 +1,12 @@
 # Integrasi opsional
 
-Alun tetap bisa dipakai sebagai tamu. Alun 1.6.5 membaca konfigurasi publik dari `/api/integrations` tanpa menunggu sebelum memutar musik. Variabel Vercel yang didukung adalah `ALUN_AUTH_ORIGIN`, `ALUN_AUTH_PUBLIC_KEY` (awalan `sb_publishable_`), `ALUN_GOOGLE_CLIENT_ID`, `ALUN_SPOTIFY_CLIENT_ID` dan `ALUN_ROOMS_URL`. Setelah mengubah variabel, deploy ulang Vercel dan buka kembali Alun. Nilai statis di `config.js` diprioritaskan jika ada. Jangan menaruh client secret, kunci privat, cookie atau token pengguna di sana. Pengguna tamu tetap dapat memutar musik tanpa layanan akun.
+Alun tetap bisa dipakai sebagai tamu. Alun 1.6.6 membaca konfigurasi publik dari `/api/integrations` tanpa menunggu sebelum memutar musik. Variabel Vercel yang didukung adalah `ALUN_AUTH_ORIGIN`, `ALUN_AUTH_PUBLIC_KEY` (awalan `sb_publishable_`), `ALUN_GOOGLE_CLIENT_ID`, `ALUN_SPOTIFY_CLIENT_ID` dan `ALUN_ROOMS_URL`. Setelah mengubah variabel, deploy ulang Vercel dan buka kembali Alun. Nilai statis di `config.js` diprioritaskan jika ada. Jangan menaruh client secret, kunci privat, cookie atau token pengguna di sana. Pengguna tamu tetap dapat memutar musik tanpa layanan akun.
+
+## Sesi berdua
+
+Kode yang dimulai dengan angka 1 memakai POST ke `/api/duo`. Kedua perangkat harus memakai Alun 1.6.6 atau lebih baru. Jalankan `npm ci` di root sebelum menguji fungsi Node. Pertahankan satu region Vercel untuk fungsi ini karena Runtime Cache bersifat regional. Data sesi dapat hilang jika cache terhapus. Kode berlaku lima menit sebelum tersambung. Kedua perangkat perlu mengirim pembaruan berkala selama sesi dan data aktif memiliki TTL 45 detik. Sesi memakai kuota fungsi dan cache Vercel. Pemutaran bisa terlambat beberapa detik atau terputus jika sistem menghentikan aktivitas latar belakang.
+
+Jika pembuatan sesi gagal, aplikasi mencoba PeerJS. Kode PeerJS masih memerlukan koneksi langsung atau TURN yang berfungsi. Kode server dan kode PeerJS tidak dapat saling ditukar.
 
 ## Ruang bersama
 
