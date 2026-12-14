@@ -11,6 +11,7 @@ const assert=require('node:assert/strict');
       p.on('pageerror',e=>console.log(e.message));
       // Seek against a static recording with browser-native byte range support.
       await p.route('**/audio/*.mp3',async route=>{
+        if(name==='Guest')await new Promise(r=>setTimeout(r,2500));
         const file=require('node:fs').readFileSync('audio/'+new URL(route.request().url()).pathname.split('/').pop());
         const start=Number(route.request().headers().range?.match(/bytes=(\d+)/)?.[1]||0);
         await route.fulfill({status:206,contentType:'audio/mpeg',headers:{
@@ -73,13 +74,33 @@ const assert=require('node:assert/strict');
       }
       if(!httpMode&&method==='code')assert(await guest.evaluate(()=>window.stalledAnswer));
       await host.evaluate(()=>location.hash='unduhan');
+      for(const p of pages)await p.evaluate(()=>{
+        window.firstPlay=0;
+        document.querySelector('#audio').addEventListener('playing',()=>window.firstPlay=Date.now(),{once:true});
+      });
       await host.locator('[data-act=original]').nth(i).click();
       const title=await host.innerText('#pTitle');
       await guest.waitForFunction(title=>document.querySelector('#pTitle').textContent===title&&!document.querySelector('#audio').paused&&document.querySelector('#audio').currentTime>0,title);
+      {
+        await host.waitForFunction(()=>window.firstPlay);
+        const times=await Promise.all(pages.map(p=>p.evaluate(()=>window.firstPlay)));
+        const skew=Math.abs(times[0]-times[1]);
+        console.log('first playback skew (ms)',skew);
+        assert(skew<450);
+      }
       await host.locator('#audio').evaluate(el=>el.currentTime=18);
       await guest.waitForFunction(()=>document.querySelector('#audio').currentTime>=17,null,{timeout:7000});
       await host.click('#bPlay');
       await guest.waitForFunction(()=>document.querySelector('#audio').paused);
+      if(method==='code'){
+        await host.click('#bPlay');
+        for(const p of pages)await p.waitForFunction(()=>!document.querySelector('#audio').paused);
+        const positions=await Promise.all(pages.map(p=>p.locator('#audio').evaluate(el=>el.currentTime)));
+        assert(Math.abs(positions[0]-positions[1])<.5,JSON.stringify(positions));
+        await host.click('#bPlay');
+        await guest.waitForFunction(()=>document.querySelector('#audio').paused);
+        console.log('resume PASS');
+      }
       await host.click('#partyBadge');
       await host.click('#leaveParty');
       await guest.waitForFunction(()=>document.querySelector('#partyBadge').hidden);

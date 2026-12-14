@@ -155,7 +155,7 @@ class AndroidDeck extends EventTarget{
     toast(reason+(code?' ('+code+')':''));
   }
   async load(id,at,autoplay=true){
-    this.src=id;this.pos=at;this.paused=true;this.ended=false;this.duration=0;this.error=false;
+    this.prepared=false;this.src=id;this.pos=at;this.paused=true;this.ended=false;this.duration=0;this.error=false;
     this.queueKey='';
     await this.syncQueue(autoplay);
     if(this.src!==id)return;
@@ -216,8 +216,13 @@ class AndroidDeck extends EventTarget{
       if(TR[S.queue[s.index]]?.vid!==s.vid)return;
       if(s.index!==S.qi){
         S.qi=s.index;this.src=s.vid;this.duration=0;this.paused=true;
+        if(party?.connected&&party.sync&&party.host&&s.playWhenReady&&!cur()?.personal){
+          this.pause();
+          prepareStart(party,s.vid,s.position/1000);
+        }
         resetListening();renderNow();if(onHash('#putar'))route();
       }
+      this.prepared=s.ready;
       if(!seeking)this.pos=s.position/1000;
       if(s.duration&&this.duration!==s.duration/1000){
         this.duration=s.duration/1000;this.emit('loadedmetadata');
@@ -1643,6 +1648,7 @@ function setWaiting(){
 }
 function leaveParty(reason){
   const prev=party;
+  if(prev)cancelStart(prev);
   party=null;
   $('#roomLatency').hidden=true;
   if(android&&prev?.connected)sendOptions();
@@ -1705,6 +1711,50 @@ function displayInvite(session,code){
   showInviteQR(session,code);
 }
 
+// The server schedules a start only after both decks have loaded this exact round.
+function prepared(session){
+  const pending=session.pending;
+  if(!pending||pending.id!==cur()?.vid||audio.error)return false;
+  if(android)return !!audio.prepared;
+  if(audio===videoDeck)return audio.ready&&[2,5].includes(audio.player?.getPlayerState())&&audio.player.getVideoData()?.video_id===pending.id;
+  return audio.readyState>=3&&!audio.seeking;
+}
+function cancelStart(session){
+  if(!session.pending)return;
+  clearTimeout(session.pending.timer);
+  clearTimeout(session.pending.expiry);
+  session.pending=null;
+  $('#partyBadge').removeAttribute('aria-busy');
+}
+function prepareStart(session,id,time,round){
+  cancelStart(session);
+  const pending=session.pending={id,time,round:round||Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('')};
+  const msg=label('Menunggu kedua pemutar siap…','Waiting for both players…');
+  peerStatus(msg);
+  $('#partyBadge').setAttribute('aria-busy','true');
+  if(session.host)toast(msg);
+  pending.expiry=setTimeout(()=>{
+    if(party!==session||session.pending!==pending)return;
+    cancelStart(session);
+    const retry=label('Lagu belum siap. Host bisa menekan putar lagi.','Track not ready. The host can press play to retry.');
+    peerStatus(retry);toast(retry);
+  },45000);
+}
+function scheduleStart(session,round,startAt,serverTime,lag){
+  const pending=session.pending;
+  if(!pending||pending.round!==round||pending.timer||!startAt||!Number.isFinite(serverTime))return;
+  const wait=startAt-serverTime-lag;
+  const target=performance.now()+wait;
+  pending.timer=setTimeout(()=>{
+    if(party!==session||session.pending!==pending||cur()?.vid!==pending.id)return;
+    cancelStart(session);
+    session.started=round;
+    peerStatus(label('Terhubung · Dengar berdua','Connected · Listening together'));
+    const late=performance.now()-target;
+    if(late>150)audio.currentTime=pending.time+late/1000;
+    playAudio().catch(()=>toast(label('Ketuk putar untuk mulai.','Tap play to start.')));
+  },Math.max(0,wait));
+}
 // Codes starting with 1 use HTTPS. Older eight-character codes still use PeerJS.
 async function startQuick(join){
   if(party)return;
@@ -1713,7 +1763,7 @@ async function startQuick(join){
   const endpoint=apiHost+'/api/duo';
   const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
   let state=null,failures=0,nextPoll,controller;
-  const session=party={host,quick:true,code:join,pc:{close(){
+  const session=party={host,https:true,quick:true,code:join,pc:{close(){
     clearTimeout(nextPoll);
     controller?.abort();
     if(session.code)send('leave').catch(()=>{});
@@ -1725,12 +1775,14 @@ async function startQuick(join){
   $('#inviteDetails').hidden=true;
   peerStatus(label('Menghubungkan…','Connecting…'));
   async function send(op){
+    if(op==='host')session.broadcast?.();
     const request=controller=new AbortController();
     const timer=setTimeout(()=>request.abort(),5000);
     try{
       const response=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',
         keepalive:op==='leave',signal:request.signal,headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({op,code:session.code,token,state:op==='host'?state:undefined})});
+        body:JSON.stringify({op,code:session.code,token,sync:true,ready:prepared(session)?session.pending.round:null,
+          state:op==='host'?state:undefined})});
       if(!response.ok)throw Object.assign(Error(),{status:response.status});
       return await response.json();
     }finally{clearTimeout(timer)}
@@ -1739,6 +1791,7 @@ async function startQuick(join){
   async function poll(){
     if(session!==party)return;
     try{
+      const sent=performance.now();
       const data=await send(!session.code?'create':host?'host':'guest');
       if(session!==party)return;
       if(!session.code){
@@ -1747,9 +1800,15 @@ async function startQuick(join){
         displayInvite(session,data.code);
       }else if(typeof data.connected!=='boolean')throw Error();
       if(data.connected){
+        const lag=Math.min(750,(performance.now()-sent)/2);
+        session.sync=host?data.sync===true:true;
         if(!session.connected)channel.onopen();
         else if(failures)peerStatus(label('Terhubung kembali','Reconnected'));
-        if(!host&&data.state)channel.onmessage({data:JSON.stringify(data.state)});
+        if(!host&&data.state){
+          if(!data.state.paused)data.state.time+=lag/1000;
+          channel.onmessage({data:JSON.stringify(data.state)});
+        }
+        scheduleStart(session,host?data.round:data.state?.round,data.startAt,data.now,lag);
       }else if(!host){
         peerStatus(label('Menunggu perangkat teman…','Waiting for your friend’s device…'));
       }
@@ -1775,7 +1834,7 @@ async function startQuick(join){
       if(join)$('#quickInput').value=join;
       return;
     }
-    nextPoll=setTimeout(poll,session.connected?1200:host?2200:1000);
+    nextPoll=setTimeout(poll,session.pending?350:session.connected?1200:host?2200:1000);
   }
   poll();
 }
@@ -2003,6 +2062,16 @@ function prepareParty(host){
 function bindChannel(session,channel){
   if(session!==party||session.channel||channel.label!=='alun'){channel.close();return}
   session.channel=channel;
+  const direct=!session.https&&!session.relay;
+  if(direct&&session.host)channel.onmessage=e=>{
+    if(session!==party||typeof e.data!=='string'||e.data.length>100)return;
+    if(e.data==='sync-v1'){session.sync=true;return}
+    const pending=session.pending;
+    if(pending&&!pending.timer&&e.data==='ready:'+pending.round&&prepared(session)){
+      channel.send('start:'+pending.round);
+      scheduleStart(session,pending.round,600,0,0);
+    }
+  };
   channel.onclose=()=>{if(session===party)leaveParty('Teman meninggalkan sesi.')};
   channel.onopen=()=>{
     if(party!==session)return;
@@ -2011,11 +2080,23 @@ function bindChannel(session,channel){
     if(!session.host&&cur())session.personal={queue:S.queue.slice(),base:S.base.slice(),qi:S.qi,key:S.ctxKey,at:audio.currentTime||0};
     if(qrDialog.open)qrDialog.close();
     session.connected=true;clearTimeout(session.timeout);
+    if(direct&&!session.host){
+      session.sync=true;
+      channel.send('sync-v1');
+      session.clock=setInterval(()=>{
+        if(channel.readyState==='open'&&prepared(session)&&!session.pending.timer)
+          channel.send('ready:'+session.pending.round);
+      },300);
+    }
     if(android)sendOptions();
     $('#partyBadge').hidden=false;
     peerStatus(session.host?'Terhubung · Putar lagu untuk memimpin sesi.':'Terhubung · Mengikuti pemutaran teman. Akhiri sesi untuk kembali mandiri.');
     if(session.host){
-      const broadcast=()=>{
+      if(session.sync&&cur()?.vid&&!cur().personal&&!audio.paused){
+        audio.pause();
+        prepareStart(session,cur().vid,audio.currentTime);
+      }
+      const broadcast=session.broadcast=()=>{
         const t=cur();
         if(session!==party||channel.readyState!=='open'||channel.bufferedAmount>4096)return;
         if(!t?.vid||t.personal){
@@ -2028,7 +2109,10 @@ function bindChannel(session,channel){
           return;
         }
         if(session.localOnly){session.localOnly=false;peerStatus(label('Terhubung · Memimpin sesi','Connected · Hosting'))}
-        session.lastShared={id:t.vid,title:t.title,artist:AR[t.artist].name,time:audio.currentTime,paused:audio.paused};
+        const pending=session.pending;
+        session.lastShared={id:t.vid,title:t.title,artist:AR[t.artist].name,
+          time:pending?pending.time:audio.currentTime,paused:!!pending||audio.paused,
+          round:pending?.round,ready:prepared(session)};
         channel.send(JSON.stringify(session.lastShared));
       };
       broadcast();
@@ -2037,17 +2121,35 @@ function bindChannel(session,channel){
   };
   if(!session.host)channel.onmessage=e=>{
     if(session!==party||typeof e.data!=='string'||e.data.length>4096)return;
+    if(direct&&session.pending&&e.data==='start:'+session.pending.round){
+      scheduleStart(session,session.pending.round,600,0,0);return;
+    }
     let m;try{m=JSON.parse(e.data)}catch{return}
     if(!m||typeof m.id!=='string'||!okVid(m.id)||typeof m.paused!=='boolean'||
        !Number.isFinite(m.time)||m.time<0||m.time>86400||typeof m.title!=='string'||typeof m.artist!=='string')return;
-    if(cur()?.vid!==m.id||!audio.src||S.ctxKey!=='together'){
-      if(m.paused){if(!audio.paused)audio.pause();return}
-      if(session.last===m.id&&S.loading)return;
+    const prepare=session.sync&&m.round&&m.paused;
+    if(prepare&&(session.pending?.round===m.round||session.started===m.round))return;
+    if(session.pending){
+      cancelStart(session);
+      peerStatus(label('Terhubung · Dengar berdua','Connected · Listening together'));
+    }
+    if(prepare&&cur()?.vid===m.id&&S.ctxKey==='together'&&audio.src&&!audio.error&&!audio.ended){
+      audio.pause();
+      if(Math.abs(audio.currentTime-m.time)>.08)audio.currentTime=m.time;
+      prepareStart(session,m.id,m.time,m.round);
+      return;
+    }
+    if(prepare||cur()?.vid!==m.id||!audio.src||S.ctxKey!=='together'){
+      if(m.paused&&!prepare){if(!audio.paused)audio.pause();return}
+      if(!prepare&&session.last===m.id&&S.loading)return;
       session.last=m.id;
       const id=TR['yt-'+m.id]?.id||ingestYt({id:m.id,snippet:{
         title:m.title.slice(0,140),channelTitle:m.artist.slice(0,100),
         thumbnails:{high:{url:'https://i.ytimg.com/vi/'+m.id+'/hqdefault.jpg'}}}});
-      if(id)playList([id],id,'together',false,m.time);
+      if(id){
+        if(prepare)prepareStart(session,m.id,m.time,m.round);
+        playList([id],id,'together',false,m.time);
+      }
       return;
     }
     session.last=null;
@@ -2055,7 +2157,7 @@ function bindChannel(session,channel){
     if(sectionLoop)clearSection();
     if(S.loading||audio.error)return;
     if(audio.paused)audio.play()?.catch(()=>peerStatus('Ketuk Putar untuk memulai.'));
-    if(audio.duration&&Math.abs(audio.currentTime-m.time)>1.2)audio.currentTime=Math.min(audio.duration,m.time);
+    if(audio.duration&&Math.abs(audio.currentTime-m.time)>(session.sync?0.48:1.2))audio.currentTime=Math.min(audio.duration,m.time);
   };
 }
 async function invite(session,offer){
@@ -3024,6 +3126,13 @@ async function loadIndex(i,auto=true,at=0){
   seek.value=t.duration?Math.round(at/t.duration*1000):0;
   $('#tCur').textContent=fmt(at);
   wave.style.setProperty('--loaded','0%');
+  if(party?.connected&&party.sync){
+    if(party.host){
+      cancelStart(party);
+      if(auto&&okVid(t.vid)&&!t.personal)prepareStart(party,t.vid,at);
+    }
+    if(party.pending)auto=false;
+  }
   // Start the media request before the artwork, queue and lyric rendering work.
   if(android||audio===videoDeck){
     if(android)warmRecording(id);
@@ -3096,9 +3205,21 @@ function prev(){
   toast(label('Kembali ke awal lagu','Restarted first track'));
 }
 function togglePlay(){
+  if(party?.pending){
+    if(party.host){
+      cancelStart(party);audio.pause();party.broadcast?.();
+      const paused=label('Dijeda','Paused');peerStatus(paused);toast(paused);
+    }
+    else toast(label('Menunggu host','Waiting for the host'));
+    return;
+  }
   matchRequest++;
   if(!cur()){if(C)playList(AL[C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id].tracks,null,'album-'+C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id);return}
   if(!audio.src||audio.error||(android&&audio.ended)){loadIndex(S.qi,true,audio.ended?0:S.resumeAt);return}
+  if(audio.paused&&party?.host&&party.connected&&party.sync&&okVid(cur().vid)&&!cur().personal){
+    prepareStart(party,cur().vid,audio.currentTime);
+    return;
+  }
   if(audio.paused)playAudio().catch(e=>{if(e.name!=='AbortError')toast('Lagu belum bisa diputar. Coba lagi.')});else audio.pause()}
 function lyricShift(t){return t.shiftSeconds??=(Number(store.get('lyricShift-'+t.id,0))||0)}
 let sectionLoop=null;

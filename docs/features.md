@@ -1,4 +1,4 @@
-# Alun 1.6.6 · Cakupan fitur
+# Alun 1.6.7 · Cakupan fitur
 
 Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. Setiap baris memisahkan kemampuan yang tersedia, keterbatasan, dan pekerjaan tersisa. Fitur Android yang tercantum sudah masuk kode APK. Pengujian perangkat fisik masih diperlukan. Fitur bertanda **Konfigurasi** tidak tampil pada instalasi publik tanpa layanan terkait.
 
@@ -47,6 +47,7 @@ Pembanding interaksi meliputi [antrean Spotify](https://support.spotify.com/us/a
 
 ## Perubahan terbaru
 
+- 1.6.7 menunggu kedua pemutar siap sebelum memulai lagu bersama dan mengoreksi selisih posisi selama pemutaran.
 - 1.6.6 memakai HTTPS untuk sesi lintas jaringan dan mencoba ulang koneksi langsung yang macet.
 - 1.6.5 menambahkan sesi berdua lewat satu QR atau kode delapan karakter. Undangan berlaku lima menit.
 - 1.6.4 menggabungkan hasil pencarian ganda dan memakai kembali rekaman yang cocok saat pencarian dibatasi. Tombol berikutnya bisa berpindah lagu saat mode ulang satu lagu aktif.

@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://alun-music.vercel.app/download/Alun-1.6.6.apk"><img alt="Unduh APK" src="https://img.shields.io/badge/Unduh-APK-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
-  <a href="https://github.com/S4annn/alun/blob/main/docs/features.md"><img alt="Rilis 1.6.6" src="https://img.shields.io/badge/Rilis-v1.6.6-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
+  <a href="https://alun-music.vercel.app/download/Alun-1.6.7.apk"><img alt="Unduh APK" src="https://img.shields.io/badge/Unduh-APK-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
+  <a href="https://github.com/S4annn/alun/blob/main/docs/features.md"><img alt="Rilis 1.6.7" src="https://img.shields.io/badge/Rilis-v1.6.7-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
   <a href="https://alun-music.vercel.app/#pasang"><img alt="Android 8.0 atau lebih baru" src="https://img.shields.io/badge/Android-8.0%2B-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
   <a href="android/README.md"><img alt="Build uji" src="https://img.shields.io/badge/Build-Debug-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
 </p>
@@ -59,16 +59,16 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 
 ## Android dan web
 
-[Cakupan fitur 1.6.6](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
+[Cakupan fitur 1.6.7](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
 
 Di Android, Alun dapat menyiapkan bagian awal lagu populer dan lagu berikutnya di cache sementara melalui Wi-Fi yang terdeteksi tanpa batas kuota. Opsi ini aktif secara bawaan jika riwayat aktif. Untuk membatasi penggunaan data, nonaktifkan **Prepare chart and next tracks on Wi-Fi** di **Settings → Performance**.
 
-APK **1.6.6** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
+APK **1.6.7** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
 
 | | Android | Web publik |
 | --- | --- | --- |
 | Pemutar | Media3 dengan kontrol di layar kunci | YouTube IFrame atau audio langsung dari katalog |
-| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.6.6.apk) | Buka di browser atau pasang sebagai PWA |
+| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.6.7.apk) | Buka di browser atau pasang sebagai PWA |
 | Koleksi tamu | Di dalam aplikasi | Di profil browser untuk alamat situs tersebut |
 
 Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](https://lrclib.net/) atau katalog Alun. Streaming membutuhkan internet dan ketersediaan tiap lagu bergantung pada penyedia.
@@ -76,10 +76,10 @@ Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](h
 <details>
 <summary>Verifikasi berkas APK dengan SHA-256</summary>
 
-Bandingkan hasil `Get-FileHash .\Alun-1.6.6.apk` di PowerShell atau `sha256sum Alun-1.6.6.apk` di Linux dengan nilai berikut.
+Bandingkan hasil `Get-FileHash .\Alun-1.6.7.apk` di PowerShell atau `sha256sum Alun-1.6.7.apk` di Linux dengan nilai berikut.
 
 ```text
-017AD6EBB9844B4F8A7BD83196CF54A29B0C3C950A22D8A57FA1281CE89A1214
+DDE2CB666978C7099888806DDCE840A4FEC56060ABECF314301EE2B30ED52611
 ```
 
 </details>

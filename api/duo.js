@@ -22,7 +22,8 @@ function snapshot(data){
   if(!data||typeof data.id!=='string'||!/^[\w-]{11}$/.test(data.id)||
      typeof data.title!=='string'||typeof data.artist!=='string'||
      typeof data.paused!=='boolean'||!Number.isFinite(data.time)||data.time<0||data.time>86400)return null;
-  return {id:data.id,title:data.title.slice(0,140),artist:data.artist.slice(0,100),
+  const round=typeof data.round==='string'&&/^[a-f0-9]{16}$/.test(data.round)&&data.paused?data.round:null;
+  return {round,id:data.id,title:data.title.slice(0,140),artist:data.artist.slice(0,100),
     paused:data.paused,time:data.time};
 }
 
@@ -34,7 +35,7 @@ module.exports=async function duo(req,res){
   if(req.method==='OPTIONS')return res.status(204).end();
   const reply=(status,data={})=>res.status(status).json(data);
   if(req.method!=='POST')return reply(405);
-  const {op,code,token,state}=req.body||{};
+  const {op,code,token,state,ready,sync}=req.body||{};
   if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return reply(400);
   try{
     const cache=getCache({namespace:'alun-duo-v1'});
@@ -59,21 +60,27 @@ module.exports=async function duo(req,res){
       if(room.guest&&(!guest||room.guest!==guest.token||now-guest.seen>ttl*1000))return reply(410);
       const next=snapshot(state);
       const prev=room.state;
+      // One deadline per track load. Repeated host polls cannot move it forward.
+      const startAt=next?.round&&guest?.ready===next.round&&state.ready===true?
+        (prev?.round===next.round&&room.startAt||Date.now()+1500):null;
       const expected=prev?prev.time+(prev.paused?0:(now-room.updated)/1000):0;
-      if(now-room.updated>12000||(!room.guest&&guest)||next?.id!==prev?.id||
+      if(next?.round!==prev?.round||startAt!==room.startAt||now-room.updated>12000||(!room.guest&&guest)||next?.id!==prev?.id||
           next?.paused!==prev?.paused||(next&&Math.abs(next.time-expected)>0.7)){
-        await cache.set(code,{...room,guest:guest?.token||null,state:next,updated:now},{ttl});
+        await cache.set(code,{...room,startAt,guest:guest?.token||null,state:next,updated:now},{ttl});
       }
-      return reply(200,{connected:!!guest});
+      return reply(200,{connected:!!guest,sync:!!guest?.sync,round:next?.round,startAt,now:Date.now()});
     }
     if(op!=='guest'||room.host===token)return reply(403);
     const guest=await cache.get(guestKey);
     if((room.guest&&room.guest!==token)||(guest&&guest.token!==token))return reply(409);
-    if(!guest||now-guest.seen>12000)await cache.set(guestKey,{token,seen:now},{ttl});
+    const prepared=ready&&ready===room.state?.round?ready:null;
+    if(!guest||now-guest.seen>12000||guest.ready!==prepared)
+      await cache.set(guestKey,{token,seen:now,ready:prepared,sync:sync===true},{ttl});
     if(!room.guest)return reply(200,{connected:false});
     const current=room.state?{...room.state}:null;
-    if(current&&!current.paused)current.time+=(now-room.updated)/1000;
-    return reply(200,{connected:true,state:current});
+    const sent=Date.now();
+    if(current&&!current.paused)current.time+=(sent-room.updated)/1000;
+    return reply(200,{connected:true,state:current,startAt:room.startAt,now:sent});
   }catch{return reply(503)}
 };
 module.exports.readSession=readSession;

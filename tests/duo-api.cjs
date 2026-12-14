@@ -44,3 +44,24 @@ test('HTTPS duo handles joins, pause, late polls, departure and stale invitation
   elapsed+=46000;
   await send('guest',guest,null,404);
 });
+
+test('both decks must be ready for the current round and share one deadline',async()=>{
+  let code;
+  const send=async(op,extra={})=>duo({method:'POST',body:{
+    op,code,token:(op==='guest'?'d':'e').repeat(32),sync:true,...extra
+  }},{setHeader(){},status(n){assert.equal(n,200);return this},json(x){return x}});
+  code=(await send('create')).code;
+  await send('guest');
+  const state={id:'abcdefghijk',title:'Example',artist:'A',time:0,paused:true,round:'a'.repeat(16),ready:false};
+  assert.equal((await send('host',{state})).startAt,null);
+  await send('guest',{ready:state.round});
+  assert.equal((await send('host',{state})).startAt,null);
+  state.ready=true;
+  const {startAt,now}=await send('host',{state});
+  assert(startAt>now+1000);
+  assert.equal((await send('guest',{ready:state.round})).startAt,startAt);
+  assert.equal((await send('host',{state})).startAt,startAt);
+  state.round='b'.repeat(16);
+  assert.equal((await send('host',{state})).startAt,null);
+  await send('leave');
+});
