@@ -157,47 +157,73 @@ for(const card of document.querySelectorAll('.choices details')){
   });
 }
 
-// Draw two bundles of fine, intertwined sound waves once per viewport size.
-function ribbon(){
-  const c=$('#ribbon'),w=c.clientWidth,h=c.clientHeight,ratio=Math.min(2,devicePixelRatio);
-  c.width=w*ratio;c.height=h*ratio;
-  const ctx=c.getContext('2d');
+// Sample the curves at fixed intervals, then interpolate between samples.
+const ribbon=$('#ribbon'),ctx=ribbon.getContext('2d');
+let width,height,fade,stars,frame=0,elapsed=0,last=null,inView=false;
+function sizeRibbon(){
+  width=ribbon.clientWidth;height=ribbon.clientHeight;
+  const ratio=Math.min(devicePixelRatio,2,Math.sqrt(2600000/(width*height)));
+  ribbon.width=Math.round(width*ratio);ribbon.height=Math.round(height*ratio);
   ctx.scale(ratio,ratio);
-  const small=w<=800;
-  const fade=ctx.createLinearGradient(0,0,w,0);
+  fade=ctx.createLinearGradient(0,0,width,0);
   for(const [x,color] of [[0,'#f991a4'],[.14,'#8f284b'],[.32,'#b52e58'],[.54,'#ff819b'],[.67,'#ffd5aa'],[.83,'#ff5669'],[1,'#ff97d3']])fade.addColorStop(x,color);
+  let seed=731;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  stars=Array.from({length:Math.ceil(width*.23)},()=>({
+    x:rand()*width,y:rand()*height,phase:rand()*6.28,r:.35+rand(),speed:.25+rand()*.45
+  })).filter(p=>!(p.x<width*.47&&p.y<height*.64)&&!(width<=800&&p.y<height*.46));
+  drawRibbon(elapsed);
+}
+function drawRibbon(time){
+  const small=width<=800,lines=small?30:44,steps=48;
+  ctx.clearRect(0,0,width,height);
   ctx.globalCompositeOperation='lighter';
   ctx.strokeStyle=fade;
   for(let group=0;group<2;group++){
-    for(let i=0;i<=66;i++){
-      const v=i/66;
+    const sway=Math.sin(time*.55+group*2)*.65;
+    for(let i=0;i<=lines;i++){
+      const v=i/lines;
       ctx.beginPath();
-      for(let x=-4;x<w+6;x+=3){
-        const t=x/w;
-        const base=small ? .731 : .58;
+      let px,py;
+      for(let j=-1;j<=steps+1;j++){
+        const t=j/steps,x=t*width;
         const y=group===0?
-          base+.15*Math.cos(t*6.7-1.17+v*.68)+.085*Math.sin(12*t+v*2.25)+.14*(v-.5):
-          base+.124*Math.sin(8.3*t-.8+v*1.45)+.18*(v-.36)*Math.cos(t*9.2)+.06;
-        const pos=small ? .729+(y-.73)*.58 : y+.148*(1-Math.min(1,t*1.6));
-        ctx.lineTo(x,h*pos);
+          .15*Math.cos(t*6.7-1.17+v*.68+sway)+.085*Math.sin(12*t+v*2.25-time*.65)+.14*(v-.5):
+          .124*Math.sin(8.3*t-.8+v*1.45-sway)+.18*(v-.36)*Math.cos(t*9.2+time*.48)+.06;
+        const pos=height*(small ? .73+y*.58:.58+y+.148*(1-Math.min(1,t*1.6)));
+        if(j===-1)ctx.moveTo(x,pos);
+        else ctx.quadraticCurveTo(px,py,(x+px)/2,(pos+py)/2);
+        px=x;py=pos;
       }
-      ctx.globalAlpha=(group ? .21 : .36)*(.22+.78*Math.pow(v,2));
-      ctx.lineWidth=.72;
-      ctx.stroke();
-      if(i===66){
-        ctx.shadowColor='#ff446a';ctx.shadowBlur=14;ctx.lineWidth=2;ctx.globalAlpha=.4;ctx.stroke();ctx.shadowBlur=0;
+      ctx.globalAlpha=(group ? .29:.46)*(.22+.78*v*v);
+      ctx.lineWidth=.8;ctx.stroke();
+      if(i===lines){
+        ctx.lineWidth=7;ctx.globalAlpha=.055;ctx.stroke();
+        ctx.lineWidth=1.5;ctx.globalAlpha=.38;ctx.stroke();
       }
     }
   }
-  let seed=731;
-  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   ctx.fillStyle='#ffc2b7';
-  for(let i=0;i<w*.24;i++){
-    const x=rand()*w,y=rand()*h;
-    if((x<w*.47&&y<h*.64)||(small&&y<h*.46))continue;
-    ctx.globalAlpha=rand()*.55;
-    ctx.beginPath();ctx.arc(x,y,rand()*1.18,0,Math.PI*2);ctx.fill();
+  for(const p of stars){
+    const a=p.phase+time*p.speed;
+    ctx.globalAlpha=.3+.23*Math.sin(a);
+    ctx.beginPath();ctx.arc(p.x+9*Math.cos(a),p.y+15*Math.sin(a),p.r,0,Math.PI*2);ctx.fill();
   }
+}
+function animateRibbon(now){
+  if(last===null)last=now;
+  if(now-last>=1000/30-1){
+    elapsed+=Math.min(now-last,80)/1000;
+    last=now;
+    drawRibbon(elapsed);
+  }
+  frame=requestAnimationFrame(animateRibbon);
+}
+function updateRibbon(){
+  cancelAnimationFrame(frame);
+  last=null;
+  if(motion.matches)drawRibbon(0);
+  else if(inView&&!document.hidden)frame=requestAnimationFrame(animateRibbon);
 }
 const hero=$('.hero');
 hero.addEventListener('pointermove',event=>{
@@ -206,9 +232,18 @@ hero.addEventListener('pointermove',event=>{
   $('.stage').style.transform='translate('+((event.clientX-rect.left)/rect.width-.5)*18+'px,'+((event.clientY-rect.top)/rect.height-.5)*14+'px)';
 });
 hero.addEventListener('pointerleave',()=>$('.stage').style.transform='');
-let resized;
-window.addEventListener('resize',()=>{clearTimeout(resized);resized=setTimeout(ribbon,160)});
-ribbon();
+if(ctx){
+  new ResizeObserver(()=>{
+    if(width!==ribbon.clientWidth||height!==ribbon.clientHeight)sizeRibbon();
+  }).observe(ribbon);
+  sizeRibbon();
+  motion.addEventListener('change',updateRibbon);
+  document.addEventListener('visibilitychange',updateRibbon);
+  new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting;
+    updateRibbon();
+  }).observe(ribbon);
+}
 
 const song=$('#song'),wave=$('#wave'),a=$('#start input'),b=$('#end input');
 const data=[81,61,46,34,27,28,23,26,65,34,22,12,67,69,54,36,26,28,24,20,62,44,31,20,7,96,61,53,43,35,34,27,26,66,36,25,13,62,69,51,40,30,26,24,22,54,42,28,18,7,83,63,50,37,28,28,24,26,65,34,23,13,63,67,51,35,25,26,22,20,60,41,31,23,7,85,61,44,33,26,28,23,24,67,36,23,13,80,69,54,50,36,36,30,22,60,43,31,19,8];
