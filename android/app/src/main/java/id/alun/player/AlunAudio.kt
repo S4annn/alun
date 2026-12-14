@@ -15,6 +15,31 @@ import com.getcapacitor.annotation.CapacitorPlugin
 
 @CapacitorPlugin(name="AlunAudio")
 class AlunAudio : Plugin() {
+    private val catalog=java.util.concurrent.Executors.newFixedThreadPool(2)
+
+    @PluginMethod
+    fun recordings(call:PluginCall){
+        val query=call.getString("query")?.trim().orEmpty()
+        if(query.length !in 2..100){call.reject("Invalid query");return}
+        catalog.execute {
+            try {
+                val items=JSArray()
+                for(track in AudioSource.recordings(query)){
+                    val id=android.net.Uri.parse(track.url).getQueryParameter("v") ?: continue
+                    if(!id.matches(Regex("[a-zA-Z0-9_-]{11}")))continue
+                    val item=JSObject()
+                    item.put("id",id)
+                    item.put("name",track.name)
+                    item.put("artist",track.uploaderName)
+                    item.put("seconds",track.duration)
+                    item.put("image",track.thumbnails.lastOrNull()?.url.orEmpty())
+                    items.put(item)
+                }
+                call.resolve(JSObject().put("items",items))
+            }catch(e:Exception){call.reject("Music search unavailable")}
+        }
+    }
+
     @PluginMethod
     fun openAccount(call:PluginCall){
         try{
@@ -336,6 +361,7 @@ class AlunAudio : Plugin() {
         call.resolve(state)
     }
     override fun handleOnDestroy() {
+        catalog.shutdownNow()
         if(started)MediaController.releaseFuture(controller)
         super.handleOnDestroy()
     }

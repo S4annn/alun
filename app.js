@@ -227,11 +227,13 @@ class AndroidDeck extends EventTarget{
         this.emit(s.playing?'play':'pause');
         if(s.playing)this.emit('playing');
       }
+      const finished=s.ended&&!this.ended&&!S.sleepAtEnd;
       if(s.ended&&!this.ended&&S.sleepAtEnd){
         S.sleepAtEnd=false;S.sleepOpt='off';updateSleep();
         toast('Timer tidur selesai, musik dijeda');
       }
       this.ended=s.ended;
+      if(finished)next(true);
       this.emit('progress');this.emit('timeupdate');
     }catch{this.fail()}finally{this.pending=false}
   }
@@ -1037,7 +1039,7 @@ const normalizeSong=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^\p{L
 function sourceScore(v,name,artist,seconds,tolerance){
   const sn=v.snippet;
   if(!sn||v.status?.embeddable===false||(sn.liveBroadcastContent&&sn.liveBroadcastContent!=='none'))return -Infinity;
-  const title=normalizeSong(name.replace(/\s*[(\[]feat\..*$/i,''));
+  const title=normalizeSong(cleanTitle(name));
   const by=normalizeSong(artist.split(', ')[0]);
   const channel=normalizeSong(sn.channelTitle);
   const raw=sn.title+' '+sn.channelTitle;
@@ -1054,7 +1056,7 @@ function sourceScore(v,name,artist,seconds,tolerance){
   const official=/\bofficial (audio|lyric|lyrics|visualizer)/i.test(sn.title);
   return (artistChannel?65:0)+(topic?45:0)+(official?25:0)+(normalizeSong(sn.title)===title?8:0)-diff*2;
 }
-async function versions(name,artist){
+async function catalogVersions(name,artist){
   const q=(name+' '+artist).slice(0,100);
   const data=await yt('search',{part:'id',type:'video',videoCategoryId:'10',videoEmbeddable:'true',videoSyndicated:'true',maxResults:'15',regionCode:YT.region,q});
   const ids=data.items.map(x=>x.id?.videoId).filter(okVid);
@@ -1062,8 +1064,32 @@ async function versions(name,artist){
   const videos=await yt('videos',{part:YT_PARTS,id:ids.join(',')});
   return videos.items||[];
 }
+const cleanTitle=name=>name.replace(/\s*[(\[](?:feat\.?|ft\.?|featuring|with)\s.*$/i,'').trim();
+async function musicSearch(query){
+  const result=await nativeAudio.recordings({query:query.slice(0,100)});
+  return result.items.filter(v=>okVid(v.id)&&v.name&&v.artist).map(v=>({
+    id:v.id,snippet:{title:v.name,channelTitle:v.artist,thumbnails:{high:{url:v.image}}},
+    contentDetails:{duration:'PT'+v.seconds+'S'}
+  }));
+}
+async function versions(name,artist,seconds,tolerance){
+  let songs=[];
+  if(android){
+    try{
+      songs=await musicSearch(cleanTitle(name)+' '+artist.split(', ')[0]);
+      if(songs.some(v=>Number.isFinite(sourceScore(v,name,artist,seconds,tolerance??60))))return songs;
+    }catch{ /* Older APKs and temporary search errors use the server catalog. */ }
+  }
+  try{
+    const other=await catalogVersions(name,artist);
+    return [...songs,...other.filter(v=>!songs.some(song=>song.id===v.id))];
+  }catch(error){
+    if(songs.length)return songs;
+    throw error;
+  }
+}
 async function resolveTrack({name,artist,seconds,image,id:key}){
-  const title=normalizeSong(name.replace(/\s*[(\[]feat\..*$/i,'')),by=normalizeSong(artist.split(', ')[0]);
+  const title=normalizeSong(cleanTitle(name)),by=normalizeSong(artist.split(', ')[0]);
   if(!title||!by)throw Error();
   const choice=key&&store.get('recordingChoices',{})[key];
   if(choice&&okVid(choice.id)){
@@ -1076,12 +1102,12 @@ async function resolveTrack({name,artist,seconds,image,id:key}){
     (!seconds||!t.duration||Math.abs(t.duration-seconds)<=tolerance));
   const known=candidates.find(t=>downloaded.has(t.vid))||candidates[0];
   if(known)return known.id;
-  const choices=await versions(name,artist);
+  const choices=await versions(name,artist,seconds,tolerance);
   const ranked=choices.map(v=>({v,score:sourceScore(v,name,artist,seconds,tolerance)}))
     .filter(x=>Number.isFinite(x.score)).sort((a,b)=>b.score-a.score);
   const best=ranked[0]?.v;
   const id=ingestYt(best);
-  if(!id)throw Error();
+  if(!id)throw Object.assign(Error(),{reason:'noMatch'});
   if(!TR[id].curated){
     const album=AL[TR[id].album];
     if(https(image))album.img=album.imgS=image;
@@ -1156,8 +1182,13 @@ async function playCatalogSong(button,track,menu=false,remaining=[]){
     if(menu){songMenu(TR[id]);return}
     playList([id],id,'spotify-match');
     chartQueue={remaining,queue:S.queue};
-  }catch{
-    if(token===matchRequest)toast(label('Versi audio yang cocok belum ditemukan.','No matching recording found.'),{
+    prepareChartNext();
+  }catch(error){
+    if(token===matchRequest&&error.reason!=='noMatch'){
+      toast(ytWhy(error)==='quota'?label('Batas pencarian tercapai. Coba lagi nanti.','Search limit reached. Try again later.'):
+        label('Pencarian audio gagal. Coba lagi.','Audio search unavailable. Please retry.'),
+        {label:label('Coba lagi','Retry'),fn:()=>playCatalogSong(button,track,menu,remaining)});
+    }else if(token===matchRequest)toast(label('Versi audio yang cocok belum ditemukan.','No matching recording found.'),{
       label:label('Pilih versi','Choose version'),
       fn:()=>chooseRecording({spotifyId:track?.id,title:track?.name||title,catalogArtist:track?.artist||artist,duration:track?.seconds||seconds})
     });
@@ -1166,22 +1197,64 @@ async function playCatalogSong(button,track,menu=false,remaining=[]){
     button.disabled=false;button.removeAttribute('aria-busy');
   }
 }
-// Keep one playable successor ready, without resolving an entire playlist on open.
-async function prepareChartNext(){
-  const context=chartQueue;
-  if(!context||context.queue!==S.queue||context.busy||S.qi!==S.queue.length-1)return;
-  context.busy=true;
-  try{
-    for(let i=0;i<3&&context.remaining.length;i++){
-      const id=await matchSong(context.remaining.shift()).catch(()=>null);
-      if(context.queue!==S.queue||S.qi!==S.queue.length-1)return;
-      if(!id||S.queue.includes(id))continue;
-      S.queue.push(id);S.base.push(id);
-      renderQueue();saveSession();saveRemoteSoon();
-      if(rememberHistory&&prefs.warmChart!==false&&!navigator.connection?.saveData)warmRecording(id,true);
-      break;
+// Resolve playlist entries before extending a queue with similar music.
+let pendingNext;
+const artistOf=t=>normalizeSong((t.catalogArtist||AR[t.artist]?.name||'').split(', ')[0]);
+function canContinue(){
+  return !S.sleepAtEnd&&S.repeat==='off'&&S.ctxKey!=='studio'&&S.ctxKey!=='together'&&!party;
+}
+async function relatedTracks(seed,valid){
+  const artist=artistOf(seed),genre=AL[seed.album]?.genre;
+  const seen=new Set(S.queue.map(id=>normalizeSong(TR[id]?.title)));
+  const fresh=t=>playable(t.id)&&!seen.has(normalizeSong(t.title))&&
+    (!prefs.avoidRepeat||!heardSession.has(t.id))&&!!t.personal===!!seed.personal&&!!t.original===!!seed.original;
+  const local=Object.values(TR).filter(fresh);
+  const same=shuffled(local.filter(t=>artist&&artistOf(t)===artist));
+  if(!same.length&&android&&seed.yt&&!seed.personal&&!seed.original&&artist&&navigator.onLine){
+    const results=await musicSearch((seed.catalogArtist||AR[seed.artist].name).split(', ')[0]).catch(()=>[]);
+    if(!valid())return [];
+    for(const v of shuffled(results)){
+      if(normalizeSong(v.snippet.channelTitle.split(', ')[0])!==artist||
+         seen.has(normalizeSong(v.snippet.title))||/\b(karaoke|instrumental|cover|tribute)\b/i.test(v.snippet.title))continue;
+      const id=ingestYt(v);
+      if(id&&fresh(TR[id]))same.push(TR[id]);
+      if(same.length===4)break;
     }
-  }finally{context.busy=false}
+  }
+  const pool=shuffled(local.filter(t=>t.curated||t.personal||t.original));
+  const picks=[];
+  for(const t of [...same,...pool.filter(t=>genre&&AL[t.album]?.genre===genre),...pool]){
+    if(!fresh(t))continue;
+    seen.add(normalizeSong(t.title));picks.push(t.id);
+    if(picks.length===4)break;
+  }
+  return picks;
+}
+function prepareChartNext(manual=false){
+  const queue=S.queue,index=S.qi,seed=cur();
+  if(!seed||index!==queue.length-1||(!manual&&!canContinue()))return;
+  if(pendingNext?.queue===queue&&pendingNext.index===index)return pendingNext.task;
+  const context=chartQueue?.queue===queue?chartQueue:null;
+  const valid=()=>S.queue===queue&&S.qi===index&&index===queue.length-1&&cur()===seed;
+  const task=(async()=>{
+    let ids=[];
+    for(let i=0;i<4&&context?.remaining.length;i++){
+      const id=await matchSong(context.remaining.shift()).catch(()=>null);
+      if(!valid())return;
+      if(id&&!queue.includes(id)){ids=[id];break}
+    }
+    if(!ids.length){
+      if(!canContinue()||(!manual&&prefs.continueMusic===false))return;
+      ids=await relatedTracks(seed,valid);
+      if(!canContinue()||(!manual&&prefs.continueMusic===false))return;
+    }
+    if(!valid()||!ids.length)return;
+    queue.push(...ids);S.base.push(...ids);
+    renderQueue();saveSession();saveRemoteSoon();
+    if(rememberHistory&&prefs.warmChart!==false&&!navigator.connection?.saveData)warmRecording(ids[0],true);
+  })().finally(()=>{if(pendingNext?.task===task)pendingNext=null});
+  pendingNext={queue,index,task};
+  return task;
 }
 
 document.addEventListener('error',e=>{
@@ -1774,6 +1847,7 @@ function advancedSettings(){
     <div id="cacheList"></div>
   </section>`:''}
   <section><h2>${label('Pemutar & lirik','Player & lyrics')}</h2>
+    ${preference('continueMusic',label('Putar lagu serupa setelah antrean habis','Play similar music when the queue ends'),true)}
     ${flag('autoExpand','Buka pemutar otomatis saat memilih lagu','Open player when selecting a song')}
     ${flag('hidePreview','Sembunyikan pratinjau lirik','Hide lyric preview')}
     ${flag('blurLyrics','Buramkan baris lirik lain','Blur inactive lyrics')}
@@ -2449,13 +2523,32 @@ function setShuffle(v,silent){
   if(!silent)toast(v?'Acak menyala':'Acak dimatikan')}
 function setRepeat(v){S.repeat=v;deviceDeck?.send('repeat',0,{mode:S.sleepAtEnd?'off':v});store.set('repeat',v);const b=$('#bRep');
   b.setAttribute('aria-pressed',v!=='off');b.setAttribute('aria-label',{off:'Ulangi: mati',all:'Ulangi: semua',one:'Ulangi: satu lagu'}[v]);$('#repUse').setAttribute('href',v==='one'?'#i-repeat1':'#i-repeat');renderQueue()}
-function next(auto){
+async function next(auto){
   if(!S.queue.length)return;
   if(auto&&S.repeat==='one'){audio.currentTime=0;audio.play();return}
-  if(S.qi<S.queue.length-1)loadIndex(S.qi+1);
-  else if(S.repeat==='all'||!auto)loadIndex(0,S.repeat==='all'||!auto);
-  else{audio.currentTime=0;audio.pause()}}
-function prev(){if(!S.queue.length)return;if(audio.currentTime>3||S.qi===0){audio.currentTime=0;if(audio.paused)togglePlay();return}loadIndex(S.qi-1)}
+  if(S.qi===S.queue.length-1&&canContinue()){
+    const queue=S.queue,index=S.qi;
+    await prepareChartNext(!auto);
+    if(queue!==S.queue||index!==S.qi||S.sleepAtEnd)return;
+  }
+  if(S.qi<S.queue.length-1)return loadIndex(S.qi+1);
+  if(S.repeat==='all'||(!auto&&S.queue.length>1))return loadIndex(0);
+  if(!auto)return toast(label('Belum ada lagu berikutnya.','No next track available.'));
+  if(!android){audio.currentTime=0;audio.pause()}
+}
+function prev(){
+  if(!S.queue.length)return;
+  if(S.qi>0)return loadIndex(S.qi-1);
+  if(S.repeat==='all'&&S.queue.length>1)return loadIndex(S.queue.length-1);
+  const previous=S.history.find(id=>id!==cur()?.id&&playable(id));
+  if(previous&&S.ctxKey!=='together'){
+    S.queue.unshift(previous);S.base.unshift(previous);
+    return loadIndex(0);
+  }
+  audio.currentTime=0;
+  if(audio.paused)togglePlay();
+  toast(label('Kembali ke awal lagu','Restarted first track'));
+}
 function togglePlay(){
   matchRequest++;
   if(!cur()){if(C)playList(AL[C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id].tracks,null,'album-'+C.albums[Math.floor(Date.now()/864e5)%C.albums.length].id);return}

@@ -1,4 +1,4 @@
-# Alun 1.6.1 · Cakupan fitur
+# Alun 1.6.2 · Cakupan fitur
 
 Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. Setiap baris memisahkan kemampuan yang tersedia, keterbatasan, dan pekerjaan tersisa. Fitur Android yang tercantum sudah masuk kode APK. Pengujian perangkat fisik masih diperlukan. Fitur bertanda **Konfigurasi** tidak tampil pada instalasi publik tanpa layanan terkait.
 
@@ -47,6 +47,7 @@ Pembanding interaksi meliputi [antrean Spotify](https://support.spotify.com/us/a
 
 ## Perubahan terbaru
 
+- 1.6.2 mencari rekaman lewat katalog musik di Android dan menggunakan pencarian server sebagai cadangan. Tombol sebelumnya kembali ke lagu terdahulu. Setelah antrean habis, Alun mengutamakan lagu lain dari artis yang sama, lalu genre dan pilihan katalog. Pemutaran lanjutan bisa dimatikan di pengaturan. Mix berdurasi dan ruang bersama tetap mengikuti antrean sendiri.
 - 1.6.1 menambahkan widget Android untuk membuka aplikasi, menjeda, melanjutkan dan melewati lagu saat antrean aktif. Berkas impor lokal tidak lagi ikut dihapus oleh tombol hapus semua unduhan.
 - Pilih Grup saat relay tersedia untuk membuka ruang hingga lima orang. Koneksi yang putus sementara dapat tersambung lagi dalam 45 detik selama aplikasi tetap berjalan. Saat tamu meninggalkan sesi, antrean sebelumnya dimuat dalam keadaan jeda.
 - Radio pribadi menyisipkan lagu di luar favorit dan riwayat jika katalog memiliki pilihan lain. Saat pencocokan gagal, pemanasan mencoba kandidat chart berikutnya.

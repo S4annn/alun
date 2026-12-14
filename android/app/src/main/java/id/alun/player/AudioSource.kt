@@ -1,6 +1,8 @@
 package id.alun.player
 
 import java.io.IOException
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -36,6 +38,16 @@ object AudioSource : Downloader() {
     fun warm(id:String) { if(valid.matches(id))lookup(network()).warm(id) }
     fun invalidate(id:String,quality:String=network()) = lookup(quality).invalidate(id)
     fun resolve(id:String,quality:String=network()):String = lookup(quality).resolve(id)
+
+    // Ask the music catalog for recordings, not generic videos with the same title.
+    fun recordings(query:String):List<StreamInfoItem> {
+        val search=ServiceList.YouTube.getSearchExtractor(
+            query,listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS),""
+        )
+        search.fetchPage()
+        return search.initialPage.items.filterIsInstance<StreamInfoItem>()
+            .filter { it.duration in 45L..900L }.take(15)
+    }
 
     private fun extract(id: String,quality:String): String {
         require(valid.matches(id))

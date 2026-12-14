@@ -67,7 +67,19 @@ await p.waitForFunction(t=>document.querySelector('#pTitle').textContent!==t,fir
 assert.equal(new URL(p.url()).hash,'#unduhan');
 await click('#pCover');await p.waitForSelector('#bPrev');
 
-for(const sel of ['#bPlay','#bPlay','#bNext','#bPrev','#bShuf','#bShuf','#bRep','#bRep','#bRep','#pLike','#pLike'])await click(sel);
+// Previous must change tracks even when playback has passed the old restart threshold.
+const secondTitle=await p.innerText('#pTitle');
+await p.waitForFunction(()=>document.querySelector('#audio').readyState>=2);
+await p.locator('#audio').evaluate(el=>el.currentTime=6);
+await click('#bPrev');
+assert.equal(await p.innerText('#pTitle'),firstTitle);
+await click('#bNext');
+assert.equal(await p.innerText('#pTitle'),secondTitle);
+await click('#bPrev');
+await p.waitForFunction(()=>document.querySelector('#audio').readyState>=2);
+await p.locator('#audio').evaluate(el=>el.currentTime=el.duration-.3);
+await p.waitForFunction(t=>document.querySelector('#pTitle').textContent===t,secondTitle);
+for(const sel of ['#bPlay','#bPlay','#bShuf','#bShuf','#bRep','#bRep','#bRep','#pLike','#pLike'])await click(sel);
 console.log('transport OK');
 await click('#bTimer');await click('[data-sleep="5"]');assert(!await p.locator('#dlgTimer[open]').count());await click('#bTimer');await click('[data-sleep=off]');assert(!await p.locator('#dlgTimer[open]').count());
 await click('#bEq');await click('[data-speed="1.25"]');await close();
