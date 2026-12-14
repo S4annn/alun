@@ -18,6 +18,14 @@ for(const width of [320,390,768,1440]){
  assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
 }
 await p.click('#locale');await p.click('#locale');
+await p.locator('.album[data-slot="1"]').click();
+assert.equal(await p.innerText('#title'),'Lampu Kota');
+const cover=await p.locator('.cover').boundingBox();
+await p.mouse.move(cover.x+50,cover.y+100);
+await p.mouse.down();
+await p.mouse.move(cover.x+145,cover.y+100,{steps:6});
+await p.mouse.up();
+assert.equal(await p.innerText('#title'),'Embun Pagi');
 await click('#spin');
 for(const title of ['Embun Pagi','Lampu Kota','Kopi Kedua','Lantai Dansa','Pelog Senja','Detak 8-bit']){
  await p.waitForFunction(()=>document.querySelector('#record').currentTime>0);

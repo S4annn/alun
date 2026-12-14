@@ -277,12 +277,38 @@ async function playRecord(){
     spin();
   }
 }
+// Keep each sleeve attached to its song while moving it around the player.
+const sleeves=records.map(([name,,art],index)=>{
+  const button=document.createElement('button');
+  button.className='album';
+  button.setAttribute('aria-label',name);
+  button.innerHTML='<img alt=""><span></span>';
+  button.querySelector('img').src='/art/'+art+'.jpg';
+  button.querySelector('span').textContent=name;
+  button.onclick=()=>changeRecord(index-side);
+  $('.shelf').append(button);
+  return button;
+});
+function arrangeSleeves(){
+  sleeves.forEach((button,index)=>{
+    const slot=(index-side+records.length+2)%records.length-2;
+    button.dataset.slot=slot;
+    button.inert=slot===0||slot===3;
+    button.tabIndex=button.inert?-1:0;
+  });
+}
+for(let i=0;i<32;i++){
+  const line=document.createElementNS('http://www.w3.org/2000/svg','path');
+  line.setAttribute('d','M-30 '+(90+i*6)+' C260 '+(780-i*13)+' 520 '+(-260+i*16)+' 730 240 S1150 '+(620-i*14)+' 1430 '+(90+i*6));
+  $('.soundlines').append(line);
+}
 function changeRecord(delta){
   const resume=!record.paused||record.ended;
   side=(side+delta+records.length)%records.length;
   const [title,file,cover]=records[side];
   const image='/art/'+cover+'.jpg';
-  $('#title').textContent=$('.cover span').textContent=title;
+  $('#title').textContent=title;
+  arrangeSleeves();
   $('.cover img').src=image;
   $('.hero').style.setProperty('--art','url("'+image+'")');
   $('.notice').textContent='';
@@ -299,3 +325,18 @@ record.onloadedmetadata=record.ontimeupdate=syncTime;
 record.onplay=record.onpause=spin;
 record.onended=()=>changeRecord(1);
 changeRecord(0);
+
+const coverSurface=$('.cover');
+let swipeStart;
+coverSurface.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  swipeStart=e.clientX;
+  coverSurface.setPointerCapture(e.pointerId);
+};
+coverSurface.onpointercancel=()=>{swipeStart=null};
+coverSurface.onpointerup=e=>{
+  if(!e.isPrimary||swipeStart==null)return;
+  const distance=e.clientX-swipeStart;
+  swipeStart=null;
+  if(Math.abs(distance)>42)changeRecord(distance<0?1:-1);
+};

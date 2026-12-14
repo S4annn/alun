@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#09080b"><link rel="icon" href="/icon192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap">
-<link rel="stylesheet" href="/download/landing.css?v=11">
+<link rel="stylesheet" href="/download/landing.css?v=12">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -32,18 +32,22 @@
 <small>Android 8.0+ <i></i> v1.6.2 <i></i> 13,9 MB <i></i> Versi uji</small>
 <span id="downloads" hidden></span>
 </div>
+<div class="showcase">
+<svg class="soundlines" viewBox="0 0 1400 460" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div class="shelf"></div>
 <div class="turntable">
-<div class="sleeve" aria-hidden="true">
-<div class="vinyl"><div class="label"></div></div>
-<div class="cover"><img src="/art/senja.jpg" fetchpriority="high" alt=""><svg><use href="#waves"/></svg><span>Embun Pagi</span></div>
-</div>
+<div class="cover" aria-hidden="true"><img src="/art/senja.jpg" fetchpriority="high" alt=""></div>
+<div class="displayBrand"><svg><use href="#waves"/></svg> alun</div>
 <div class="transport">
 <div aria-live="polite"><h3 id="title">Embun Pagi</h3><span>Alun Originals</span></div>
+<div class="scrub"><span id="elapsed">0:00</span><input id="seek" type="range" aria-label="Posisi lagu" min="0" max="114" step=".1" value="0"><span id="length">1:54</span></div>
+<div class="controls">
 <button id="prev" aria-label="Lagu sebelumnya"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h3v16H4zm16 0L7 12l13 8z"/></svg></button>
 <button id="spin" aria-label="Putar lagu"><svg><use href="#play"/></svg></button>
 <button id="swap" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 4h-3v16h3zM4 4l13 8-13 8z"/></svg></button>
 </div>
-<div class="scrub"><span id="elapsed">0:00</span><input id="seek" type="range" aria-label="Posisi lagu" min="0" max="114" step=".1" value="0"><span id="length">1:54</span></div>
+</div>
+</div>
 <audio id="record" preload="none"></audio>
 <div class="notice" role="status"></div>
 </div>
@@ -119,4 +123,4 @@
   <h3>Versi uji</h3>
   <p>APK ini ditandatangani dengan kunci debug. Periksa berkas melalui Detail file dan verifikasi di bagian Cara pasang. Cadangkan koleksi sebelum mengganti perangkat atau memasang ulang aplikasi.</p>
 </dialog>
-<script src="/download/landing.js?v=22"></script></body></html>
+<script src="/download/landing.js?v=23"></script></body></html>

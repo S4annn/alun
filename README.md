@@ -1,26 +1,25 @@
 <p align="center">
-  <img src="icon192.png" width="72" alt="">
+  <a href="https://alun-music.vercel.app/"><img src="docs/media/alun.jpg" width="100%" alt="Alun di Android, dikelilingi sampul lagu Alun Originals"></a>
 </p>
 
 <h1 align="center">Alun</h1>
 
 <p align="center">
-  Pemutar musik untuk Android dan web.<br>
-  Susun playlist sesuai waktu perjalanan, ikuti lirik, atau dengarkan lagu berdua.
+  <strong>Musikmu, ritmemu.</strong> Putar musik di Android dan web tanpa perlu akun.
 </p>
 
 <p align="center">
-  <strong><a href="https://alun-music.vercel.app/download/Alun-1.6.2.apk">Unduh APK 1.6.2</a></strong> &nbsp;·&nbsp;
+  <a href="https://alun-music.vercel.app/download/Alun-1.6.2.apk"><img alt="Unduh APK" src="https://img.shields.io/badge/Unduh-APK-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
+  <a href="https://github.com/S4annn/alun/releases/tag/v1.6.2"><img alt="Rilis 1.6.2" src="https://img.shields.io/badge/Rilis-v1.6.2-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
+  <a href="https://alun-music.vercel.app/#pasang"><img alt="Android 8.0 atau lebih baru" src="https://img.shields.io/badge/Android-8.0%2B-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
+  <a href="android/README.md"><img alt="Build uji" src="https://img.shields.io/badge/Build-Debug-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
+</p>
+
+<p align="center">
   <a href="https://alun-music.vercel.app/app#beranda">Buka pemutar web</a> &nbsp;·&nbsp;
-  <a href="https://alun-music.vercel.app/#pasang">Cara pasang</a>
-</p>
-
-<p align="center">
-  <img src="download/home.png" width="30%" alt="Beranda dengan pilihan album dan tangga lagu Indonesia">
-  &nbsp;
-  <img src="download/player.png" width="30%" alt="Pemutar layar penuh dengan sampul album Nicole">
-  &nbsp;
-  <img src="download/mix.png" width="30%" alt="Mix durasi untuk perjalanan 15 menit">
+  <a href="https://alun-music.vercel.app/#pasang">Cara pasang</a> &nbsp;·&nbsp;
+  <a href="docs/features.md">Fitur</a> &nbsp;·&nbsp;
+  <a href="docs/integrations.md">Integrasi</a>
 </p>
 
 ## Mulai mendengarkan
@@ -32,6 +31,14 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 **Mau latihan satu bagian lagu?** Buka menu lagu yang sedang diputar, pilih **Ulang bagian A–B**, lalu tandai awal dan akhir bagian yang ingin dilatih. Kalau liriknya punya penanda waktu, ketuk satu baris untuk langsung menuju bagian itu.
 
 **Mau dengar bareng?** Buka **Dengar berdua** di dua perangkat. Pilih **Buat sesi** di satu perangkat dan **Gabung** di perangkat lain, lalu tukarkan kode. Setiap perangkat memuat audionya sendiri. Alun memakai WebRTC dan Google STUN untuk mencoba koneksi langsung antarjaringan. Kode dapat berisi alamat IP, jadi kirim hanya ke teman tepercaya. Jika koneksi gagal, coba Wi-Fi yang sama.
+
+<p align="center">
+  <img src="download/home.png" width="30%" alt="Beranda dengan pilihan album dan tangga lagu Indonesia">
+  &nbsp;
+  <img src="download/player.png" width="30%" alt="Pemutar layar penuh dengan sampul album Nicole">
+  &nbsp;
+  <img src="download/mix.png" width="30%" alt="Mix durasi untuk perjalanan 15 menit">
+</p>
 
 ## Membawa koleksi
 
