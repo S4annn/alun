@@ -21,6 +21,7 @@ internal object PlaybackOptions {
         return manager.getNetworkCapabilities(manager.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)==true
     }
     fun quality(c:Context) = prefs(c).getString(if(wifi(c)) "wifi" else "mobile","best") ?: "best"
+    fun downloadQuality(c:Context) = prefs(c).getString("downloadQuality",null) ?: quality(c)
     fun effect(c:Context,id:Int){
         session=id
         runCatching { spatial?.release() }
@@ -41,6 +42,9 @@ internal object PlaybackOptions {
             if(limit in listOf(0,64,128,256,512,1024))edit.putInt("cacheMB",limit)
             for(key in listOf("skip","wifiOnly","fade","stopClose","spatial","usb","floatOutput","fast","hideBars"))
                 edit.putBoolean(key,data.optBoolean(key))
+            val download=data.optString("downloadQuality")
+            if(download in listOf("best","medium","low")) edit.putString("downloadQuality",download)
+            else edit.remove("downloadQuality")
             for(key in listOf("wifi","mobile")){
                 val quality=data.optString(key)
                 if(quality in listOf("best","medium","low"))edit.putString(key,quality)

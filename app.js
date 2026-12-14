@@ -417,9 +417,9 @@ function spotifyHome(){
   const {items,failed,pending}=spotifyChart(chartRegion);
   if(items.length)planWarmup();
   const expanded=onHash('#populer');
-  const regions=chartRegions.map(r=>`<option value="${r.id}" ${r.id===chartRegion?'selected':''}>${r.l}</option>`).join('');
+
   const header=`<div class="sec-h chart-head"><h2>Lagu populer</h2>
-    <select id="region" aria-label="Negara tangga lagu">${regions}</select>
+    ${choiceButton('region',chartRegions.find(r=>r.id===chartRegion).l)}
     ${expanded?'': '<a href="#populer">Lihat semua</a>'}</div>`;
   const nav=!expanded&&items.length>4?`<button data-act="pageHits" data-dir="-1" aria-label="Peringkat sebelumnya">‹</button>
     <button data-act="pageHits" data-dir="1" aria-label="Peringkat berikutnya">›</button>`:'';
@@ -1394,7 +1394,8 @@ function mixView(index){
     acts:bigPlay(ids,key,'Putar '+title)+`<button class="btn" data-act="station" data-key="radio-${key}" data-ctx="${ids.join(',')}">${icon('shuffle')} Acak</button>`})
     +rows(ids,{key,head:true});
 }
-const genresForHome=['Indie Indonesia','Pop Indonesia','Lagu galau','K-pop','Jazz','Lofi','R&B','Dangdut'];
+const genres=['Pop Indonesia','Indie Indonesia','R&B','K-pop','Jazz','Rock','Dangdut','Hip-hop','Elektronik','Akustik','Workout','Afrobeats','Arabic','Blues','Bollywood','Klasik','Country Americana','Dance','Hits 80s','Hits 90s','Hits 2000s','Alternative','Rock Indonesia','J-pop','Latin','Mandopop','Cantopop','Metal','Pop','Soul','Reggae','Caribbean','Chill','Commute','Feel good','Gaming','Party','Sleep'];
+const genresForHome=[...new Set(['Indie Indonesia','Pop Indonesia','Lagu galau','K-pop','Jazz','Lofi','R&B','Dangdut',...genres])];
 let playlistGenre=store.get('playlistGenre',genresForHome[0]);
 if(!genresForHome.includes(playlistGenre))playlistGenre=genresForHome[0];
 const discovering=new Set();
@@ -1419,14 +1420,61 @@ function communityShelf(){
   }
   const lists=entry.items.filter(t=>t.kind==='playlist'),albums=entry.items.filter(t=>t.kind==='album');
   return `<section class="sec" id="community"><div class="sec-h"><h2>Playlist Spotify</h2>
-    <select id="discoveryGenre" aria-label="Genre playlist">${genresForHome.map(g=>`<option ${q===g?'selected':''}>${g}</option>`).join('')}</select></div>
+    ${choiceButton('discoveryGenre',q)}</div>
     ${lists.length?spotifyCards(lists):`<button class="chip" data-act="q" data-q="${esc(q)}">Cari ${esc(q)}</button>`}
     ${albums.length?`<div class="sec-h"><h2>Album & single</h2></div>${spotifyCards(albums)}`:''}</section>`;
 }
-view.addEventListener('change',e=>{
-  if(e.target.id!=='discoveryGenre')return;
-  playlistGenre=e.target.value;store.set('playlistGenre',playlistGenre);
-  $('#community').outerHTML=communityShelf();
+function choiceButton(id,name){
+  return `<button id="${id}" class="pickTrigger" aria-haspopup="dialog"><span>${esc(name)}</span>${icon('down')}</button>`;
+}
+function openMusicPicker(id){
+  const genre=id==='discoveryGenre';
+  const items=genre?genresForHome.map(l=>({id:l,l})):chartRegions;
+  const current=genre?playlistGenre:chartRegion;
+  const dialog=document.createElement('dialog');
+  dialog.id='musicPicker';
+  dialog.className='dlg';
+  dialog.setAttribute('aria-labelledby','pickerTitle');
+  const colors=['#ff91ac','#ffba76','#b7a1ff','#86d9ff','#95e6c4','#ef9ce2','#f5db85','#95b5ff'];
+  dialog.innerHTML=`<div class="dlg-h"><h2 id="pickerTitle">${genre?label('Genre playlist','Playlist genre'):label('Tangga lagu','Charts by region')}</h2>
+    <button class="ibtn" data-close aria-label="${label('Tutup','Close')}" autofocus>${icon('x')}</button></div>
+    ${genre?`<label class="pickFind">${icon('search')}<input type="search" placeholder="${label('Cari genre','Search genres')}" aria-label="${label('Cari genre','Search genres')}"></label>`:''}
+    <div class="pickList">${items.map((item,i)=>`<button data-pick="${i}" aria-pressed="${item.id===current}">
+      <i aria-hidden="true" style="--tone:${colors[i%colors.length]}">${genre?icon(['eq','radio','heart','mic','list','moon','vol','chart'][i%8]):item.id}</i>
+      <span>${esc(item.l)}</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>`).join('')}</div><p hidden role="status">${label('Genre tidak ditemukan','No matching genre')}</p>`;
+  const list=dialog.querySelector('.pickList');
+  dialog.oninput=e=>{
+    const q=e.target.value.trim().toLowerCase();
+    for(const row of list.children)row.hidden=!row.textContent.toLowerCase().includes(q);
+    list.scrollTop=0;
+    dialog.querySelector('p').hidden=!!list.querySelector('button:not([hidden])');
+  };
+  dialog.onclick=e=>{
+    const row=e.target.closest('[data-pick]');
+    if(!row)return;
+    const value=items[row.dataset.pick].id;
+    dialog.close();
+    if(value===current)return;
+    if(genre){
+      playlistGenre=value;store.set('playlistGenre',value);
+      const shelf=$('#community');
+      if(shelf)shelf.outerHTML=communityShelf();
+    }else{
+      chartRegion=value;store.set('chartRegion',value);rerender();
+    }
+    $('#'+id)?.focus({preventScroll:true});
+  };
+  dialog.onclose=()=>dialog.remove();
+  sheetGestures(dialog,'.dlg-h',()=>dialog.open,()=>dialog.close());
+  document.body.append(dialog);
+  dialog.showModal();
+  const selected=list.querySelector('[aria-pressed=true]');
+  if(selected)list.scrollTop=Math.max(0,selected.offsetTop-list.clientHeight/2);
+}
+view.addEventListener('click',event=>{
+  const trigger=event.target.closest('.pickTrigger');
+  if(trigger)openMusicPicker(trigger.id);
 });
 function globalShelf(){
   const region=chartRegion==='WW'?'ID':'WW';
@@ -1453,7 +1501,6 @@ function videoShelf(){
     }).join('')}</div></section>`;
 }
 function exploreView(){
-  const genres=['Pop Indonesia','Indie Indonesia','R&B','K-pop','Jazz','Rock','Dangdut','Hip-hop','Elektronik','Akustik','Workout','Afrobeats','Arabic','Blues','Bollywood','Klasik','Country Americana','Dance','Hits 80s','Hits 90s','Hits 2000s','Alternative','Rock Indonesia','J-pop','Latin','Mandopop','Cantopop','Metal','Pop','Soul','Reggae','Caribbean','Chill','Commute','Feel good','Gaming','Party','Sleep'];
   return `<div class="sec-h"><h2>Suasana & aktivitas</h2><a href="#populer">Populer</a></div>
     <div class="mood-grid">${moods.map(moodTile).join('')}</div>
     <section class="sec"><div class="sec-h"><h2>Genre</h2></div><div class="moods">${genres.map(g=>
@@ -1540,7 +1587,7 @@ async function submitListen(t){
   }catch{toast('ListenBrainz · '+label('Gagal mengirim','Submission failed'))}
 }
 function advancedSettings(){
-  const q=[['best','Tertinggi','Highest'],['medium','Sekitar 128 kbps','Near 128 kbps'],['low','Hemat data','Data saver']];
+  const q=[['best','Tertinggi','Highest'],['medium','128 kbps · ±58 MB/jam','128 kbps · ~58 MB/h'],['low','Hemat data','Data saver']];
   const flag=(k,id,en)=>preference(k,label(id,en));
   return `<section><h2>${label('Sumber & kualitas','Sources & quality')}</h2>
     ${pick('tolerance','Selisih durasi Spotify','Spotify match tolerance',[5,10,15,30,60].map(n=>[String(n),n+' s',n+' s']),'30')}
@@ -1582,6 +1629,8 @@ function advancedSettings(){
   </section>
   <section><h2>${label('Unduhan','Downloads')}</h2>
     <a href="#unduhan">${icon('download')} ${label('Lihat unduhan','View downloads')} <small>${downloaded.size}</small></a>
+    ${android?pick('downloadQuality','Kualitas unduhan','Download quality',[['network','Ikuti jaringan','Match streaming'],...q],'network')+
+      '<p class="small">'+label('Untuk unduhan katalog baru. Berkas lama tidak berubah.','For new catalog downloads. Existing files stay unchanged.')+'</p>':''}
     ${android?flag('wifiOnly','Unduh hanya lewat Wi-Fi','Start downloads on Wi-Fi only'):''}
     ${android?flag('autoLike','Unduh lagu yang baru disukai','Download newly liked songs'):flag('autoLike','Unduh favorit Alun Originals baru','Download newly liked Alun Originals')}
     <button data-act="clearDownloads" ${downloaded.size?'':'disabled'}>${icon('trash')} ${label('Hapus semua unduhan','Remove all downloads')}</button>
@@ -2876,7 +2925,7 @@ $('#bLyr').onclick=$('#lyricLine').onclick=()=>{
   if(!mobilePlayer.matches)return minimizePlayer();
   if(!$('#np').classList.contains('open'))$('#bQueue').click();
   setTab('l');
-  $('#tabL').focus();
+  $('#tabL').focus({preventScroll:true});
 };
 // Preview the live player while dragging up. Commit navigation only on release.
 let openingFrom=null;
@@ -2943,11 +2992,17 @@ function miniGestures(element){
   },{passive:false});
   element.addEventListener('touchcancel',()=>finish(false),{passive:true});
 }
-miniGestures($('.player'));
+const miniPlayer=$('.player');
+miniGestures(miniPlayer);
+miniPlayer.addEventListener('click',event=>{
+  if(!mobilePlayer.matches||onHash('#putar')||originLayer||event.defaultPrevented)return;
+  if(event.target.closest('button,input,a,[data-act]'))return;
+  expandPlayer();
+});
 $('#pLike').onclick=()=>cur()&&toggleLike(cur().id);
 function closeDrawer(){$('#np').classList.remove('open');$('#np').dispatchEvent(new Event('close'));$('#bQueue').setAttribute('aria-pressed','false')}
 $('#bQueue').onclick=()=>{setTab('q');
-  const open=!$('#np').classList.contains('open');$('#np').classList.toggle('open',open);$('#bQueue').setAttribute('aria-pressed',open);if(open)$('#tabQ').focus()};
+  const open=!$('#np').classList.contains('open');$('#np').classList.toggle('open',open);$('#bQueue').setAttribute('aria-pressed',open);if(open)$('#tabQ').focus({preventScroll:true})};
 $('#npClose').onclick=()=>{
   closeDrawer();
   (mobilePlayer.matches&&location.hash!=='#putar'?$('#pCover'):$('#bQueue')).focus();
@@ -2973,7 +3028,7 @@ function setTab(t){
   if(changed&&!reduce&&pane.animate)pane.animate([{opacity:.35,translate:(t==='l'?10:-10)+'px 0'},{opacity:1,translate:'0 0'}],{duration:185,easing:'ease-out'});
 }
 $('#tabQ').onclick=()=>setTab('q');$('#tabL').onclick=()=>setTab('l');
-$('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const t=S.npTab==='q'?'l':'q';setTab(t);$(t==='q'?'#tabQ':'#tabL').focus()}});
+$('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const t=S.npTab==='q'?'l':'q';setTab(t);$(t==='q'?'#tabQ':'#tabL').focus({preventScroll:true})}});
 $('#bTimer').onclick=openTimer;
 $('#sleepSeg').onclick=event=>{
   const target=event.target.closest('[data-sleep]');
@@ -3217,7 +3272,7 @@ window.addEventListener('hashchange',()=>{
   restoringPage=false;
   if(page==='putar'&&originLayer){
     originLayer.scrollTop=returnScroll;
-    settlePlayer(openingFrom??innerHeight,0,openingFrom===null?285:205);
+    settlePlayer(openingFrom??innerHeight,0,openingFrom===null?375:205);
     if(keyboardNavigation)$('#collapsePlayer').focus({preventScroll:true});
   }else if(keyboardNavigation&&returning&&originFocus?.isConnected&&!originFocus.matches('input,textarea')){
     originFocus.focus({preventScroll:true});

@@ -1240,7 +1240,23 @@ body:not(.full-player) .app :is(.top,.player,.tabbar){background:var(--mist);bor
 .large :is(.scroller .card b,.hit b,.tr .tp b,.video-strip b,.sp-row b){font-size:18px}
 
 #discoveryGenre{max-width:46%;border:none;border-radius:24px;color:inherit;background:var(--paper2);padding:9px;font-size:13px}
-#discoveryGenre option{color:var(--ink);background:var(--paper)}
+button.pickTrigger{display:inline-flex;min-width:0;align-items:center;gap:4px;cursor:pointer}
+.pickTrigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickTrigger svg{width:16px;height:16px;flex:none;fill:currentColor;opacity:.7}
+#musicPicker[open]{display:flex;flex-direction:column;max-height:min(78dvh,660px);overflow:hidden;padding-inline:18px}
+#musicPicker .dlg-h{margin-bottom:10px;flex:none}
+#musicPicker .ibtn{background:var(--paper2);border-radius:50%}
+.pickFind{display:flex;gap:10px;align-items:center;background:var(--paper2);border-radius:16px;padding:0 14px;margin-bottom:10px;flex:none}
+.pickFind svg,.pickList svg{height:20px;width:20px;fill:currentColor}
+.pickFind input{border:none;min-width:0;flex:1;height:44px;background:none;color:inherit;font:inherit;font-size:16px}
+.pickList{position:relative;min-height:0;overflow:auto;overscroll-behavior:contain}
+.pickList button{display:flex;align-items:center;gap:14px;border:none;background:none;border-radius:16px;color:inherit;width:100%;text-align:left;font:600 16px var(--f);padding:9px 12px;cursor:pointer}
+.pickList button[hidden]{display:none}
+.pickList button[aria-pressed=true]{background:#ef71951c;background:color-mix(in srgb,var(--acc) 13%,transparent)}
+.pickList button>svg{margin-left:auto;color:var(--acc);flex:none}
+.pickList button[aria-pressed=false]>svg{visibility:hidden}
+.pickList i{display:grid;place-items:center;width:36px;height:36px;flex:none;background:#ffffff12;color:var(--tone);background:color-mix(in srgb,var(--tone) 18%,var(--paper));color:light-dark(color-mix(in srgb,var(--tone) 46%,black),var(--tone));border-radius:12px;font:700 13px var(--f)}
+.pickList button:active{background:var(--paper2)}
 #community .scroller+.sec-h{margin-top:28px}
 .preferences input[data-display]{display:block;position:relative}
 .preferences input[data-display]:before{position:absolute;left:3px;top:3px}
@@ -1529,8 +1545,12 @@ button:not(#bPlay)[aria-busy=true]{position:relative}
 .full-player .app.moving-player .main::before{animation-play-state:paused!important}
 @media(max-width:760px){
   body:not(.full-player) .player{touch-action:pan-x}
-  .full-player .app{transform:translateZ(0)}
-  .full-player .app::before{position:absolute}
+  .full-player .app{transform:translateZ(0);overflow-x:hidden}
+  .full-player .app::before{position:absolute;inset:0}
+  /* Keep the hidden drawer inside the player's scroll width while focus changes. */
+  .full-player .np{transform:none;transition:none;visibility:hidden}
+  .full-player .np.open{visibility:visible}
+  body:not(.full-player) .player{cursor:pointer}
 }
 .full-player .app.moving-player::before{position:absolute}
 @media(max-width:760px){
@@ -1555,14 +1575,14 @@ button:not(#bPlay)[aria-busy=true]{position:relative}
 }
 
 @media(max-width:760px){
-  dialog:is(#audioPanel,#songSheet,#dlgTimer,#dlgSound){
+  dialog:is(#musicPicker,#audioPanel,#songSheet,#dlgTimer,#dlgSound){
     margin:auto 0 0;width:100%;max-width:100%;border-radius:26px 26px 0 0;
     overscroll-behavior:contain;padding-top:10px;padding-bottom:calc(22px + env(safe-area-inset-bottom))
   }
-  dialog:is(#audioPanel,#songSheet,#dlgTimer,#dlgSound) :is(.sheetIntro,.dlg-h){
+  dialog:is(#musicPicker,#audioPanel,#songSheet,#dlgTimer,#dlgSound) :is(.sheetIntro,.dlg-h){
     position:relative;padding-top:16px;touch-action:pan-x
   }
-  dialog:is(#audioPanel,#songSheet,#dlgTimer,#dlgSound) :is(.sheetIntro,.dlg-h)::before{
+  dialog:is(#musicPicker,#audioPanel,#songSheet,#dlgTimer,#dlgSound) :is(.sheetIntro,.dlg-h)::before{
     content:'';position:absolute;top:0;left:calc(50% - 18px);width:36px;height:4px;
     border-radius:4px;background:currentColor;opacity:.32
   }

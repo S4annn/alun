@@ -136,7 +136,7 @@ const languageUI=(()=>{
     [/^(.+?)[\s\u00a0]+·[\s\u00a0]+(\d+) lagu pilihan$/,'$1 · $2 featured songs'],
     [/^Unduh /,'Download '],[/^Berhenti dalam /,'Stops in '],[/^Tidur /,'Sleep '],
     [/^Hai, (.+)$/,'Hi, $1'],[/^(.+) · Tamu$/,'$1 · Guest'],[/^(.+) · Akun lokal$/,'$1 · Local account'],
-    [/^Berikutnya · (\d+) lagu( · acak)?$/,(_,n,shuffle)=>'Up next · '+n+' tracks'+(shuffle?' · shuffle':'')],
+    [/^Berikutnya · (\d+) lagu( · acak)?$/,(_,n,shuffle)=>'Up next · '+n+(n==='1'?' track':' tracks')+(shuffle?' · shuffle':'')],
     [/^(\d+) lagu dihapus$/,'$1 tracks removed'],[/^Hapus \((\d+)\)$/,'Remove ($1)'],
     [/^(.+ · )?(\d+) lagu( pilihan)?( · putar acak)?(, .*)?$/,(_,prefix,n,picks,mix,time)=>(prefix||'')+n+(picks?' featured':'')+(n==='1'?' song':' songs')+(mix?' · shuffle':'')+(time||'').replace('mnt','min').replace('dtk','sec')],
     [/^(\d+) (dtk|detik)$/,'$1 sec'],[/^(\d+) (mnt|menit)$/,'$1 min'],[/^Populer · /,'Popular · '],
@@ -363,7 +363,7 @@ const profiles = (() => {
     document.querySelector('#welcome').hidden = true;
     document.querySelector('#app').hidden = false;
     const script = document.createElement('script');
-    script.src = 'app.js?v=37';
+    script.src = 'app.js?v=38';
     script.onerror = () => {document.querySelector('#welcome').hidden=false;notice.textContent='Alun gagal dimuat. Muat ulang halaman.'};
     document.body.append(script);
   }

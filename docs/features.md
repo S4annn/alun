@@ -1,4 +1,4 @@
-# Alun 1.5.4 · Cakupan fitur
+# Alun 1.5.5 · Cakupan fitur
 
 Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. Setiap baris memisahkan kemampuan yang tersedia, keterbatasan, dan pekerjaan tersisa. Fitur Android yang tercantum sudah masuk kode APK. Pengujian perangkat fisik masih diperlukan. Fitur bertanda **Konfigurasi** tidak tampil pada instalasi publik tanpa layanan terkait.
 
@@ -8,9 +8,9 @@ Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. S
 | 02 | Urutan sumber | Android mencoba audio YouTube dan menyegarkan alamat yang kedaluwarsa sekali saat 403. Originals memiliki sumber sendiri. | Belum ada urutan sumber yang bisa digeser, JioSaavn, katalog YouTube Music dengan akun, server addon, pergantian sumber otomatis ke kualitas lebih baik, atau lossless. |
 | 03 | Akun dan integrasi | **Konfigurasi** Supabase untuk Google, Spotify dan Discord di web dan Android. Izin web terpisah untuk otorisasi Google Drive, membaca playlist YouTube, Spotify playlist serta Liked Songs. ListenBrainz dapat dihubungkan per sesi. | Belum ada identitas Google permanen, sinkronisasi dua arah, Discord Rich Presence atau Last.fm. Impor akun dibatasi halaman pertama, maksimal 50 daftar dan 50 item per daftar. |
 | 04 | Dengar berdua | Tamu bisa menjadi host atau mengikuti lewat WebRTC. **Konfigurasi** relay WebSocket memberikan kode singkat, dua peserta, sinkronisasi lagu, jeda dan posisi, serta usulan lagu dari tombol tambah antrean saat host punya antrean. | Belum ada grup besar, daftar identitas akun, indikator ping, penyuntingan antrean bersama penuh atau sinkronisasi presisi sampel. Server publik belum terpasang. |
-| 05 | Wi-Fi | Android menyimpan pilihan tertinggi, mendekati 128 kbps atau paling hemat. Berlaku untuk stream baru. | Bergantung pada format sumber. Belum ada lossless, jaminan 320 kbps atau estimasi MB per jam per pilihan. |
+| 05 | Wi-Fi | Android menyimpan pilihan tertinggi, mendekati 128 kbps atau paling hemat. Berlaku untuk stream baru. | Bergantung pada format sumber. Estimasi 58 MB per jam berlaku untuk 128 kbps. Belum ada lossless atau jaminan 320 kbps. |
 | 06 | Data seluler | Pilihan kualitas terpisah dengan tiga tingkat yang sama. Koneksi non-Wi-Fi memakai profil ini. | Tidak mengganti stream di tengah lagu. Label koneksi menunjukkan profil stream berikutnya. Bitrate bergantung pada sumber. |
-| 07 | Unduhan | Android menangani hingga dua transfer sekaligus dan mencoba memakai ulang bagian awal audio dari cache untuk URL yang sama. Android menyediakan unduhan per lagu dari menu •••, progres, hapus, dan unduhan saat disukai. Android bisa membatasi awal transfer ke Wi-Fi. Ukuran ditampilkan. | Web terbatas pada 10 Originals. Katalog Android memerlukan sumber yang tersedia dan ukuran file yang diketahui. Belum ada pilihan kualitas file, ekspor audio, pengunduhan ulang otomatis dua kali sehari, unduh semua favorit lama, atau penghentian otomatis saat Wi-Fi terputus. |
+| 07 | Unduhan | Android menangani hingga dua transfer sekaligus dan mencoba memakai ulang bagian awal audio dari cache untuk URL yang sama. Android menyediakan unduhan per lagu dari menu •••, progres, hapus, dan unduhan saat disukai. Android bisa membatasi awal transfer ke Wi-Fi. Ukuran ditampilkan. | Web terbatas pada 10 Originals. Katalog Android memerlukan sumber yang tersedia dan ukuran file yang diketahui. Kualitas unduhan baru bisa mengikuti jaringan, memilih tingkat tertinggi, mendekati 128 kbps, atau menghemat data. Belum ada ekspor audio, pengunduhan ulang otomatis dua kali sehari, unduh semua favorit lama, atau penghentian otomatis saat Wi-Fi terputus. |
 | 08 | Keluaran audio | Ketuk persentase volume untuk membuka panel keluaran Android. Android memakai jalur standar atau mengizinkan float 32-bit pada sumber kompatibel setelah mulai ulang. Preferensi DAC USB, perataan bagian keras stereo PCM 16-bit, dan syarat perangkat eksternal terhubung. | DAC perlu terhubung saat pengaturan diterapkan. Koneksi eksternal tidak memastikan rute aktif. Belum ada bit-perfect, pengukuran LUFS per lagu atau konfirmasi format keluaran DAC. Float dapat melewati pemrosesan PCM. |
 | 09 | Transisi dan efek | Android mendukung lewati hening, fade 30 detik terakhir timer, pelebaran stereo jika tersedia, EQ tujuh pita dan keseimbangan kiri/kanan stereo 16-bit. | Tidak menjamin Dolby Atmos, spatial multikanal atau ambang hening satu detik. Rentang EQ mengikuti efek sistem. |
 | 10 | Crossfade dan Automix | Kode dek web audio langsung mendukung transisi manual dan perhitungan 2–8 detik berdasarkan durasi. | Aktif di web untuk pasangan lagu Originals, termasuk berkas offline. Tidak aktif pada Media3 atau IFrame. Belum ada model Automix, unduh model, pemilihan beban CPU atau pencocokan ketukan. |
@@ -40,20 +40,20 @@ Nomor mengacu pada urutan 28 tangkapan layar pengaturan dan navigasi BitChord. S
 | Pemutar | Tarik sampul ke bawah. Halaman asal terlihat mengikuti jarak tarikan. Lepas sebelum 30% untuk kembali atau kibaskan untuk menutup. Menggeser ke atas saat melepas membatalkan penutupan. | Tarik mini player ke atas untuk membuka. Lepaskan lebih awal untuk membatalkan. Pengujian kelancaran pada berbagai perangkat masih diperlukan. |
 | Antrean | Tarik pegangan untuk mengubah urutan. Geser baris ke kiri untuk menghapus, atau ke kanan untuk memutar setelah lagu aktif. Gunakan Batalkan setelah menghapus. | Perlu uji daftar panjang pada ponsel fisik. Antrean lintas perangkat belum tersedia. |
 | Lirik | Gulir sendiri untuk membaca bagian lain. Sorotan tetap bergerak. Pemusatan otomatis berlanjut 4,5 detik setelah gerakan terakhir. Ketuk baris untuk langsung kembali mengikuti lagu. | Sorotan per kata membutuhkan Enhanced LRC. Baris terjemahan harus ada dalam file di waktu yang sama. Belum ada penerjemahan otomatis. |
-| Panel | Tarik judul antrean, lirik, menu lagu, timer, pengaturan audio atau keluaran audio. Mengubah volume dan posisi lagu tidak memicu gestur tutup. | Dialog formulir tetap memakai tombol tutup agar masukan tidak terhapus karena tarikan. |
+| Panel | Tarik judul pilihan genre, tangga lagu, antrean, lirik, menu lagu, timer, pengaturan audio atau keluaran audio. Mengubah volume dan posisi lagu tidak memicu gestur tutup. | Dialog formulir tetap memakai tombol tutup agar masukan tidak terhapus karena tarikan. |
 | Aksesibilitas | Aktifkan Kurangi animasi. Gestur tetap bekerja tanpa pergeseran visual. Escape menutup lapisan aktif terlebih dahulu. | Perlu pengujian TalkBack, ukuran teks besar dan refresh rate tinggi di perangkat fisik. |
 
 Pembanding interaksi meliputi [antrean Spotify](https://support.spotify.com/us/article/play-queue/), [Now Playing](https://support.spotify.com/us/article/now-playing/), [Jam](https://support.spotify.com/us/article/jam/) serta tangkapan layar [BitChord](https://github.com/kushagrasinghx/BitChord). Kontrol perangkat jarak jauh seperti Connect, undangan QR, serta kontrol peserta grup masih memerlukan pekerjaan terpisah.
 
 ## Perubahan terbaru
 
-- 1.5.4 menggabungkan gerakan sentuh per frame dan hanya menggeser posisi layar saat ditarik. Tombol judul tidak lagi bergaris bawah dan fokus keyboard dipertahankan.
+- 1.5.5 menggabungkan gerakan sentuh per frame dan hanya menggeser posisi layar saat ditarik. Tombol judul tidak lagi bergaris bawah dan fokus keyboard dipertahankan.
 - Android bisa menyiapkan kecocokan, alamat stream dan 96 KiB awal audio dalam cache sementara untuk satu lagu teratas yang belum diunduh serta lagu berikutnya saat memutar tangga lagu. Aktif secara bawaan pada Wi-Fi tanpa batas kuota yang terdeteksi saat riwayat aktif. Matikan di Performa jika ingin menghindari permintaan tambahan. Ini menggunakan jaringan dan tidak menyimpan file lagu offline.
 - Lirik mendukung penanda kata seperti `[00:01.00]<00:01.00>Langit <00:02.00>biru`. Untuk baris pendamping, tambahkan misalnya `[00:01.00]Blue sky` pada baris baru.
 - Crossfade dan AutoMix web bekerja untuk dua Originals berurutan. Gunakan timer akhir lagu untuk menghentikan pemutaran tanpa memulai transisi.
 
 
-- 1.5.4 mempertahankan halaman aktif saat memilih lagu. Ketuk sampul untuk memperbesar pemutar. Uji geser kiri dan kanan, lalu aktifkan pembukaan otomatis di Pemutar dan lirik untuk menguji kedua mode.
+- 1.5.5 mempertahankan halaman aktif saat memilih lagu. Ketuk sampul, judul, artis atau ruang kosong pada pemutar mini untuk memperbesarnya. Tombol putar dan lanjut tetap terpisah. Uji geser kiri dan kanan, lalu aktifkan pembukaan otomatis di Pemutar dan lirik untuk menguji kedua mode.
 - Di Android, daftar putar yang sama bisa dipakai kembali saat melewati lagu. Batas awal buffer berubah dari 500 ke 300 ms. Waktu mencari rekaman dan membuka koneksi tetap bergantung pada penyedia.
 - Saat mengunduh, aplikasi memeriksa cache untuk URL yang sama. Jika server tidak mendukung kelanjutan transfer, aplikasi memakai respons lengkap. Rekaman dengan judul sama menampilkan durasi di dekat judul di daftar unduhan.
 
@@ -62,6 +62,10 @@ Pembanding interaksi meliputi [antrean Spotify](https://support.spotify.com/us/a
 - Menu lagu menyediakan pilihan rekaman lain untuk sesi pemutaran. File lama dan playlist tersimpan tidak diganti otomatis.
 - Pencarian lirik mencoba nama penyanyi utama dan nama kolaborasi. Panel lirik menyediakan tombol coba lagi saat pencarian gagal.
 - Tombol Kembali di Android menutup dialog atau panel sebelum berpindah halaman.
+
+## Pilihan di beranda
+
+Ketuk nama genre di samping Playlist Spotify untuk mencari di antara 40 pilihan. Genre terakhir disimpan dalam profil lokal. Pilihan wilayah di samping Lagu populer mengubah tangga lagu secara terpisah.
 
 ## Prioritas pengujian
 

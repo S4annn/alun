@@ -10,6 +10,14 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  const go=h=>p.evaluate(h=>location.hash=h,h);
  await p.goto((process.argv[2]||'http://127.0.0.1:8624')+'/app');
  await p.fill('[name=nickname]','Test');await p.click('#enter');await p.waitForSelector('#pImg[src]',{state:'attached'});
+ await p.tap('#discoveryGenre');
+ await p.fill('#musicPicker input','jazz');
+ assert.equal(await p.locator('.pickList button:visible').count(),1);
+ await p.tap('.pickList button:visible');
+ await p.waitForSelector('#musicPicker',{state:'detached'});
+ assert.equal(await p.innerText('#discoveryGenre'),'Jazz');
+ await p.tap('#region');
+ await p.tap('#musicPicker [data-close]');
  await go('unduhan');await p.click('[data-act=original]');await p.waitForTimeout(450);
  await p.evaluate(()=>document.querySelector('#main').scrollTop=80);
  const pos=()=>p.evaluate(()=>document.querySelector('#main').scrollTop);
@@ -20,6 +28,22 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  assert.equal(await p.locator('#pTitle').evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
  const mini=await p.locator('.player').boundingBox();
  const y=Math.round(mini.y+mini.height/2);
+ await p.touchscreen.tap(mini.x+4,y);
+ await p.waitForURL('**#putar');
+ await p.waitForTimeout(480);
+ const assertAligned=async()=>{
+   await p.waitForTimeout(350);
+   const box=await p.locator('#np').boundingBox();
+   assert.equal(box.x,0);
+   assert.equal(box.width,p.viewportSize().width);
+   assert.equal(await p.locator('#app').evaluate(el=>el.scrollLeft),0);
+ };
+ for(const trigger of ['#bQueue','#bLyr']){
+   await p.tap(trigger);
+   await assertAligned();
+   await p.tap('#npClose');
+ }
+ await p.tap('#collapsePlayer');await p.waitForURL('**#unduhan');await p.waitForTimeout(350);
  await touch('Start',y);await touch('Move',y-54);
  assert(Math.abs(await top()-(y-54))<5);
  await touch('End');await p.waitForTimeout(330);

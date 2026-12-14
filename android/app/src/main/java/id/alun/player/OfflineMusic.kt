@@ -63,6 +63,7 @@ internal object OfflineMusic {
 
     private fun saveTrack(c:Context,id:String,call:PluginCall,progress:(String,Int)->Unit){
         val target=catalogFile(c,id)
+        val quality=PlaybackOptions.downloadQuality(c)
         val temp=File(target.path+".part")
         val metadata=org.json.JSONObject()
             .put("title",call.getString("title").orEmpty().take(220))
@@ -70,7 +71,7 @@ internal object OfflineMusic {
             .put("duration",call.getDouble("duration") ?: 0.0)
         try {
             for(attempt in 0..1){
-                val url=AudioSource.resolve(id)
+                val url=AudioSource.resolve(id,quality)
                 val sizeHint=try { if(attempt==0)cachedPrefix(id,url,temp) else -1L } catch(_:Exception){ -1L }
                 val offset=if(sizeHint>0)temp.length() else 0L
                 if(offset==sizeHint){
@@ -83,7 +84,7 @@ internal object OfflineMusic {
                 }.build()
                 val done=http.newCall(request).execute().use { response ->
                     if((response.code==403 || (offset>0 && response.code==416)) && attempt==0){
-                        AudioSource.invalidate(id)
+                        AudioSource.invalidate(id,quality)
                         return@use false
                     }
                     val append=offset>0 && response.code==206 &&

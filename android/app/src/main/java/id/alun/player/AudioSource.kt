@@ -31,11 +31,11 @@ object AudioSource : Downloader() {
     }
 
     private val lookups=listOf("best","medium","low").associateWith { q -> StreamLookup { extract(it,q) } }
-    private val urls get() = lookups[network()] ?: lookups.getValue("best")
+    private fun lookup(quality:String) = lookups[quality] ?: lookups.getValue("best")
     var network:()->String = {"best"}
-    fun warm(id:String) { if(valid.matches(id))urls.warm(id) }
-    fun invalidate(id:String) = urls.invalidate(id)
-    fun resolve(id:String):String = urls.resolve(id)
+    fun warm(id:String) { if(valid.matches(id))lookup(network()).warm(id) }
+    fun invalidate(id:String,quality:String=network()) = lookup(quality).invalidate(id)
+    fun resolve(id:String,quality:String=network()):String = lookup(quality).resolve(id)
 
     private fun extract(id: String,quality:String): String {
         require(valid.matches(id))
