@@ -1,6 +1,11 @@
 {
   "buildCommand": "mkdir -p public && cp -R art audio download *.js *.png style.css manifest.webmanifest catalog.json public/ && cp index.html public/player.html && cp download/index.html public/index.html",
   "outputDirectory": "public",
+  "functions": {
+    "api/*.py": {
+      "excludeFiles": "{download/**,public/**,art/**,audio/**,**/*.apk}"
+    }
+  },
   "rewrites": [
     {
       "source": "/app",
