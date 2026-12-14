@@ -7,34 +7,28 @@ const translations={
   "Lewati navigasi": "Skip navigation",
   "Fitur": "Features",
   "Cara pasang": "Install",
-  "Tentang": "About",
   "Buka web": "Open web",
   "Musikmu,": "Your music,",
   "ritmemu.": "your rhythm.",
-  "Susun mix, ikuti lirik, dan dengarkan lagu bareng teman tanpa perlu akun.": "Build a mix, follow the lyrics, and listen with friends. No account required.",
   "Unduh APK": "Download APK",
   "13,9 MB": "13.9 MB",
   "Versi uji": "Test build",
   "Lihat Beranda": "Show home",
-  "01   /   DEMO INTERAKTIF": "01  /  INTERACTIVE DEMO",
-  "Bagian favorit?": "Favorite part?",
-  "Putar lagi.": "Play it again.",
-  "Geser titik A dan B untuk memilih potongan musik. Tekan putar dan dengarkan bagian itu berulang.": "Move A and B to select a passage. Press play to hear it on repeat.",
+  "Putar": "On",
+  "lagi.": "repeat.",
+  "Geser A dan B untuk mengulang bagian favoritmu.": "Drag A and B to loop your favorite part.",
   "Ulang A–B": "Loop A–B",
   "Atur ulang": "Reset",
-  "02   /   FITUR ALUN": "02  /  FEATURES",
-  "Di balik": "Behind the",
-  "layar.": "screen.",
   "Mix durasi": "Timed mix",
-  "Waktu perjalananmu 15 menit? Pilih sumber dan durasinya. Alun menyusun lagu utuh yang paling mendekati target. Simpan hasilnya sebagai playlist.": "Taking a 15-minute ride? Pick a source and duration. Alun finds whole songs that fit your time. Save the mix as a playlist.",
+  "Tentukan durasi, Alun yang menyusun lagunya.": "Choose a duration. Alun builds the mix.",
   "Beranda pilihanmu": "Your home screen",
-  "Pilih bagian yang tampil paling atas, telusuri Spotify Top 50 dari enam wilayah, dan simpan album atau playlist favorit di Koleksi.": "Choose what comes first, browse Spotify Top 50 across six regions, and save albums or playlists to your library.",
+  "Atur urutan album, playlist, dan tangga lagu.": "Reorder albums, playlists and charts.",
   "Lirik yang mengikuti lagu": "Synced lyrics",
-  "Buka mode Fokus Lirik untuk memperbesar teks. Kalau waktunya kurang pas, atur kapan baris lirik muncul untuk setiap lagu yang mendukungnya.": "Open Lyrics Focus for larger text. Adjust the timing for each track with synced lyrics.",
+  "Ikuti tiap baris atau sesuaikan waktunya.": "Follow each line or fine-tune the timing.",
   "Pengulangan A–B": "A–B loop",
-  "Tandai bagian yang ingin kamu latih dari menu lagu. Di Android, musik bisa mengulang bagian itu saat Alun berjalan di latar belakang.": "Mark the section you want to practice in the track menu. On Android, the loop keeps playing in the background.",
+  "Ulangi satu bagian lagu untuk latihan.": "Repeat a section while you practice.",
   "Dengar berdua": "Listen together",
-  "Tukar kode dengan teman tepercaya. Coba jaringan berbeda jika koneksi langsung tersedia, atau gunakan Wi-Fi yang sama. Biarkan Alun terbuka di kedua perangkat dan pastikan keduanya terhubung ke internet.": "Exchange codes with a trusted friend. Try different networks if a direct connection is possible, or use the same Wi-Fi. Keep Alun open and both devices online.",
+  "Bagikan kode untuk mendengarkan lagu bersama.": "Share a code to listen together.",
   "Pasang": "Install",
   "Bagaimana cara memasangnya?": "How do I install it?",
   "Unduh dan buka Alun-1.6.1.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.": "Download and open Alun-1.6.1.apk. If prompted, allow installs from your browser. Choose Install or Update. You can turn that permission off afterwards.",
@@ -45,9 +39,6 @@ const translations={
   "Detail file dan verifikasi": "File details and verification",
   "Alun 1.6.1 · APK debug · id.alun.player · 13.938.001 byte": "Alun 1.6.1 · Debug APK · id.alun.player · 13,938,001 bytes",
   "Salin SHA-256": "Copy SHA-256",
-  "Satu lagu": "One more",
-  "lagi?": "song?",
-  "Alun adalah pemutar musik independen untuk Android dan web. Mulai dengan nama panggilan, tanpa perlu daftar.": "Alun is an independent music player for Android and the web. Start with a nickname. No sign-up required.",
   "Pemutar web": "Web player",
   "Dokumentasi": "Documentation",
   "Laporkan bug": "Report a bug",
@@ -72,7 +63,6 @@ const translations={
   "Beranda Alun dengan tangga lagu Spotify Indonesia": "Alun home with Spotify Indonesia charts",
   "Tampilkan pemutar di depan": "Bring player forward",
   "Pemutar Alun menampilkan lagu Backburner": "Alun playing Backburner",
-  "Gulir ke demo": "Scroll to demo",
   "Putar demo": "Play demo",
   "Jeda demo": "Pause demo",
   "Awal bagian": "Start of loop",
@@ -153,7 +143,9 @@ for(const card of document.querySelectorAll('.choices details')){
     for(const other of document.querySelectorAll('.choices details'))if(other!==card)other.open=false;
     const photo=card.dataset.photo;
     $('.sample').classList.toggle('full',['player','home'].includes(photo));
-    $('#featureImage').src='/download/'+photo+'.png';
+    const preview=$('#featureImage');
+    preview.src='/download/'+photo+'.png';
+    if(!motion.matches)preview.animate([{opacity:.45,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
     $('#featureImage').alt=card.querySelector('summary').textContent;
   });
 }
@@ -172,7 +164,7 @@ function sizeRibbon(){
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   stars=Array.from({length:Math.ceil(width*.23)},()=>({
     x:rand()*width,y:rand()*height,phase:rand()*6.28,r:.35+rand(),speed:.25+rand()*.45
-  })).filter(p=>!(p.x<width*.47&&p.y<height*.64)&&!(width<=800&&p.y<height*.46));
+  })).filter(p=>p.y>height*(width<=800 ? .46 : .37));
   drawRibbon(elapsed);
 }
 function drawRibbon(time){
@@ -191,7 +183,7 @@ function drawRibbon(time){
         const y=group===0?
           .15*Math.cos(t*6.7-1.17+v*.68+sway)+.085*Math.sin(12*t+v*2.25-time*.65)+.14*(v-.5):
           .124*Math.sin(8.3*t-.8+v*1.45-sway)+.18*(v-.36)*Math.cos(t*9.2+time*.48)+.06;
-        const pos=height*(small ? .73+y*.58:.58+y+.148*(1-Math.min(1,t*1.6)));
+        const pos=height*(small ? .68+y*.68:.635+y*.84);
         if(j===-1)ctx.moveTo(x,pos);
         else ctx.quadraticCurveTo(px,py,(x+px)/2,(pos+py)/2);
         px=x;py=pos;
