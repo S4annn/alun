@@ -37,6 +37,40 @@ class AlunAudio : Plugin() {
         }
     }
     @PluginMethod
+    fun pickMusic(call:PluginCall){
+        val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type="audio/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true)
+        }
+        startActivityForResult(call,intent,"importMusic")
+    }
+    @ActivityCallback
+    private fun importMusic(call:PluginCall?,result:ActivityResult){
+        if(call==null)return
+        val data=result.data
+        if(result.resultCode!=Activity.RESULT_OK||data==null){call.resolve();return}
+        val selected=linkedSetOf<android.net.Uri>()
+        data.data?.let {selected.add(it)}
+        data.clipData?.let { clips ->
+            for(i in 0 until clips.itemCount)clips.getItemAt(i).uri?.let {selected.add(it)}
+        }
+        if(selected.size>50){call.reject("Limit 50");return}
+        val app=context.applicationContext
+        java.util.concurrent.Executors.newSingleThreadExecutor().apply {
+            execute {
+                var added=0
+                var errors=0
+                for(uri in selected){
+                    try { if(OfflineMusic.importDocument(app,uri))added++ }
+                    catch(_:Exception){errors++}
+                }
+                call.resolve(JSObject().put("added",added).put("failed",errors))
+            }
+            shutdown()
+        }
+    }
+    @PluginMethod
     fun downloads(call:PluginCall) {
         OfflineMusic.update(context,call){ id,percent ->
             notifyListeners("downloadProgress",JSObject().apply {
@@ -170,6 +204,23 @@ class AlunAudio : Plugin() {
     }
 
     @PluginMethod
+    fun castOriginal(call:PluginCall){
+        val file=OfflineMusic.originalName(call.getString("vid").orEmpty())
+        if(file==null){call.reject("Unavailable");return}
+        activity.runOnUiThread {
+            CastSender.show(activity,call,file)
+        }
+    }
+    @PluginMethod
+    fun castSettings(call:PluginCall){
+        activity.runOnUiThread {
+            try{
+                activity.startActivity(Intent(android.provider.Settings.ACTION_CAST_SETTINGS))
+                call.resolve()
+            }catch(_:Exception){call.reject("Cast unavailable")}
+        }
+    }
+    @PluginMethod
     fun outputPanel(call: PluginCall) {
         activity.runOnUiThread {
             try {
@@ -221,9 +272,9 @@ class AlunAudio : Plugin() {
                 val items=(0 until queue.length()).map { i ->
                     val song=queue.getJSONObject(i)
                     val id=song.getString("vid")
-                    require(id.matches(Regex("[a-zA-Z0-9_-]{11}")))
+                    require(id.matches(Regex("[a-zA-Z0-9_-]{11}"))||OfflineMusic.personal(id))
                     val direct=OfflineMusic.local(context,id)?.let { android.net.Uri.fromFile(it).toString() }
-                        ?: song.optString("audioUrl").takeIf { it.startsWith("https://") }
+                        ?: if(OfflineMusic.personal(id))error("Missing imported audio") else song.optString("audioUrl").takeIf { it.startsWith("https://") }
                     val meta=MediaMetadata.Builder().setTitle(song.getString("title"))
                         .setArtist(song.getString("artist")).build()
                     MediaItem.Builder().setMediaId(id).setUri(direct ?: "alun://track/$id")

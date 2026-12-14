@@ -25,6 +25,7 @@ internal object OfflineMusic {
         "AlunMix0009" to Song("senja-malioboro.mp3", 1608350L, "382241114324a81a39c60a5e811695a36c482e9d097b881a0612631dbab35c80"),
         "AlunMix0010" to Song("tol-tengah-malam.mp3", 1289865L, "f8c331bf1ee01a402b27d5e73d4aed802ea2afde7f048c7a271ab659ad0fad06")
     )
+    fun originalName(id:String)=songs[id]?.file
     private val worker = Executors.newFixedThreadPool(2)
     private val active=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val http = OkHttpClient()
@@ -136,8 +137,58 @@ internal object OfflineMusic {
         } finally {temp.delete()}
     }
 
+    fun personal(id:String)=id.matches(Regex("file-[a-f0-9]{32}"))
+
+    // Copy only the audio documents explicitly picked through Android Files.
+    fun importDocument(c:Context,uri:android.net.Uri):Boolean {
+        require(uri.scheme=="content")
+        val temp=File.createTempFile("music-", ".part",c.noBackupFilesDir)
+        try{
+            val digest=MessageDigest.getInstance("SHA-256")
+            requireNotNull(c.contentResolver.openInputStream(uri)).use { input ->
+                temp.outputStream().use { output ->
+                    val buffer=ByteArray(65536)
+                    var size=0L
+                    while(true){
+                        val n=input.read(buffer)
+                        if(n<0)break
+                        size+=n
+                        require(size<=256L*1024*1024)
+                        output.write(buffer,0,n)
+                        digest.update(buffer,0,n)
+                    }
+                }
+            }
+            val id="file-"+digest.digest().take(16).joinToString(""){"%02x".format(it)}
+            val reader=android.media.MediaMetadataRetriever()
+            val meta=try{
+                reader.setDataSource(temp.absolutePath)
+                fun field(key:Int)=reader.extractMetadata(key)?.trim()?.take(160)
+                require(field(android.media.MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)=="yes")
+                val duration=requireNotNull(field(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull())
+                require(duration>0)
+                val name=field(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE)
+                    ?: c.contentResolver.query(uri,arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),null,null,null)?.use {
+                        if(it.moveToFirst())it.getString(0)?.substringBeforeLast('.')?.take(160) else null
+                    }
+                org.json.JSONObject().put("size",temp.length()).put("duration",duration/1000.0)
+                    .put("title",name?:"Audio").put("artist",field(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST)?:"Local music")
+            }finally{reader.release()}
+            synchronized(this){
+                if(local(c,id)!=null)return false
+                val dest=catalogFile(c,id)
+                check(temp.renameTo(dest))
+                if(!library(c).edit().putString(id,meta.toString()).commit()){
+                    dest.delete()
+                    error("Metadata unavailable")
+                }
+            }
+            return true
+        }finally{temp.delete()}
+    }
+
     fun local(context:Context,id:String):File? {
-        if(!valid.matches(id))return null
+        if(!valid.matches(id)&&!personal(id))return null
         val song = songs[id] ?: run {
             val meta=library(context).getString(id,null) ?: return null
             return catalogFile(context,id).takeIf {it.isFile && it.length()==org.json.JSONObject(meta).optLong("size")}
@@ -156,7 +207,7 @@ internal object OfflineMusic {
                 val action = call.getString("action")
                 if (action != "list") {
                     val id=requireNotNull(call.getString("id"))
-                    require(valid.matches(id))
+                    require(valid.matches(id)||(action=="remove"&&personal(id)))
                     val song=songs[id]
                     val target=if(song==null)catalogFile(context,id) else file(context,song)
                     if (action == "remove") {

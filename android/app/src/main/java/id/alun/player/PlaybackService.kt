@@ -120,6 +120,7 @@ class PlaybackService : MediaSessionService() {
 
     private lateinit var session: MediaSession
     private var refreshed = false
+    private lateinit var transitions: TrackMix
 
     override fun onCreate() {
         super.onCreate()
@@ -147,59 +148,73 @@ class PlaybackService : MediaSessionService() {
                 spec.withUri(source).buildUpon().setKey(streamKey(id,source.toString())).build()
             }
         }
-        val renderers = object:androidx.media3.exoplayer.DefaultRenderersFactory(this){
-            override fun buildAudioSink(context:android.content.Context,enableFloatOutput:Boolean,enableAudioTrackPlaybackParams:Boolean) =
-                androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(enableFloatOutput)
-                    .setAudioProcessors(arrayOf(StereoProcessor(context))).build()
-        }.setEnableAudioFloatOutput(PlaybackOptions.enabled(this,"floatOutput"))
-        val player = ExoPlayer.Builder(this,renderers)
-            // Reduce initial startup latency, retain the normal buffer after a stall.
-            .setLoadControl(DefaultLoadControl.Builder()
-                .setBufferDurationsMs(50_000,50_000,300,2_500).build())
-            .setMediaSourceFactory(DefaultMediaSourceFactory(streams))
-            .setAudioAttributes(AudioAttributes.DEFAULT,true)
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
-            .build()
-        player.addListener(object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (!player.isPlaying || !(events.contains(Player.EVENT_IS_PLAYING_CHANGED) ||
-                    events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
-                    events.contains(Player.EVENT_TIMELINE_CHANGED))) return
-                val index = player.nextMediaItemIndex
-                if (index == C.INDEX_UNSET || index == player.currentMediaItemIndex) return
-                val next = player.getMediaItemAt(index)
-                if (next.localConfiguration?.uri?.scheme == "alun") AudioSource.warm(next.mediaId)
-            }
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                SessionEqualizer.attach(audioSessionId)
-                PlaybackOptions.effect(applicationContext,audioSessionId)
-            }
-            override fun onMediaItemTransition(item: MediaItem?,reason: Int) {
-                setSection()
-                refreshed=false
-            }
-            override fun onPlayerError(error: PlaybackException) {
-                // A previously playable URL can expire while paused. Refresh it only once.
-                val http=generateSequence<Throwable>(error){it.cause}
-                    .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
-                val current=player.currentMediaItem ?: return
-                if (current.localConfiguration?.uri?.scheme != "alun") return
-                AudioSource.invalidate(current.mediaId)
-                if (!refreshed && http?.responseCode == 403) {
-                    refreshed=true
-                    player.prepare()
+        fun newPlayer(primary:Boolean):ExoPlayer {
+            val renderers = object:androidx.media3.exoplayer.DefaultRenderersFactory(this){
+                override fun buildAudioSink(context:android.content.Context,enableFloatOutput:Boolean,enableAudioTrackPlaybackParams:Boolean) =
+                    androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setAudioProcessors(arrayOf(StereoProcessor(context))).build()
+            }.setEnableAudioFloatOutput(PlaybackOptions.enabled(this,"floatOutput"))
+            return ExoPlayer.Builder(this,renderers)
+                // Reduce initial startup latency, retain the normal buffer after a stall.
+                .setLoadControl(DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(50_000,50_000,300,2_500).build())
+                .setMediaSourceFactory(DefaultMediaSourceFactory(streams))
+                .setAudioAttributes(AudioAttributes.DEFAULT,primary)
+                .setHandleAudioBecomingNoisy(true)
+                .setWakeMode(C.WAKE_MODE_LOCAL)
+                .build()
+        }
+        val player=newPlayer(true)
+        fun observe(player:ExoPlayer){
+            player.addListener(object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) {
+                    if (!player.isPlaying || !(events.contains(Player.EVENT_IS_PLAYING_CHANGED) ||
+                        events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+                        events.contains(Player.EVENT_TIMELINE_CHANGED))) return
+                    val index = player.nextMediaItemIndex
+                    if (index == C.INDEX_UNSET || index == player.currentMediaItemIndex) return
+                    val next = player.getMediaItemAt(index)
+                    if (next.localConfiguration?.uri?.scheme == "alun") AudioSource.warm(next.mediaId)
                 }
-            }
-        })
-        SessionEqualizer.attach(player.audioSessionId)
-        active=player
-        PlaybackOptions.player=player
-        PlaybackOptions.configure(this,com.getcapacitor.JSObject().apply{
-            for(key in listOf("skip","wifiOnly","fade","stopClose","spatial","usb","floatOutput","fast","hideBars"))put(key,PlaybackOptions.enabled(applicationContext,key))
-        })
+                override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                    SessionEqualizer.attach(audioSessionId)
+                    PlaybackOptions.effect(applicationContext,audioSessionId)
+                }
+                override fun onMediaItemTransition(item: MediaItem?,reason: Int) {
+                    setSection()
+                    refreshed=false
+                }
+                override fun onPlayerError(error: PlaybackException) {
+                    // A previously playable URL can expire while paused. Refresh it only once.
+                    val http=generateSequence<Throwable>(error){it.cause}
+                        .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+                    val current=player.currentMediaItem ?: return
+                    if (current.localConfiguration?.uri?.scheme != "alun") return
+                    AudioSource.invalidate(current.mediaId)
+                    if (!refreshed && http?.responseCode == 403) {
+                        refreshed=true
+                        player.prepare()
+                    }
+                }
+            })
+            SessionEqualizer.attach(player.audioSessionId)
+            active=player
+            PlaybackOptions.player=player
+            PlaybackOptions.applyOutput(this,player)
+        }
+        observe(player)
         session=MediaSession.Builder(this,player).build()
+        transitions=TrackMix(player,clock,requireNotNull(fadePrefs),
+            blocked={ sectionEnd>0 || timerMode!="off" || timerEnd>0 },
+            create={ newPlayer(false) },
+            promote={ next ->
+                refreshed=false
+                next.setAudioAttributes(AudioAttributes.DEFAULT,true)
+                observe(next)
+                session.setPlayer(next)
+            })
+        transitions.start()
     }
     override fun onGetSession(controllerInfo:MediaSession.ControllerInfo)=session
     override fun onTaskRemoved(rootIntent:android.content.Intent?){
@@ -209,6 +224,7 @@ class PlaybackService : MediaSessionService() {
         }else super.onTaskRemoved(rootIntent)
     }
     override fun onDestroy() {
+        if(::transitions.isInitialized)transitions.close()
         AudioSource.network={"best"}
         PlaybackOptions.player=null
         PlaybackOptions.effect(this,0)

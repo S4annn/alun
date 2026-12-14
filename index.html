@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -152,10 +152,12 @@
   <div class="dlg-h"><h2 id="audioTitle">Audio output</h2><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
   <button id="outputSystem"><svg><use href="#i-vol"/></svg><span><b id="outputName">Android</b><small id="outputHint"></small></span>›</button>
   <input type="range" id="outputSlider" aria-label="Volume">
+  <button id="castSystem"><svg><use href="#i-radio"/></svg><span>Cast<small>Android</small></span>›</button>
   <button id="outputEq"><svg><use href="#i-eq"/></svg>Equalizer <span></span>›</button>
 </dialog>
 <dialog id="together" class="dlg" aria-labelledby="togetherTitle">
   <div class="dlg-h"><h2 id="togetherTitle">Dengar berdua · Beta</h2><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
+  <output id="roomLatency" hidden></output>
   <div class="duet" aria-hidden="true"><svg><use href="#i-radio"/></svg></div>
   <p class="small">Coba dari jaringan berbeda atau Wi-Fi yang sama. Biarkan Alun terbuka. Setiap perangkat memutar audionya sendiri.</p>
   <p id="peerStatus" role="status">Tukar kode hanya dengan teman tepercaya. Kode bisa memuat alamat IP. Alun memakai Google STUN untuk mencari koneksi langsung.</p>
@@ -283,8 +285,8 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 2h6l1 2h4v2.4H4V4h4zM5.5 8h13l-1 13a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15.6 3.4 5 5L9 20H4v-5zM4 21.5h16V24H4z"/></symbol>
 </svg>
-<script src="config.js?v=15" defer></script>
-<script src="cloud.js?v=14" defer></script>
-<script src="profile.js?v=38" defer></script>
+<script src="config.js?v=16" defer></script>
+<script src="cloud.js?v=15" defer></script>
+<script src="profile.js?v=39" defer></script>
 </body>
 </html>

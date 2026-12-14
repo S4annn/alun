@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://alun-music.vercel.app/download/Alun-1.5.5.apk">Unduh APK 1.5.5</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://alun-music.vercel.app/download/Alun-1.6.0.apk">Unduh APK 1.6.0</a></strong> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/app#beranda">Buka pemutar web</a> &nbsp;·&nbsp;
   <a href="https://alun-music.vercel.app/#pasang">Cara pasang</a>
 </p>
@@ -40,18 +40,24 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 - **Musik offline** — di Android pilih menu ••• pada lagu lalu Unduh. Di web, Koleksi → Unduhan menyediakan sepuluh Alun Originals. Setelah tersimpan, lagu dapat diputar tanpa jaringan. Unduhan tidak ikut dalam cadangan JSON.
 - **Pindah domain** — buka Pengaturan di situs lama untuk mengekspor koleksi, lalu pilih Impor cadangan Alun di [pemutar baru](https://alun-music.vercel.app/app#pengaturan).
 
+## Transisi dan perangkat
+
+- Buka pengaturan pemutaran di Android untuk mengatur Crossfade sampai 12 detik. AutoMix memilih durasi berdasarkan panjang lagu. Matikan keduanya untuk memutar tanpa tumpang tindih.
+- Buka Koleksi → Unduhan → Impor musik untuk memilih audio di Files, termasuk dari penyedia WebDAV dan SMB yang terpasang. Salinan offline memakai ruang di perangkat.
+- Putar salah satu Alun Originals dari Unduhan dan buka menu lagu → Chromecast. Penerima memerlukan akses internet. Berkas pribadi tidak dikirim ke penerima.
+
 ## Android dan web
 
-[Cakupan fitur 1.5.5](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
+[Cakupan fitur 1.6.0](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
 
 Di Android, Alun dapat menyiapkan bagian awal lagu populer dan lagu berikutnya di cache sementara melalui Wi-Fi yang terdeteksi tanpa batas kuota. Opsi ini aktif secara bawaan jika riwayat aktif. Untuk membatasi penggunaan data, nonaktifkan **Prepare chart and next tracks on Wi-Fi** di **Settings → Performance**.
 
-APK **1.5.5** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
+APK **1.6.0** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
 
 | | Android | Web publik |
 | --- | --- | --- |
 | Pemutar | Media3 dengan kontrol di layar kunci | YouTube IFrame atau audio langsung dari katalog |
-| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.5.5.apk) | Buka di browser atau pasang sebagai PWA |
+| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.6.0.apk) | Buka di browser atau pasang sebagai PWA |
 | Koleksi tamu | Di dalam aplikasi | Di profil browser untuk alamat situs tersebut |
 
 Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](https://lrclib.net/) atau katalog Alun. Streaming membutuhkan internet dan ketersediaan tiap lagu bergantung pada penyedia.
@@ -59,10 +65,10 @@ Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](h
 <details>
 <summary>Verifikasi berkas APK dengan SHA-256</summary>
 
-Bandingkan hasil `Get-FileHash .\Alun-1.5.5.apk` di PowerShell atau `sha256sum Alun-1.5.5.apk` di Linux dengan nilai berikut.
+Bandingkan hasil `Get-FileHash .\Alun-1.6.0.apk` di PowerShell atau `sha256sum Alun-1.6.0.apk` di Linux dengan nilai berikut.
 
 ```text
-7E6DC5E1713648C4B89B6287BD03661090E193D0AC84D5D4A43D31C8C467F68C
+EE3DDCEB37401472DD50E352131D9AA2A1DD2C7D5873EE39541E4B98291624A9
 ```
 
 </details>

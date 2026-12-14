@@ -95,7 +95,9 @@ addEventListener('beforeinstallprompt',event=>{event.preventDefault();window.alu
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 
+window.alunSettings.then(()=>{
 if(window.ALUN_GOOGLE_CLIENT_ID&&window.Capacitor?.getPlatform?.()!=='android'){
   const script=document.createElement('script');
   script.src='https://accounts.google.com/gsi/client';script.async=true;document.head.append(script);
 }
+});

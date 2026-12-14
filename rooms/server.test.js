@@ -14,6 +14,8 @@ test('Private pair, host updates, guest suggestion, cleanup',async t=>{
  const a=await open(),b=await open();
  a.send('{"create":true}');
  const {code}=await read(a);
+ a.send('{"ping":42}');
+ assert.deepEqual(await read(a),{pong:42});
  const ready=Promise.all([read(a),read(b)]);
  b.send(JSON.stringify({join:code}));
  assert.deepEqual(await ready,[{ready:true},{ready:true}]);

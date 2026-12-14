@@ -26,6 +26,10 @@ export function relay(port, origins){
       if(binary||++count>6)return socket.close(1008);
       let msg;
       try{msg=JSON.parse(raw)}catch{return socket.close(1008)}
+      if(room&&Number.isSafeInteger(msg?.ping)){
+        socket.send(JSON.stringify({pong:msg.ping}));
+        return;
+      }
       if(!room){
         if(msg?.create===true){
           const code=randomBytes(9).toString('base64url');
@@ -55,4 +59,4 @@ export function relay(port, origins){
   return server;
 }
 if(process.argv[1]&&import.meta.url===(await import('node:url')).pathToFileURL(process.argv[1]).href)
-  relay(Number(process.env.PORT||8787),(process.env.ORIGINS||'https://alun-music.vercel.app').split(','));
+  relay(Number(process.env.PORT||8787),(process.env.ORIGINS||'https://alun-music.vercel.app,https://localhost').split(','));

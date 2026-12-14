@@ -1,6 +1,6 @@
 # Integrasi opsional
 
-Alun tetap bisa dipakai sebagai tamu. Nilai di `config.js` bersifat publik dan ikut dikemas ke APK. Jangan menaruh client secret, kunci privat, cookie atau token pengguna di sana. Muat ulang web atau bangun ulang APK sesudah mengganti konfigurasi.
+Alun tetap bisa dipakai sebagai tamu. Alun 1.6.0 membaca konfigurasi publik dari `/api/integrations` tanpa menunggu sebelum memutar musik. Variabel Vercel yang didukung adalah `ALUN_AUTH_ORIGIN`, `ALUN_AUTH_PUBLIC_KEY` (awalan `sb_publishable_`), `ALUN_GOOGLE_CLIENT_ID`, `ALUN_SPOTIFY_CLIENT_ID` dan `ALUN_ROOMS_URL`. Setelah mengubah variabel, deploy ulang Vercel dan buka kembali Alun. Nilai statis di `config.js` diprioritaskan jika ada. Jangan menaruh client secret, kunci privat, cookie atau token pengguna di sana. Pengguna tamu tetap dapat memutar musik tanpa layanan akun.
 
 ## Ruang dua orang
 
@@ -17,6 +17,8 @@ npm start
 - Di Dengar berdua, host memilih Online dan membagikan kode lewat saluran pribadi. Teman memilih Online untuk bergabung. Tidak perlu membuka akses mikrofon. Kedua pihak mengambil audio masing-masing. Pemutaran otomatis bisa perlu ketukan pertama di browser.
 - Kode acak 72 bit berfungsi sebagai kunci masuk. Sesi belum memverifikasi identitas orang. Batas tunggu 5 menit, sesi 4 jam, maksimal dua koneksi per ruang. Restart server menutup sesi. Server melihat IP dan metadata lagu termasuk posisi pemutaran. Jangan mengklaim enkripsi ujung ke ujung.
 - Tanpa server, opsi WebRTC manual tetap tersedia. Ketersediaan bergantung pada jaringan.
+
+Untuk Docker, gunakan `docker build -t alun-rooms rooms` dan `docker run --rm -p 127.0.0.1:8787:8787 alun-rooms`. Tempatkan di belakang proxy WSS. Masukkan alamat di Dengar berdua → Server sendiri pada kedua perangkat atau publikasikan lewat variabel Vercel. Angka ms mengukur perjalanan bolak-balik ke relay, bukan selisih pemutaran antarpendengar.
 
 ## OAuth web
 
@@ -38,6 +40,6 @@ Tambahkan kedua alamat ini ke daftar redirect Supabase.
 - `https://alun-music.vercel.app/app?account=1`
 - `id.alun.player://login/complete`
 
-Isi `ALUN_AUTH_ORIGIN` dengan https://PROJECT.supabase.co dan `ALUN_AUTH_PUBLIC_KEY` dengan publishable key di config.js. Simpan rahasia penyedia di dasbor Supabase. Deploy ulang web dan buat ulang APK setelah mengubah konfigurasi.
+Isi `ALUN_AUTH_ORIGIN` dengan https://PROJECT.supabase.co dan `ALUN_AUTH_PUBLIC_KEY` dengan publishable key di config.js. Simpan rahasia penyedia di dasbor Supabase. Untuk memakai konfigurasi Vercel, biarkan isian statis kosong. Jalankan [library.sql](library.sql) satu kali di Supabase untuk mengaktifkan sinkronisasi. Setelah login, pilih Sync library across devices di masing-masing perangkat. Koleksi digabung berdasarkan isi. Lagu yang dihapus di satu perangkat dapat muncul kembali. Audio tidak diunggah. Jika dua perangkat menyimpan bersamaan, pilih sinkronisasi lagi pada perangkat yang gagal.
 
 Alun memakai PKCE dan menyimpan sesi di sessionStorage. Masuk dengan satu penyedia lalu hubungkan identitas lain di sesi yang sama. Login tidak memberikan akses otomatis ke Drive, daftar lagu pribadi atau Discord Rich Presence. Akses data web diatur terpisah. Pengguna tamu tetap bisa mendengarkan bersama melalui pertukaran kode manual.

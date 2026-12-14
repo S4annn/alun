@@ -1423,6 +1423,8 @@ button.pickTrigger{display:inline-flex;min-width:0;align-items:center;gap:4px;cu
 #audioPanel>button{display:flex;gap:14px;align-items:center;text-align:left;background:var(--paper2);border:0;border-radius:17px;color:inherit;font:inherit;padding:16px;width:100%}
 #audioPanel>button span{flex:1;min-width:0;overflow-wrap:anywhere}
 #audioPanel small{display:block;color:var(--muted);margin-top:4px}
+#audioPanel #castSystem{margin-bottom:10px}
+#roomLatency{float:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
 #outputSlider{width:100%;margin:18px 0;accent-color:var(--acc);height:36px}
 .lyr-loading i{display:block;height:18px;border-radius:8px;background:currentColor;opacity:.12;margin:22px 0;width:93%}
 .lyr-loading i:nth-child(even){width:60%}

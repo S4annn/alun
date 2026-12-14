@@ -37,14 +37,16 @@ internal object PlaybackOptions {
             val edit=prefs(c).edit()
             if(data.has("balance"))edit.putInt("balance",data.optInt("balance").coerceIn(-100,100))
             for(key in listOf("level","externalOnly"))if(data.has(key))edit.putBoolean(key,data.optBoolean(key))
-            edit.putBoolean("warmChart",data.optBoolean("warmChart",true))
+            if(data.has("warmChart"))edit.putBoolean("warmChart",data.optBoolean("warmChart",true))
+            if(data.has("mixSeconds"))edit.putInt("mixSeconds",data.optInt("mixSeconds").coerceIn(0,12))
+            if(data.has("autoMix"))edit.putBoolean("autoMix",data.optBoolean("autoMix"))
             val limit=data.optInt("cacheMB",-1)
             if(limit in listOf(0,64,128,256,512,1024))edit.putInt("cacheMB",limit)
             for(key in listOf("skip","wifiOnly","fade","stopClose","spatial","usb","floatOutput","fast","hideBars"))
                 edit.putBoolean(key,data.optBoolean(key))
             val download=data.optString("downloadQuality")
             if(download in listOf("best","medium","low")) edit.putString("downloadQuality",download)
-            else edit.remove("downloadQuality")
+            else if(data.has("downloadQuality"))edit.remove("downloadQuality")
             for(key in listOf("wifi","mobile")){
                 val quality=data.optString(key)
                 if(quality in listOf("best","medium","low"))edit.putString(key,quality)
@@ -53,13 +55,7 @@ internal object PlaybackOptions {
         }
         val p=player
         val result=JSObject()
-        if(p!=null && data!=null){
-            p.skipSilenceEnabled=enabled(c,"skip")
-            effect(c,session)
-            val usb=c.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                .firstOrNull{it.type in setOf(AudioDeviceInfo.TYPE_USB_DEVICE,AudioDeviceInfo.TYPE_USB_HEADSET,AudioDeviceInfo.TYPE_USB_ACCESSORY)}
-            p.setPreferredAudioDevice(if(enabled(c,"usb"))usb else null)
-        }
+        if(p!=null && data!=null)applyOutput(c,p)
         result.put("spatial",spatial?.enabled==true)
         val f=p?.audioFormat
         if(f!=null)result.put("format",listOfNotNull(f.sampleMimeType,
@@ -67,5 +63,12 @@ internal object PlaybackOptions {
             f.sampleRate.takeIf{it>0}?.let{"$it Hz"},
             f.channelCount.takeIf{it>0}?.let{"$it ch"}).joinToString(" · "))
         return result
+    }
+    fun applyOutput(c:Context,p:ExoPlayer){
+        p.skipSilenceEnabled=enabled(c,"skip")
+        effect(c,session)
+        val usb=c.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .firstOrNull{it.type in setOf(AudioDeviceInfo.TYPE_USB_DEVICE,AudioDeviceInfo.TYPE_USB_HEADSET,AudioDeviceInfo.TYPE_USB_ACCESSORY)}
+        p.setPreferredAudioDevice(if(enabled(c,"usb"))usb else null)
     }
 }
