@@ -1,5 +1,9 @@
 const $=selector=>document.querySelector(selector);
 const translations={
+  "Pilihan musik":"Music selection","Cuplikan ↗":"Preview ↗",
+  "Memuat lagu viral…":"Loading viral tracks…",
+  "Cuplikan tidak tersedia. Pilih lagu lain.":"Preview unavailable. Choose another track.",
+  "Lagu viral belum tersedia. Coba lagi.":"Viral tracks unavailable. Try again.",
   "Lagu sebelumnya":"Previous track","Lagu berikutnya":"Next track",
   "Putar lagu":"Play track","Jeda lagu":"Pause track","Posisi lagu":"Seek",
   "Gagal memutar lagu. Coba lagi.":"Playback failed. Try again.",
@@ -34,13 +38,13 @@ const translations={
   "Bagikan kode untuk mendengarkan lagu bersama.": "Share a code to listen together.",
   "Pasang": "Install",
   "Bagaimana cara memasangnya?": "How do I install it?",
-  "Unduh dan buka Alun-1.6.2.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.": "Download and open Alun-1.6.2.apk. If prompted, allow installs from your browser. Choose Install or Update. You can turn that permission off afterwards.",
+  "Unduh dan buka Alun-1.6.3.apk. Jika diminta, izinkan pemasangan dari browser yang kamu gunakan. Pilih Pasang atau Perbarui. Izin pemasangan bisa dimatikan kembali setelah selesai.": "Download and open Alun-1.6.3.apk. If prompted, allow installs from your browser. Choose Install or Update. You can turn that permission off afterwards.",
   "Bagaimana dengan playlist lama?": "What happens to my playlists?",
   "Perbarui langsung tanpa menghapus Alun. Untuk cadangan, buka Pengaturan, lalu pilih Ekspor playlist dan favorit. Data tamu disimpan di perangkat.": "Update without uninstalling Alun. For a backup, open Settings and export your playlists and favorites. Guest data stays on your device.",
   "Dari mana musiknya?": "Where does the music come from?",
   "Spotify menyediakan peringkat dan informasi katalog. Pemutar Android mencocokkan lagu dengan sumber audio yang tersedia. Versi lagu dapat berbeda. Alun adalah aplikasi independen dan memerlukan koneksi internet.": "Spotify provides charts and catalog information. The Android player matches tracks to available sources, so versions may differ. Alun is independent and needs an internet connection.",
   "Detail file dan verifikasi": "File details and verification",
-  "Alun 1.6.2 · APK debug · id.alun.player · 13.941.584 byte": "Alun 1.6.2 · Debug APK · id.alun.player · 13,941,584 bytes",
+  "Alun 1.6.3 · APK debug · id.alun.player · 13.921.955 byte": "Alun 1.6.3 · Debug APK · id.alun.player · 13,921,955 bytes",
   "Salin SHA-256": "Copy SHA-256",
   "Pemutar web": "Web player",
   "Dokumentasi": "Documentation",
@@ -240,7 +244,7 @@ fetch('/api/downloads').then(r=>r.json()).then(({total,files})=>{
 }).catch(()=>{});
 
 // The landing player shares audio focus with the loop sampler below.
-const records=[
+const localRecords=[
   ['Embun Pagi','embun-pagi','senja',114],
   ['Lampu Kota','lampu-kota','kota-tanpa-tidur',79],
   ['Kopi Kedua','kopi-kedua','teras-sore',93],
@@ -248,6 +252,50 @@ const records=[
   ['Pelog Senja','pelog-senja','gending-elektronik',93],
   ['Detak 8-bit','detak-8bit','level-satu',71]
 ];
+let records=localRecords,viralRecords,deckRequest=0;
+const previews=new Map();
+async function catalog(kind,id){
+  const response=await fetch('/api/spotify?kind='+kind+'&q='+encodeURIComponent(id),{signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error();
+  return (await response.json()).items;
+}
+function preview(id){
+  if(!previews.has(id))previews.set(id,catalog('track',id).then(items=>{
+    const url=new URL(items[0].preview);
+    if(url.origin!=='https://p.scdn.co')throw Error();
+    return url.href;
+  }).catch(error=>{previews.delete(id);throw error}));
+  return previews.get(id);
+}
+async function chooseDeck(viral){
+  const request=++deckRequest;
+  const notice=$('.notice');
+  notice.textContent='';
+  if(viral&&!viralRecords){
+    notice.textContent=tr('Memuat lagu viral…');
+    try{
+      const items=await catalog('playlist','1csc5cFLf4k7BXQivOu0dX');
+      if(request!==deckRequest)return;
+      const tracks=items.filter(t=>t.kind==='track'&&/^[a-zA-Z0-9]{22}$/.test(t.id)&&
+        /^https:\/\/i\.scdn\.co\/image\/[a-zA-Z0-9]+$/.test(t.image));
+      if(tracks.length<5)throw Error();
+      viralRecords=tracks.slice(0,12).map(t=>[t.name,t.id,t.image,30,t.artist]);
+    }catch{
+      if(request===deckRequest)notice.textContent=tr('Lagu viral belum tersedia. Coba lagi.');
+      return;
+    }
+  }
+  const next=viral?viralRecords:localRecords;
+  if(records===next)return;
+  $('#originalMode').setAttribute('aria-pressed',String(!viral));
+  $('#viralMode').setAttribute('aria-pressed',String(viral));
+  records=next;
+  side=0;
+  buildSleeves();
+  changeRecord(0);
+}
+$('#originalMode').onclick=()=>chooseDeck(false);
+$('#viralMode').onclick=()=>chooseDeck(true);
 const record=$('#record'), seek=$('#seek');
 let side=0;
 function stamp(sec){
@@ -259,7 +307,7 @@ function syncTime(){
   seek.value=record.currentTime;
   seek.style.setProperty('--played',100*record.currentTime/total+'%');
   $('#elapsed').textContent=stamp(record.currentTime);
-  $('#length').textContent=stamp(total);
+  $('#length').textContent=records!==localRecords&&!Number.isFinite(record.duration)?'–:––':stamp(total);
 }
 function spin(){
   const playing=!record.paused;
@@ -278,22 +326,28 @@ async function playRecord(){
   }
 }
 // Keep each sleeve attached to its song while moving it around the player.
-const sleeves=records.map(([name,,art],index)=>{
+let sleeves;
+function artwork(art){return records===localRecords?'/art/'+art+'.jpg':art}
+function buildSleeves(){
+  $('.shelf').replaceChildren();
+  sleeves=records.map(([name,,art],index)=>{
   const button=document.createElement('button');
   button.className='album';
   button.setAttribute('aria-label',name);
   button.innerHTML='<img alt=""><span></span>';
-  button.querySelector('img').src='/art/'+art+'.jpg';
+  button.querySelector('img').src=artwork(art);
   button.querySelector('span').textContent=name;
   button.onclick=()=>changeRecord(index-side);
   $('.shelf').append(button);
   return button;
 });
+}
+buildSleeves();
 function arrangeSleeves(){
   sleeves.forEach((button,index)=>{
     const slot=(index-side+records.length+2)%records.length-2;
     button.dataset.slot=slot;
-    button.inert=slot===0||slot===3;
+    button.inert=slot===0||slot>2;
     button.tabIndex=button.inert?-1:0;
   });
 }
@@ -302,19 +356,41 @@ for(let i=0;i<32;i++){
   line.setAttribute('d','M-30 '+(90+i*6)+' C260 '+(780-i*13)+' 520 '+(-260+i*16)+' 730 240 S1150 '+(620-i*14)+' 1430 '+(90+i*6));
   $('.soundlines').append(line);
 }
-function changeRecord(delta){
+let selection=0;
+async function changeRecord(delta){
+  const current=++selection;
   const resume=!record.paused||record.ended;
   side=(side+delta+records.length)%records.length;
   const [title,file,cover]=records[side];
-  const image='/art/'+cover+'.jpg';
+  const image=artwork(cover);
+  const viral=records!==localRecords;
+  $('#performer').textContent=viral?records[side][4]:'Alun Originals';
+  $('#clip').hidden=!viral;
+  if(viral)$('#clip').href='https://open.spotify.com/track/'+file;
   $('#title').textContent=title;
   arrangeSleeves();
   $('.cover img').src=image;
   $('.hero').style.setProperty('--art','url("'+image+'")');
   $('.notice').textContent='';
-  record.src='/audio/'+file+'.mp3';
+  record.pause();
+  record.preload=viral?'metadata':'none';
+  record.removeAttribute('src');
+  record.load();
+  spin();
+  seek.disabled=$('#spin').disabled=viral;
   syncTime();
   if(delta&&!motion.matches) $('.cover').animate([{opacity:.6,transform:'translateX(-4%)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'});
+  if(viral){
+    try{
+      const url=await preview(file);
+      if(current!==selection)return;
+      record.src=url;
+    }catch{
+      if(current===selection)$('.notice').textContent=tr('Cuplikan tidak tersedia. Pilih lagu lain.');
+      return;
+    }
+  }else record.src='/audio/'+file+'.mp3';
+  seek.disabled=$('#spin').disabled=false;
   if(resume)playRecord();
 }
 $('#spin').onclick=()=>record.paused?playRecord():record.pause();

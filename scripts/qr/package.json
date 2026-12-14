@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "fflate": "^0.8.2",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "private": true,
+  "scripts": {
+    "build": "esbuild entry.js --bundle --minify --global-name=AlunQR --outfile=../../qr-codec.js --banner:js=\"/*! Bundled from scripts/qr/entry.js. Notices in scripts/qr/LICENSES.txt */\""
+  }
+}

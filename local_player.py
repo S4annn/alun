@@ -37,7 +37,7 @@ class Alun(handler, SimpleHTTPRequestHandler):
                 self.wfile.write(data)
             return
         if url.path not in ('/', '/app', '/index.html', '/style.css', '/app.js', '/config.js',
-                             '/auth-client.js', '/profile.js', '/catalog.json', '/cloud.js', '/manifest.webmanifest',
+                             '/qr-codec.js', '/auth-client.js', '/profile.js', '/catalog.json', '/cloud.js', '/manifest.webmanifest',
                              '/icon192.png', '/icon512.png', '/sw.js') and not re.fullmatch(
                                  r'/(?:art/[\w-]+\.jpg|audio/[\w-]+\.mp3)', url.path):
             return self.send_error(404)

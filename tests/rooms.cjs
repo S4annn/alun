@@ -24,8 +24,15 @@ const assert=require('node:assert/strict');
     await host.waitForSelector('#localCode');
     const code=await host.inputValue('#localCode');
     assert.equal(code.length,12);
-    guest.once('dialog',d=>d.accept(code));
-    await guest.click('#joinRoom');
+    if(process.env.ALUN_TEST_QR){
+      await host.waitForSelector('#inviteQR:visible');
+      const buffer=Buffer.from(await host.locator('#inviteQR').evaluate(c=>c.toDataURL().split(',')[1]),'base64');
+      await guest.click('#scanJoin');
+      await guest.setInputFiles('#qrFile',{name:'room.png',mimeType:'image/png',buffer});
+    }else{
+      guest.once('dialog',d=>d.accept(code));
+      await guest.click('#joinRoom');
+    }
     for(const p of pages){
       await p.waitForSelector('#roomLatency');
       await p.waitForSelector('#localInvite',{state:'hidden'});

@@ -1599,3 +1599,15 @@ body[data-page=cari] .browse-behind .top{padding:0;gap:12px;background:transpare
 .lyric-translation{display:block;margin-top:5px;font-size:.78em;line-height:1.4;font-weight:500;opacity:.8}
 .lyrics .cur .timed-word{opacity:.68;transition:opacity .13s ease,color .13s ease}
 .lyrics .cur .timed-word.accent-word{opacity:1;color:var(--acc)}
+
+#scanJoin{grid-column:1/-1}
+#inviteQR{display:block;background:white;width:min(100%,340px);height:auto;border-radius:14px;margin:12px auto}
+#inviteQR[hidden],#scanReply[hidden]{display:none}
+#qrHint{font-weight:650}
+#qrDialog{text-align:center}
+#qrCamera{width:100%;max-height:48dvh;border-radius:20px;background:#171619;object-fit:contain}
+#scanMessage{font-size:14px;color:var(--muted);margin:14px 0}
+#together #scanReply,#pickImage{justify-content:center;width:100%}
+#inviteDetails summary{padding:12px 0;color:var(--muted);cursor:pointer}
+#together:has(#localInvite:not([hidden]))>.small{display:none}
+#scanOffer{display:block}

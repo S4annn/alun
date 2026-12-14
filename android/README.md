@@ -1,6 +1,6 @@
 # Alun untuk Android
 
-[Unduh APK 1.6.2](https://alun-music.vercel.app/download/Alun-1.6.2.apk) · [Panduan pemasangan](https://alun-music.vercel.app/#pasang) · [Kembali ke Alun](../README.md)
+[Unduh APK 1.6.3](https://alun-music.vercel.app/download/Alun-1.6.3.apk) · [Panduan pemasangan](https://alun-music.vercel.app/#pasang) · [Kembali ke Alun](../README.md)
 
 Saat build, tugas Gradle `syncAlun` menyalin antarmuka web dari direktori utama ke aset aplikasi. Edit berkas sumber di direktori utama, lalu buat ulang APK untuk melihat perubahan. Capacitor 7 menghubungkan antarmuka ke layanan pemutar Media3.
 

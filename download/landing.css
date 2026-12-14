@@ -247,3 +247,13 @@ header .web{margin-left:0}
   :where(a,button){transition:scale .2s ease-out}
   :is(a,button):active{scale:.97}
 }
+.recordModes{display:flex;position:relative;width:fit-content;gap:2px;margin:26px auto 0;border-radius:40px;padding:4px;background:#150e1680;border:1px solid #fff2}
+.recordModes button{display:flex;align-items:center;gap:6px;padding:0 16px;min-height:38px;border-radius:32px;color:#e2d5dc;font-size:14px;transition:background .25s,color .25s}
+.recordModes button[aria-pressed=true]{background:#ffdee5;color:#29121b}
+.recordModes+.showcase{margin-top:24px}
+#title,#performer,.album span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.transport{width:100%;min-width:0}
+#clip{color:#ffdae3;font-size:12px;text-decoration:none}
+#spin:disabled{opacity:.55;cursor:wait}
+.showcase .notice{bottom:-24px}
+@media(max-width:500px){.recordModes button{padding:0 12px}}

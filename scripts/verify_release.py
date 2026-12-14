@@ -23,7 +23,7 @@ def verify():
     assert f"{apk.stat().st_size:,}" in text("download/landing.js")
     with zipfile.ZipFile(apk) as package:
         assert package.testzip() is None
-        for name in ("index.html", "app.js", "profile.js", "cloud.js", "auth-client.js", "config.js", "catalog.json"):
+        for name in ("index.html", "app.js", "qr-codec.js", "profile.js", "cloud.js", "auth-client.js", "config.js", "catalog.json"):
             assert package.read("assets/public/" + name).decode().splitlines() == text(name).splitlines(), name
         # Match the WebView compatibility transform in android/app/build.gradle.
         css = text("style.css").replace("dvh", "vh").replace("mask-image:", "-webkit-mask-image:")

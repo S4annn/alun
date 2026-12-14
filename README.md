@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://alun-music.vercel.app/download/Alun-1.6.2.apk"><img alt="Unduh APK" src="https://img.shields.io/badge/Unduh-APK-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
-  <a href="https://github.com/S4annn/alun/releases/tag/v1.6.2"><img alt="Rilis 1.6.2" src="https://img.shields.io/badge/Rilis-v1.6.2-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
+  <a href="https://alun-music.vercel.app/download/Alun-1.6.3.apk"><img alt="Unduh APK" src="https://img.shields.io/badge/Unduh-APK-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
+  <a href="https://github.com/S4annn/alun/releases/tag/v1.6.3"><img alt="Rilis 1.6.3" src="https://img.shields.io/badge/Rilis-v1.6.3-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
   <a href="https://alun-music.vercel.app/#pasang"><img alt="Android 8.0 atau lebih baru" src="https://img.shields.io/badge/Android-8.0%2B-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
   <a href="android/README.md"><img alt="Build uji" src="https://img.shields.io/badge/Build-Debug-ff98af?style=for-the-badge&amp;labelColor=17141b"></a>
 </p>
@@ -30,7 +30,7 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 
 **Mau latihan satu bagian lagu?** Buka menu lagu yang sedang diputar, pilih **Ulang bagian A–B**, lalu tandai awal dan akhir bagian yang ingin dilatih. Kalau liriknya punya penanda waktu, ketuk satu baris untuk langsung menuju bagian itu.
 
-**Mau dengar bareng?** Buka **Dengar berdua** di dua perangkat. Pilih **Buat sesi** di satu perangkat dan **Gabung** di perangkat lain, lalu tukarkan kode. Setiap perangkat memuat audionya sendiri. Alun memakai WebRTC dan Google STUN untuk mencoba koneksi langsung antarjaringan. Kode dapat berisi alamat IP, jadi kirim hanya ke teman tepercaya. Jika koneksi gagal, coba Wi-Fi yang sama.
+**Mau dengar bareng?** Buka **Dengar berdua** di dua perangkat. Pilih **Buat sesi** di satu perangkat dan **Gabung** di perangkat lain, lalu pindai QR undangan dan QR balasan secara bergantian. Kamu juga bisa menyalin kode secara manual. Setiap perangkat memuat audionya sendiri. Alun memakai WebRTC dan Google STUN untuk mencoba koneksi langsung antarjaringan. Kode dapat berisi alamat IP, jadi kirim hanya ke teman tepercaya. Jika koneksi gagal, coba Wi-Fi yang sama.
 
 <p align="center">
   <img src="download/home.png" width="30%" alt="Beranda dengan pilihan album dan tangga lagu Indonesia">
@@ -59,16 +59,16 @@ Pakai nama panggilan untuk masuk sebagai tamu. Kamu bisa langsung menyimpan lagu
 
 ## Android dan web
 
-[Cakupan fitur 1.6.2](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
+[Cakupan fitur 1.6.3](docs/features.md) · [Menyiapkan ruang bersama dan akun](docs/integrations.md)
 
 Di Android, Alun dapat menyiapkan bagian awal lagu populer dan lagu berikutnya di cache sementara melalui Wi-Fi yang terdeteksi tanpa batas kuota. Opsi ini aktif secara bawaan jika riwayat aktif. Untuk membatasi penggunaan data, nonaktifkan **Prepare chart and next tracks on Wi-Fi** di **Settings → Performance**.
 
-APK **1.6.2** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
+APK **1.6.3** adalah versi uji yang ditandatangani dengan kunci debug. Gunakan Android 8.0 atau lebih baru dan perbarui Android System WebView.
 
 | | Android | Web publik |
 | --- | --- | --- |
 | Pemutar | Media3 dengan kontrol di layar kunci | YouTube IFrame atau audio langsung dari katalog |
-| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.6.2.apk) | Buka di browser atau pasang sebagai PWA |
+| Pemasangan | [APK](https://alun-music.vercel.app/download/Alun-1.6.3.apk) | Buka di browser atau pasang sebagai PWA |
 | Koleksi tamu | Di dalam aplikasi | Di profil browser untuk alamat situs tersebut |
 
 Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](https://lrclib.net/) atau katalog Alun. Streaming membutuhkan internet dan ketersediaan tiap lagu bergantung pada penyedia.
@@ -76,10 +76,10 @@ Spotify menyediakan data tangga lagu dan playlist. Lirik berasal dari [LRCLIB](h
 <details>
 <summary>Verifikasi berkas APK dengan SHA-256</summary>
 
-Bandingkan hasil `Get-FileHash .\Alun-1.6.2.apk` di PowerShell atau `sha256sum Alun-1.6.2.apk` di Linux dengan nilai berikut.
+Bandingkan hasil `Get-FileHash .\Alun-1.6.3.apk` di PowerShell atau `sha256sum Alun-1.6.3.apk` di Linux dengan nilai berikut.
 
 ```text
-A7222CD870306170967231DF19716D42A1EEDA7B59E22EA0879045C1C47790C6
+D8C565D06926433494CC71E04F9989981A5840D0E6144F6AB9CE097640906A39
 ```
 
 </details>

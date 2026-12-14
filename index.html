@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -161,10 +161,16 @@
   <div class="duet" aria-hidden="true"><svg><use href="#i-radio"/></svg></div>
   <p class="small">Coba dari jaringan berbeda atau Wi-Fi yang sama. Biarkan Alun terbuka. Setiap perangkat memutar audionya sendiri.</p>
   <p id="peerStatus" role="status">Tukar kode hanya dengan teman tepercaya. Kode bisa memuat alamat IP. Alun memakai Google STUN untuk mencari koneksi langsung.</p>
-  <div id="offerActions"><button class="btn acc" id="makeOffer">Buat sesi</button><button class="btn" id="joinOffer">Gabung</button></div>
-  <div id="localInvite" hidden><label for="localCode">Kode untuk teman</label><textarea id="localCode" readonly rows="2" class="field"></textarea><button id="copyCode" class="chip">Salin kode</button></div>
-  <div id="remoteInvite" hidden><label for="remoteCode">Kode dari teman</label><textarea id="remoteCode" rows="2" maxlength="16384" class="field"></textarea><button class="btn acc" id="acceptCode">Hubungkan</button></div>
+  <div id="offerActions"><button class="btn acc" id="makeOffer">Buat sesi</button><button class="btn" id="joinOffer">Gabung</button><button class="btn" id="scanJoin"></button></div>
+  <div id="localInvite" hidden><p id="qrHint"></p><canvas id="inviteQR" aria-label="QR Alun" hidden></canvas><button id="scanReply" class="btn acc" hidden></button><details id="inviteDetails"><summary></summary><label for="localCode">Kode untuk teman</label><textarea id="localCode" readonly rows="2" class="field"></textarea><button id="copyCode" class="chip">Salin kode</button></details></div>
+  <div id="remoteInvite" hidden><button id="scanOffer" class="btn"></button><label for="remoteCode">Kode dari teman</label><textarea id="remoteCode" rows="2" maxlength="16384" class="field"></textarea><button class="btn acc" id="acceptCode">Hubungkan</button></div>
   <button id="leaveParty" class="btn" hidden>Akhiri sesi</button>
+</dialog>
+<dialog class="dlg" id="qrDialog" aria-labelledby="qrHeading">
+  <div class="dlg-h"><h2 id="qrHeading"></h2><button id="cancelScan" aria-label="Close" class="ibtn"><svg><use href="#i-x"/></svg></button></div>
+  <video id="qrCamera" muted playsinline></video>
+  <p id="scanMessage" role="status"></p>
+  <input id="qrFile" type="file" accept="image/*" hidden><button class="btn acc" id="pickImage"></button>
 </dialog>
 <dialog id="studio" class="dlg" aria-labelledby="studioTitle"></dialog>
 <dialog class="dlg" id="dlgTimer" aria-labelledby="timerTitle">
@@ -287,6 +293,6 @@
 </svg>
 <script src="config.js?v=16" defer></script>
 <script src="cloud.js?v=16" defer></script>
-<script src="profile.js?v=41" defer></script>
+<script src="profile.js?v=44" defer></script>
 </body>
 </html>
