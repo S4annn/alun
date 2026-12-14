@@ -20,6 +20,7 @@ const assert=require('node:assert/strict');
       return p;
     }));
     const [host,guest]=pages;
+    await host.click('#advancedRooms summary');
     await host.click('#onlineRoom');
     await host.waitForSelector('#localCode');
     const code=await host.inputValue('#localCode');
@@ -30,6 +31,7 @@ const assert=require('node:assert/strict');
       await guest.click('#scanJoin');
       await guest.setInputFiles('#qrFile',{name:'room.png',mimeType:'image/png',buffer});
     }else{
+      await guest.click('#advancedRooms summary');
       guest.once('dialog',d=>d.accept(code));
       await guest.click('#joinRoom');
     }

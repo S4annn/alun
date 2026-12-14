@@ -320,8 +320,8 @@ class AlunAudio : Plugin() {
                     }
                 if(sameQueue) p.seekTo(index,value.toLong())
                 else p.setMediaItems(items,index,value.toLong())
+                if(call.getBoolean("autoplay",true)==true) p.play() else p.pause()
                 p.prepare()
-                p.play()
             }
             "play" -> { if(p.playbackState==Player.STATE_IDLE)p.prepare();p.play() }
             "pause" -> p.pause()

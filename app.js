@@ -48,8 +48,8 @@ class EmbeddedDeck extends EventTarget{
     if(this.ready)this.player.playVideo();
     else if(!this.player)this.mount();
   }
-  load(id,at){
-    this.src=id;this.position=at;this.duration=0;this.error=null;
+  load(id,at,autoplay=true){
+    this.autoplay=autoplay;this.src=id;this.position=at;this.duration=0;this.error=null;
     this.ended=false;this.paused=true;this.requested=true;
     clearInterval(this.clock);
     $('#videoStage').hidden=false;
@@ -57,7 +57,9 @@ class EmbeddedDeck extends EventTarget{
     else if(!this.player)this.mount();
   }
   start(){
-    this.player.loadVideoById({videoId:this.src,startSeconds:this.position});
+    const cue={videoId:this.src,startSeconds:this.position};
+    if(this.autoplay)this.player.loadVideoById(cue);
+    else this.player.cueVideoById(cue);
     this.volume=this.level;this.muted=this.silent;
   }
   mount(){
@@ -152,10 +154,10 @@ class AndroidDeck extends EventTarget{
       :label('Pemutar audio bermasalah. Ketuk putar untuk mencoba lagi.','Playback failed. Tap play to retry.');
     toast(reason+(code?' ('+code+')':''));
   }
-  async load(id,at){
+  async load(id,at,autoplay=true){
     this.src=id;this.pos=at;this.paused=true;this.ended=false;this.duration=0;this.error=false;
     this.queueKey='';
-    await this.syncQueue();
+    await this.syncQueue(autoplay);
     if(this.src!==id)return;
     this.playbackRate=S.speed;
     applyEqualizer();
@@ -181,7 +183,7 @@ class AndroidDeck extends EventTarget{
       this.clock=setInterval(()=>this.poll(),400);
     }catch{}
   }
-  async syncQueue(){
+  async syncQueue(autoplay=true){
     if(!this.src||this.src!==cur()?.vid)return;
     const queue=S.sleepAtEnd?S.queue.slice(0,S.qi+1):S.queue;
     const key=JSON.stringify(queue);
@@ -193,7 +195,7 @@ class AndroidDeck extends EventTarget{
     const action=this.queueKey?'edit':'load';
     this.queueKey=key;
     this.revision++;
-    await this.send(action,this.pos*1000,{tracks,index:S.qi});
+    await this.send(action,this.pos*1000,{tracks,index:S.qi,autoplay});
     this.send('repeat',0,{mode:S.sleepAtEnd?'off':S.repeat});
   }
   async poll(){
@@ -1487,7 +1489,7 @@ function mixShelf(){
   return `<section class="sec"><div class="sec-h"><h2>Pilih suasana</h2><a href="#jelajah">Lihat semua</a></div>
     <div class="mood-strip">${moods.slice(0,5).map(moodTile).join('')}</div></section>`;
 }
-// Guest-to-guest session. No shared account, public relay, microphone or audio packets.
+// Session messages carry playback state. Each device loads its own audio.
 const label=(id,en)=>document.documentElement.lang==='id'?id:en;
 let party=null;
 // Local QR exchange. Never send SDP, images or camera frames to a QR service.
@@ -1495,7 +1497,7 @@ let codecPromise,scannerId=0,cameraStream,scanTimer;
 function qrCodec(){
   if(!codecPromise)codecPromise=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='qr-codec.js?v=1';
+    script.src='qr-codec.js?v=2';
     script.onload=()=>resolve(window.AlunQR);
     script.onerror=()=>{codecPromise=null;script.remove();reject(Error())};
     document.head.append(script);
@@ -1509,18 +1511,19 @@ async function showInviteQR(session,code){
     const qr=await qrCodec();
     if(session!==party||session.connected||code!==$('#localCode').value)return;
     await qr.draw(canvas,code);
+    if(session!==party||session.connected)return;
     // The encoder sets an inline pixel size. Keep its full bitmap for scanning.
     canvas.style.removeProperty('width');
     canvas.style.removeProperty('height');
     canvas.hidden=false;
-    $('#qrHint').textContent=session.relay?label('Pindai untuk bergabung','Scan to join'):
+    $('#qrHint').textContent=session.quick||session.relay?label('Pindai untuk bergabung','Scan to join'):
       session.host?label('1 · Minta teman memindai QR ini','1 · Ask your friend to scan this'):
         label('2 · Tunjukkan QR balasan ini ke pembuat sesi','2 · Show this reply to the host');
-    $('#scanReply').hidden=!session.host||session.relay;
+    $('#scanReply').hidden=session.quick||!session.host||session.relay;
     $('#inviteDetails').open=session.relay;
     $('#together').scrollTop=0;
   }catch{
-    $('#inviteDetails').open=true;
+    $('#inviteDetails').open=!session.quick;
     $('#qrHint').textContent=label('Gunakan kode teks di bawah.','Use the text code below.');
   }
 }
@@ -1550,6 +1553,11 @@ async function openScan(){
   message.textContent=guide;
   function accept(code){
     if(!active())return;
+    if(!session&&quickPattern.test(code)){
+      qrDialog.close();
+      startQuick(code);
+      return;
+    }
     if(/^[\w-]{12}$/.test(code)){
       if(session)throw Error();
       if(!$('#joinRoom')){
@@ -1628,12 +1636,20 @@ $('#inviteDetails summary').textContent=label('Kode teks','Text code');
 
 
 const peerStatus=text=>{$('#peerStatus').textContent=text};
+function setWaiting(){
+  $('#offerActions').hidden=$('#duetNote').hidden=$('#together .duet').hidden=true;
+  $('#leaveParty').hidden=false;
+  $('#together').scrollTop=0;
+}
 function leaveParty(reason){
   const prev=party;
   party=null;
   $('#roomLatency').hidden=true;
   if(android&&prev?.connected)sendOptions();
   if(prev){clearInterval(prev.ping);clearInterval(prev.clock);clearTimeout(prev.timeout);clearTimeout(prev.retry);if(prev.relay)prev.pc.close(1000);else prev.pc.close()}
+  $('#quickInvite').hidden=true;$('#quickCopy strong').textContent='';
+  $('#inviteDetails').hidden=false;
+  $('#duetNote').hidden=$('#together .duet').hidden=false;
   $('#offerActions').hidden=false;$('#copyCode').textContent='Salin kode';$('#partyBadge').hidden=true;
   for(const el of ['localInvite','remoteInvite','leaveParty'])$('#'+el).hidden=true;
   if(qrDialog.open)qrDialog.close();
@@ -1647,9 +1663,95 @@ function leaveParty(reason){
   }
 }
 
+// The eight-character alias is registered only while waiting for a single guest.
+const quickAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const quickPattern=/^[A-HJ-NP-Z2-9]{8}$/;
+const quickId=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>quickAlphabet[b%32]).join('');
+$('#quickHost').textContent=label('Buat sesi','Create session');
+$('#quickJoin').textContent=label('Gabung','Join');
+$('#quickForm label').textContent=label('Atau masukkan kode teman','Or enter a friend’s code');
+$('#advancedRooms summary').textContent=label('Cara lain untuk terhubung','Other ways to connect');
+$('#makeOffer').textContent=label('Buat manual','Manual host');
+$('#joinOffer').textContent=label('Gabung manual','Manual join');
+$('#duetNote').textContent=label('Buat sesi lalu bagikan kode atau QR. Kedua perangkat perlu internet.','Create a session and share the code or QR. Both devices need internet.');
+$('#directNote').textContent=label('Mode manual perlu dua kali pindai. Kode panjang bisa memuat alamat IP.','Manual mode needs two scans. Long codes can contain IP addresses.');
+const quickNote=label('Sesi cepat memakai PeerJS Cloud. Bagikan kode hanya ke teman tepercaya.','Quick sessions use PeerJS Cloud. Only share codes with a trusted friend.');
+peerStatus(quickNote);
+$('#quickHost').onclick=()=>startQuick();
+$('#quickForm').onsubmit=e=>{
+  e.preventDefault();
+  const code=$('#quickInput').value.toUpperCase().replace(/[\s-]/g,'');
+  if(!quickPattern.test(code)){
+    peerStatus(label('Periksa 8 karakter kode teman.','Check your friend’s 8-character code.'));
+    $('#quickInput').focus();return;
+  }
+  startQuick(code);
+};
+$('#quickCopy').onclick=async()=>{
+  if(!party?.quick||!party.host)return;
+  try{
+    await navigator.clipboard.writeText(party.code);
+    $('#quickCopy span').textContent=label('Tersalin','Copied');
+  }catch{peerStatus(label('Ketik kode di perangkat teman.','Enter this code on the other device.'))}
+};
+async function startQuick(join){
+  if(party)return;
+  const host=!join,code=join||quickId();
+  const session=party={host,code,quick:true,pc:{close:()=>session.peer?.destroy()}};
+  $('#quickInput').value='';
+  setWaiting();
+  $('#inviteDetails').hidden=true;
+  peerStatus(label('Menghubungkan…','Connecting…'));
+  const fail=reason=>{if(party===session)leaveParty(reason)};
+  const unavailable=label('Sesi cepat tidak terhubung. Coba lagi atau gunakan mode manual.','Could not connect. Try again or use manual mode.');
+  session.timeout=setTimeout(()=>fail(unavailable),20000);
+  try{
+    const {Peer}=await qrCodec();
+    if(party!==session)return;
+    const room='alun-duo-'+code;
+    const peer=session.peer=new Peer(host?room:'alun-guest-'+quickId()+quickId(),{secure:true,debug:0});
+    function attach(conn){
+      if(party!==session||session.channel||conn.label!=='alun'||conn.serialization!=='raw'){
+        conn.close();return;
+      }
+      const channel={
+        label:'alun',get readyState(){return conn.open?'open':'closed'},
+        get bufferedAmount(){return conn.dataChannel?.bufferedAmount||0},
+        close:()=>conn.close(),send:data=>conn.send(data)
+      };
+      bindChannel(session,channel);
+      conn.on('data',data=>channel.onmessage?.({data}));
+      conn.on('close',()=>channel.onclose());
+      conn.on('error',()=>fail(unavailable));
+      conn.on('open',()=>{
+        if(party!==session)return;
+        channel.onopen();
+        // Once paired, the signaling service no longer needs this room.
+        peer.disconnect();
+      });
+    }
+    peer.on('error',err=>{
+      if(session.connected&&peer.disconnected)return;
+      fail(err.type==='peer-unavailable'?label('Sesi tidak ditemukan. Periksa kode atau minta kode baru.','Session not found. Check the code or ask for a new one.'):unavailable);
+    });
+    peer.on('connection',conn=>host?attach(conn):conn.close());
+    peer.on('open',()=>{
+      if(party!==session)return;
+      if(!host){attach(peer.connect(room,{label:'alun',serialization:'raw',reliable:true}));return}
+      clearTimeout(session.timeout);
+      session.timeout=setTimeout(()=>fail(label('Kode kedaluwarsa. Buat sesi baru.','Code expired. Create a new session.')),300000);
+      $('#localCode').value=code;
+      $('#quickCopy strong').textContent=code.slice(0,4)+' '+code.slice(4);
+      $('#quickCopy span').textContent=label('Salin kode','Copy code');
+      $('#quickInvite').hidden=$('#localInvite').hidden=false;
+      peerStatus(label('Menunggu teman · kode berlaku 5 menit','Waiting for a friend · code expires in 5 minutes'));
+      showInviteQR(session,code);
+    });
+  }catch{fail(unavailable)}
+}
 let relayUrl='';
 function configureRelay(){
-  const actions=$('#offerActions');
+  const actions=$('#roomOptions');
   const saved=store.get('customRelay','');
   relayUrl=saved||window.ALUN_ROOMS_URL;
   for(const button of actions.querySelectorAll('[data-relay]'))button.remove();
@@ -1685,7 +1787,7 @@ function openRoom(host,capacity=2,scanned){
   let pc;
   try{pc=new WebSocket(relayUrl)}catch{return peerStatus('Invalid room URL')}
   const session=party={host,pc,relay:true};
-  $('#offerActions').hidden=true;$('#leaveParty').hidden=false;
+  setWaiting();
   peerStatus(label('Menghubungkan…','Connecting…'));
   session.timeout=setTimeout(()=>{if(session===party)leaveParty('Room expired')},300000);
   const channel={label:'alun',get readyState(){return pc.readyState===1?'open':'closed'},
@@ -1752,7 +1854,7 @@ function prepareParty(host){
   const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   const session=party={pc,host};
   session.timeout=setTimeout(()=>{if(session===party&&!session.connected)leaveParty('Kode kedaluwarsa. Buat sesi baru.')},300000);
-  $('#offerActions').hidden=true;$('#leaveParty').hidden=false;
+  setWaiting();
   pc.onconnectionstatechange=()=>{
     if(session!==party)return;
     if(['failed','closed'].includes(pc.connectionState))leaveParty('Koneksi langsung gagal. Coba jaringan lain atau gunakan Wi-Fi yang sama.');
@@ -1767,31 +1869,48 @@ function bindChannel(session,channel){
   channel.onclose=()=>{if(session===party)leaveParty('Teman meninggalkan sesi.')};
   channel.onopen=()=>{
     if(party!==session)return;
-    $('#remoteInvite').hidden=$('#localInvite').hidden=true;
+    $('#together .duet').hidden=false;
+    $('#quickInvite').hidden=$('#remoteInvite').hidden=$('#localInvite').hidden=true;
     if(!session.host&&cur())session.personal={queue:S.queue.slice(),base:S.base.slice(),qi:S.qi,key:S.ctxKey,at:audio.currentTime||0};
     if(qrDialog.open)qrDialog.close();
     session.connected=true;clearTimeout(session.timeout);
     if(android)sendOptions();
     $('#partyBadge').hidden=false;
     peerStatus(session.host?'Terhubung · Putar lagu untuk memimpin sesi.':'Terhubung · Mengikuti pemutaran teman. Akhiri sesi untuk kembali mandiri.');
-    if(session.host)session.clock=setInterval(()=>{
-      const t=cur();
-      if(!t?.vid||t.personal||channel.readyState!=='open'||channel.bufferedAmount>4096)return;
-      channel.send(JSON.stringify({id:t.vid,title:t.title,artist:AR[t.artist].name,time:audio.currentTime,paused:audio.paused}));
-    },1000);
+    if(session.host){
+      const broadcast=()=>{
+        const t=cur();
+        if(session!==party||channel.readyState!=='open'||channel.bufferedAmount>4096)return;
+        if(!t?.vid||t.personal){
+          if(!session.localOnly)peerStatus(label('Pilih lagu katalog. File pribadi tidak dibagikan.','Choose a catalog track. Private files are not shared.'));
+          if(session.lastShared&&!session.lastShared.paused){
+            session.lastShared.paused=true;
+            channel.send(JSON.stringify(session.lastShared));
+          }
+          session.localOnly=true;
+          return;
+        }
+        if(session.localOnly){session.localOnly=false;peerStatus(label('Terhubung · Memimpin sesi','Connected · Hosting'))}
+        session.lastShared={id:t.vid,title:t.title,artist:AR[t.artist].name,time:audio.currentTime,paused:audio.paused};
+        channel.send(JSON.stringify(session.lastShared));
+      };
+      broadcast();
+      session.clock=setInterval(broadcast,1000);
+    }
   };
   if(!session.host)channel.onmessage=e=>{
     if(session!==party||typeof e.data!=='string'||e.data.length>4096)return;
     let m;try{m=JSON.parse(e.data)}catch{return}
     if(!m||typeof m.id!=='string'||!okVid(m.id)||typeof m.paused!=='boolean'||
        !Number.isFinite(m.time)||m.time<0||m.time>86400||typeof m.title!=='string'||typeof m.artist!=='string')return;
-    if(cur()?.vid!==m.id||!audio.src){
-      if(m.paused||session.last===m.id)return;
+    if(cur()?.vid!==m.id||!audio.src||S.ctxKey!=='together'){
+      if(m.paused){if(!audio.paused)audio.pause();return}
+      if(session.last===m.id&&S.loading)return;
       session.last=m.id;
       const id=TR['yt-'+m.id]?.id||ingestYt({id:m.id,snippet:{
         title:m.title.slice(0,140),channelTitle:m.artist.slice(0,100),
         thumbnails:{high:{url:'https://i.ytimg.com/vi/'+m.id+'/hqdefault.jpg'}}}});
-      if(id)playList([id],id,'together');
+      if(id)playList([id],id,'together',false,m.time);
       return;
     }
     session.last=null;
@@ -2771,7 +2890,7 @@ async function loadIndex(i,auto=true,at=0){
   // Start the media request before the artwork, queue and lyric rendering work.
   if(android||audio===videoDeck){
     if(android)warmRecording(id);
-    audio.load(t.vid,at);
+    audio.load(t.vid,at,auto);
     renderNow();
     updatePlay();
     if(onHash('#putar'))route();
@@ -2791,14 +2910,14 @@ function pushHistory(id){heardSession.add(id);if(!rememberHistory)return;S.histo
 
 /* ---------- queue ops ---------- */
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function playList(ids,startId,key,forceShuffle){
+function playList(ids,startId,key,forceShuffle,at=0){
   ids=ids.filter(playable);
   if(!ids.length||(startId&&!playable(startId)))return toast('Lagu ini tidak tersedia.',{label:'Beranda',fn:()=>location.hash='beranda'});
   if(forceShuffle&&!S.shuffle)setShuffle(true,true);
   S.base=ids.slice();S.ctxKey=key||'';
   const start=startId||(S.shuffle?ids[Math.floor(Math.random()*ids.length)]:ids[0]);
   S.queue=S.shuffle?[start,...shuffled(ids.filter((_,index)=>index!==ids.indexOf(start)))]:ids.slice();
-  loadIndex(S.queue.indexOf(start));
+  loadIndex(S.queue.indexOf(start),true,at);
   if(prefs.autoExpand&&key!=='together'&&!onHash('#putar'))expandPlayer();
 }
 function setShuffle(v,silent){

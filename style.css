@@ -1415,7 +1415,7 @@ button.pickTrigger{display:inline-flex;min-width:0;align-items:center;gap:4px;cu
 #together,#audioPanel{border:1px solid var(--line);border-radius:28px;padding:20px;max-height:86dvh;overflow:auto}
 #together .duet{border-radius:50%;display:grid;place-items:center;width:84px;height:84px;margin:36px auto 28px;color:var(--acc);background:#fb7e9f18;box-shadow:0 0 50px #fc819836}
 .duet svg,#audioPanel svg{width:26px;height:26px;fill:currentColor}
-#together:has(#leaveParty:not([hidden])) .duet{display:none}
+#together .duet[hidden]{display:none}
 #together p{text-align:center;text-wrap:pretty}
 #together #peerStatus{font-size:12px;color:var(--muted);margin:16px 0}
 #together #offerActions:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -1600,7 +1600,7 @@ body[data-page=cari] .browse-behind .top{padding:0;gap:12px;background:transpare
 .lyrics .cur .timed-word{opacity:.68;transition:opacity .13s ease,color .13s ease}
 .lyrics .cur .timed-word.accent-word{opacity:1;color:var(--acc)}
 
-#scanJoin{grid-column:1/-1}
+#together #quickHost,#together #scanJoin{width:100%;font-size:14px}
 #inviteQR{display:block;background:white;width:min(65%,232px);width:min(65%,232px,32dvh);height:auto;aspect-ratio:1;border-radius:10px;margin:10px auto}
 #inviteQR[hidden],#scanReply[hidden]{display:none}
 #qrHint{font-weight:650}
@@ -1611,3 +1611,17 @@ body[data-page=cari] .browse-behind .top{padding:0;gap:12px;background:transpare
 #inviteDetails summary{padding:12px 0;color:var(--muted);cursor:pointer}
 #together:has(#localInvite:not([hidden]))>.small{display:none}
 #scanOffer{display:block}
+#together #quickForm,#advancedRooms{grid-column:1/-1}
+#quickForm{padding:8px 0}
+#quickForm>div,#roomOptions{display:flex;gap:8px;align-items:center;margin-top:8px}
+#quickInput{min-width:0;flex:1;width:0;margin:0;text-transform:uppercase;font-size:17px;letter-spacing:.08em;font-weight:700}
+#together #quickJoin{min-width:88px}
+#advancedRooms summary{color:var(--muted);font-size:13px;text-align:center;cursor:pointer;padding:10px}
+#roomOptions{flex-wrap:wrap;justify-content:center}
+#roomOptions>*{flex:1 0 42%}
+#together #quickCopy{display:grid;gap:4px;justify-items:center;color:var(--ink);width:100%;padding:12px;background:var(--paper2);border:1px solid var(--line);border-radius:18px;margin:0}
+#quickCopy strong{font:700 clamp(22px,7vw,32px) monospace;letter-spacing:.08em}
+#quickCopy span{color:var(--acc);font-size:13px}
+#together #leaveParty{width:100%;margin:10px 0 0}
+
+#qrCamera{object-fit:cover;aspect-ratio:1}

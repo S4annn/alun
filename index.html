@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=47">
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><img id="ambA" alt="" width="10" height="10"><img id="ambB" alt="" width="10" height="10"></div>
@@ -159,9 +159,23 @@
   <div class="dlg-h"><h2 id="togetherTitle">Dengar berdua · Beta</h2><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
   <output id="roomLatency" hidden></output>
   <div class="duet" aria-hidden="true"><svg><use href="#i-radio"/></svg></div>
-  <p class="small">Coba dari jaringan berbeda atau Wi-Fi yang sama. Biarkan Alun terbuka. Setiap perangkat memutar audionya sendiri.</p>
-  <p id="peerStatus" role="status">Tukar kode hanya dengan teman tepercaya. Kode bisa memuat alamat IP. Alun memakai Google STUN untuk mencari koneksi langsung.</p>
-  <div id="offerActions"><button class="btn acc" id="makeOffer">Buat sesi</button><button class="btn" id="joinOffer">Gabung</button><button class="btn" id="scanJoin"></button></div>
+  <p id="duetNote" class="small"></p>
+  <p id="peerStatus" role="status"></p>
+  <div id="offerActions">
+    <button class="btn acc" id="quickHost"></button>
+    <button class="btn" id="scanJoin"></button>
+    <form id="quickForm">
+      <label for="quickInput"></label>
+      <div><input id="quickInput" class="field" maxlength="10" placeholder="ABCD 2345" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn" id="quickJoin" type="submit">Gabung</button></div>
+    </form>
+    <details id="advancedRooms"><summary></summary>
+      <p class="small" id="directNote"></p>
+      <div id="roomOptions"><button class="btn" id="makeOffer"></button><button class="btn" id="joinOffer"></button></div>
+    </details>
+  </div>
+  <div id="quickInvite" hidden>
+    <button id="quickCopy" type="button"><strong></strong><span></span></button>
+  </div>
   <div id="localInvite" hidden><p id="qrHint"></p><canvas id="inviteQR" aria-label="QR Alun" hidden></canvas><button id="scanReply" class="btn acc" hidden></button><details id="inviteDetails"><summary></summary><label for="localCode">Kode untuk teman</label><textarea id="localCode" readonly rows="2" class="field"></textarea><button id="copyCode" class="chip">Salin kode</button></details></div>
   <div id="remoteInvite" hidden><button id="scanOffer" class="btn"></button><label for="remoteCode">Kode dari teman</label><textarea id="remoteCode" rows="2" maxlength="16384" class="field"></textarea><button class="btn acc" id="acceptCode">Hubungkan</button></div>
   <button id="leaveParty" class="btn" hidden>Akhiri sesi</button>
@@ -293,6 +307,6 @@
 </svg>
 <script src="config.js?v=16" defer></script>
 <script src="cloud.js?v=16" defer></script>
-<script src="profile.js?v=46" defer></script>
+<script src="profile.js?v=47" defer></script>
 </body>
 </html>

@@ -32,6 +32,7 @@ const assert=require('node:assert/strict');
  }
  await to.waitForSelector('#qrDialog',{state:'hidden'});
  };
+ await host.click('#advancedRooms summary');
  await host.click('#makeOffer');
  await transfer(host,guest,'#scanJoin');
  await transfer(guest,host,'#scanReply');
