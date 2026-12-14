@@ -2,6 +2,14 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const duo=require('../api/duo');
 
+test('a transient cache miss on the first join does not invalidate the invite',async t=>{
+  let reads=0;
+  const cache={get:async()=>++reads===1?null:{updated:42}};
+  const result=await duo.readSession(cache,'1ABCDEFG');
+  assert.equal(result.updated,42);
+  assert.equal(reads,2);
+});
+
 test('HTTPS duo handles joins, pause, late polls, departure and stale invitations',async t=>{
   const clock=Date.now();
   let elapsed=0;

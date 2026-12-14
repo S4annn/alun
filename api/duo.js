@@ -7,6 +7,17 @@ const makeCode=()=>'1'+Array.from(randomBytes(7),b=>alphabet[b%32]).join('');
 const lifetime=300000;
 const ttl=45;
 
+// A fresh invitation can be scanned before the first cache write is visible.
+async function readSession(cache,key){
+  let value=await cache.get(key);
+  for(const delay of [150,450]){
+    if(value)break;
+    await new Promise(resolve=>setTimeout(resolve,delay));
+    value=await cache.get(key);
+  }
+  return value;
+}
+
 function snapshot(data){
   if(!data||typeof data.id!=='string'||!/^[\w-]{11}$/.test(data.id)||
      typeof data.title!=='string'||typeof data.artist!=='string'||
@@ -32,11 +43,11 @@ module.exports=async function duo(req,res){
       const id=makeCode();
       if(await cache.get(id))return reply(409);
       await cache.set(id,{host:token,expires:now+lifetime,updated:now},{ttl});
-      if((await cache.get(id))?.host!==token)return reply(503);
+      if((await readSession(cache,id))?.host!==token)return reply(503);
       return reply(200,{code:id});
     }
     if(typeof code!=='string'||!/^1[A-HJ-NP-Z2-9]{7}$/.test(code))return reply(400);
-    const room=await cache.get(code);
+    const room=await readSession(cache,code);
     if(!room||now-room.updated>ttl*1000||(!room.guest&&now>room.expires))return reply(404);
     const guestKey=code+'-guest';
     if(op==='leave'){
@@ -44,7 +55,7 @@ module.exports=async function duo(req,res){
       return reply(200);
     }
     if(op==='host'&&token===room.host){
-      const guest=await cache.get(guestKey);
+      const guest=room.guest?await readSession(cache,guestKey):await cache.get(guestKey);
       if(room.guest&&(!guest||room.guest!==guest.token||now-guest.seen>ttl*1000))return reply(410);
       const next=snapshot(state);
       const prev=room.state;
@@ -65,3 +76,4 @@ module.exports=async function duo(req,res){
     return reply(200,{connected:true,state:current});
   }catch{return reply(503)}
 };
+module.exports.readSession=readSession;
