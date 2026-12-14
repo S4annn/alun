@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#09080b"><link rel="icon" href="/icon192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap">
-<link rel="stylesheet" href="/download/landing.css?v=10">
+<link rel="stylesheet" href="/download/landing.css?v=11">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -22,7 +22,7 @@
 <button id="locale" type="button" aria-label="Switch to English" lang="en">EN</button><a class="web" href="/app#beranda">Buka web <svg><use href="#arrow"/></svg></a><button id="menu" aria-controls="nav" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M2 8h20M2 16h20"/></svg></button></header>
 <main id="main">
 <section class="hero">
-<canvas aria-hidden="true" id="ribbon"></canvas>
+<div class="ambient" aria-hidden="true"></div>
 <div class="copy">
 <h1>Musikmu, <em>ritmemu.</em></h1>
 <div class="actions">
@@ -32,14 +32,21 @@
 <small>Android 8.0+ <i></i> v1.6.1 <i></i> 13,9 MB <i></i> Versi uji</small>
 <span id="downloads" hidden></span>
 </div>
-<div class="art" aria-label="Pratinjau Alun">
-<div class="stage">
-<button class="phone back" data-screen="home" aria-label="Tampilkan Beranda di depan" aria-pressed="false"><img src="/download/home.png" alt="Beranda Alun dengan tangga lagu Spotify Indonesia" width="600" height="1280"></button>
-<button class="phone front" data-screen="player" aria-label="Tampilkan pemutar di depan" aria-pressed="true"><img src="/download/player.png" alt="Pemutar Alun menampilkan lagu Backburner" width="600" height="1280" fetchpriority="high"></button>
+<div class="turntable">
+<div class="sleeve" aria-hidden="true">
+<div class="vinyl"><div class="label"></div></div>
+<div class="cover"><img src="/art/senja.jpg" fetchpriority="high" alt=""><svg><use href="#waves"/></svg><span>Embun Pagi</span></div>
 </div>
-<button class="swap" id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg><span>Lihat Beranda</span></button>
+<div class="transport">
+<div aria-live="polite"><h3 id="title">Embun Pagi</h3><span>Alun Originals</span></div>
+<button id="prev" aria-label="Lagu sebelumnya"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h3v16H4zm16 0L7 12l13 8z"/></svg></button>
+<button id="spin" aria-label="Putar lagu"><svg><use href="#play"/></svg></button>
+<button id="swap" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 4h-3v16h3zM4 4l13 8-13 8z"/></svg></button>
 </div>
-
+<div class="scrub"><span id="elapsed">0:00</span><input id="seek" type="range" aria-label="Posisi lagu" min="0" max="114" step=".1" value="0"><span id="length">1:54</span></div>
+<audio id="record" preload="none"></audio>
+<div class="notice" role="status"></div>
+</div>
 </section>
 <section id="demo">
 <div class="desc"><h2>Putar <em>lagi.</em></h2><p>Geser A dan B untuk mengulang bagian favoritmu.</p></div>
@@ -112,4 +119,4 @@
   <h3>Versi uji</h3>
   <p>APK ini ditandatangani dengan kunci debug. Periksa berkas melalui Detail file dan verifikasi di bagian Cara pasang. Cadangkan koleksi sebelum mengganti perangkat atau memasang ulang aplikasi.</p>
 </dialog>
-<script src="/download/landing.js?v=20"></script></body></html>
+<script src="/download/landing.js?v=21"></script></body></html>

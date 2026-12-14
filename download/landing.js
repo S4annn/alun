@@ -1,5 +1,8 @@
 const $=selector=>document.querySelector(selector);
 const translations={
+  "Lagu sebelumnya":"Previous track","Lagu berikutnya":"Next track",
+  "Putar lagu":"Play track","Jeda lagu":"Pause track","Posisi lagu":"Seek",
+  "Gagal memutar lagu. Coba lagi.":"Playback failed. Try again.",
   "ListenBrainz hanya menerima judul, artis, dan waktu putar jika kamu menghubungkannya. Riwayat tersebut bisa terlihat publik. Saat layanan diaktifkan, ruang online meneruskan metadata dan posisi lagu melalui server. Impor akun dan cadangan Drive memerlukan izin terpisah.": "ListenBrainz receives titles, artists and listening times only if you connect it. Those listens may be public. When configured, online rooms relay song metadata and playback position through a server. Account imports and Drive backups require separate permissions.",
   "Sinkronisasi manual menggabungkan favorit dan playlist dengan akun terhubung. Cast mengirim judul dan alamat rekaman Alun Originals ke penerima. Salinan musik dari Files tetap di perangkat.": "Manual sync merges likes and playlists with your connected account. Cast sends the title and URL of an Alun Originals recording to the receiver. Audio copied from Files stays on your device.",
   "Apa yang bisa diunduh?": "What can I download?",
@@ -122,21 +125,6 @@ $('#menu').onclick=()=>menu(!$('#nav').classList.contains('open'));
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#nav').classList.contains('open')){menu(false);$('#menu').focus()}});
 
-function swap(){
-  const stage=$('.stage');
-  if(stage.classList.contains('turning'))return;
-  stage.classList.add('turning');
-  setTimeout(()=>{
-    for(const phone of document.querySelectorAll('.phone')){
-      const front=phone.classList.toggle('front');
-      phone.classList.toggle('back',!front);
-      phone.setAttribute('aria-pressed',front);
-    }
-    $('#swap span').textContent=tr($('.front').dataset.screen==='player'?'Lihat Beranda':'Lihat pemutar');
-    stage.classList.remove('turning');
-  },motion.matches?0:330);
-}
-for(const button of document.querySelectorAll('.phone,#swap'))button.onclick=swap;
 for(const card of document.querySelectorAll('.choices details')){
   card.addEventListener('toggle',()=>{
     if(!card.open)return;
@@ -148,94 +136,6 @@ for(const card of document.querySelectorAll('.choices details')){
     if(!motion.matches)preview.animate([{opacity:.45,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
     $('#featureImage').alt=card.querySelector('summary').textContent;
   });
-}
-
-// Sample the curves at fixed intervals, then interpolate between samples.
-const ribbon=$('#ribbon'),ctx=ribbon.getContext('2d');
-let width,height,fade,stars,frame=0,elapsed=0,last=null,inView=false;
-function sizeRibbon(){
-  width=ribbon.clientWidth;height=ribbon.clientHeight;
-  const ratio=Math.min(devicePixelRatio,2,Math.sqrt(2600000/(width*height)));
-  ribbon.width=Math.round(width*ratio);ribbon.height=Math.round(height*ratio);
-  ctx.scale(ratio,ratio);
-  fade=ctx.createLinearGradient(0,0,width,0);
-  for(const [x,color] of [[0,'#f991a4'],[.14,'#8f284b'],[.32,'#b52e58'],[.54,'#ff819b'],[.67,'#ffd5aa'],[.83,'#ff5669'],[1,'#ff97d3']])fade.addColorStop(x,color);
-  let seed=731;
-  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
-  stars=Array.from({length:Math.ceil(width*.23)},()=>({
-    x:rand()*width,y:rand()*height,phase:rand()*6.28,r:.35+rand(),speed:.25+rand()*.45
-  })).filter(p=>p.y>height*(width<=800 ? .46 : .37));
-  drawRibbon(elapsed);
-}
-function drawRibbon(time){
-  const small=width<=800,lines=small?30:44,steps=48;
-  ctx.clearRect(0,0,width,height);
-  ctx.globalCompositeOperation='lighter';
-  ctx.strokeStyle=fade;
-  for(let group=0;group<2;group++){
-    const sway=Math.sin(time*.55+group*2)*.65;
-    for(let i=0;i<=lines;i++){
-      const v=i/lines;
-      ctx.beginPath();
-      let px,py;
-      for(let j=-1;j<=steps+1;j++){
-        const t=j/steps,x=t*width;
-        const y=group===0?
-          .15*Math.cos(t*6.7-1.17+v*.68+sway)+.085*Math.sin(12*t+v*2.25-time*.65)+.14*(v-.5):
-          .124*Math.sin(8.3*t-.8+v*1.45-sway)+.18*(v-.36)*Math.cos(t*9.2+time*.48)+.06;
-        const pos=height*(small ? .68+y*.68:.635+y*.84);
-        if(j===-1)ctx.moveTo(x,pos);
-        else ctx.quadraticCurveTo(px,py,(x+px)/2,(pos+py)/2);
-        px=x;py=pos;
-      }
-      ctx.globalAlpha=(group ? .29:.46)*(.22+.78*v*v);
-      ctx.lineWidth=.8;ctx.stroke();
-      if(i===lines){
-        ctx.lineWidth=7;ctx.globalAlpha=.055;ctx.stroke();
-        ctx.lineWidth=1.5;ctx.globalAlpha=.38;ctx.stroke();
-      }
-    }
-  }
-  ctx.fillStyle='#ffc2b7';
-  for(const p of stars){
-    const a=p.phase+time*p.speed;
-    ctx.globalAlpha=.3+.23*Math.sin(a);
-    ctx.beginPath();ctx.arc(p.x+9*Math.cos(a),p.y+15*Math.sin(a),p.r,0,Math.PI*2);ctx.fill();
-  }
-}
-function animateRibbon(now){
-  if(last===null)last=now;
-  if(now-last>=1000/30-1){
-    elapsed+=Math.min(now-last,80)/1000;
-    last=now;
-    drawRibbon(elapsed);
-  }
-  frame=requestAnimationFrame(animateRibbon);
-}
-function updateRibbon(){
-  cancelAnimationFrame(frame);
-  last=null;
-  if(motion.matches)drawRibbon(0);
-  else if(inView&&!document.hidden)frame=requestAnimationFrame(animateRibbon);
-}
-const hero=$('.hero');
-hero.addEventListener('pointermove',event=>{
-  if(motion.matches||event.pointerType!=='mouse')return;
-  const rect=hero.getBoundingClientRect();
-  $('.stage').style.transform='translate('+((event.clientX-rect.left)/rect.width-.5)*18+'px,'+((event.clientY-rect.top)/rect.height-.5)*14+'px)';
-});
-hero.addEventListener('pointerleave',()=>$('.stage').style.transform='');
-if(ctx){
-  new ResizeObserver(()=>{
-    if(width!==ribbon.clientWidth||height!==ribbon.clientHeight)sizeRibbon();
-  }).observe(ribbon);
-  sizeRibbon();
-  motion.addEventListener('change',updateRibbon);
-  document.addEventListener('visibilitychange',updateRibbon);
-  new IntersectionObserver(([entry])=>{
-    inView=entry.isIntersecting;
-    updateRibbon();
-  }).observe(ribbon);
 }
 
 const song=$('#song'),wave=$('#wave'),a=$('#start input'),b=$('#end input');
@@ -295,6 +195,7 @@ $('#listen').onclick=async()=>{
       song.src=URL.createObjectURL(await file.blob());
     }
     if(loop&&(song.currentTime<+a.value||song.currentTime>=+b.value))song.currentTime=+a.value;
+    record.pause();
     await song.play();
   }catch{$('#error').textContent='Demo belum bisa diputar. Coba lagi.'}
   finally{btn.disabled=false}
@@ -337,3 +238,64 @@ fetch('/api/downloads').then(r=>r.json()).then(({total,files})=>{
   }
   if(Number.isSafeInteger(total)){downloadCount=total;renderCount()}
 }).catch(()=>{});
+
+// The landing player shares audio focus with the loop sampler below.
+const records=[
+  ['Embun Pagi','embun-pagi','senja',114],
+  ['Lampu Kota','lampu-kota','kota-tanpa-tidur',79],
+  ['Kopi Kedua','kopi-kedua','teras-sore',93],
+  ['Lantai Dansa','lantai-dansa','getar-lantai',81],
+  ['Pelog Senja','pelog-senja','gending-elektronik',93],
+  ['Detak 8-bit','detak-8bit','level-satu',71]
+];
+const record=$('#record'), seek=$('#seek');
+let side=0;
+function stamp(sec){
+  return Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
+}
+function syncTime(){
+  const total=Number.isFinite(record.duration)?record.duration:records[side][3];
+  seek.max=total;
+  seek.value=record.currentTime;
+  seek.style.setProperty('--played',100*record.currentTime/total+'%');
+  $('#elapsed').textContent=stamp(record.currentTime);
+  $('#length').textContent=stamp(total);
+}
+function spin(){
+  const playing=!record.paused;
+  $('.turntable').classList.toggle('playing',playing);
+  $('#spin use').setAttribute('href',playing?'#pause':'#play');
+  $('#spin').setAttribute('aria-label',tr(playing?'Jeda lagu':'Putar lagu'));
+}
+async function playRecord(){
+  song.pause();
+  $('.notice').textContent='';
+  if(record.error)record.load();
+  try{await record.play()}
+  catch(err){
+    if(err.name!=='AbortError')$('.notice').textContent=tr('Gagal memutar lagu. Coba lagi.');
+    spin();
+  }
+}
+function changeRecord(delta){
+  const resume=!record.paused||record.ended;
+  side=(side+delta+records.length)%records.length;
+  const [title,file,cover]=records[side];
+  const image='/art/'+cover+'.jpg';
+  $('#title').textContent=$('.cover span').textContent=title;
+  $('.cover img').src=image;
+  $('.hero').style.setProperty('--art','url("'+image+'")');
+  $('.notice').textContent='';
+  record.src='/audio/'+file+'.mp3';
+  syncTime();
+  if(delta&&!motion.matches) $('.cover').animate([{opacity:.6,transform:'translateX(-4%)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'});
+  if(resume)playRecord();
+}
+$('#spin').onclick=()=>record.paused?playRecord():record.pause();
+$('#prev').onclick=()=>changeRecord(-1);
+$('#swap').onclick=()=>changeRecord(1);
+seek.oninput=()=>{record.currentTime=Number(seek.value);syncTime()};
+record.onloadedmetadata=record.ontimeupdate=syncTime;
+record.onplay=record.onpause=spin;
+record.onended=()=>changeRecord(1);
+changeRecord(0);

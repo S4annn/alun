@@ -18,9 +18,20 @@ for(const width of [320,390,768,1440]){
  assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
 }
 await p.click('#locale');await p.click('#locale');
-await click('#swap');
+await click('#spin');
+for(const title of ['Embun Pagi','Lampu Kota','Kopi Kedua','Lantai Dansa','Pelog Senja','Detak 8-bit']){
+ await p.waitForFunction(()=>document.querySelector('#record').currentTime>0);
+ assert.equal(await p.innerText('#title'),title);
+ await click('#swap');
+}
+await click('#prev');
+assert.equal(await p.innerText('#title'),'Detak 8-bit');
+await p.waitForFunction(()=>document.querySelector('#record').readyState>=2);
+await click('#seek');
+await p.waitForFunction(()=>document.querySelector('#record').currentTime>25);
 await click('#listen');
 await p.waitForFunction(()=>!document.querySelector('#song').paused);
+assert(await p.locator('#record').evaluate(audio=>audio.paused));
 await click('#repeat');await click('#reset');await click('#listen');
 for(const id of ['privasi','ketentuan']){
  await click('[data-panel='+id+']');await p.waitForSelector('#'+id+'[open]');await close();
